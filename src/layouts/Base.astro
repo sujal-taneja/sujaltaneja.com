@@ -1,0 +1,139 @@
+---
+import '@fontsource/eb-garamond/400.css';
+import '@fontsource/eb-garamond/400-italic.css';
+import '@fontsource/hanken-grotesk/400.css';
+import '@fontsource/hanken-grotesk/500.css';
+import '../styles/global.css';
+import CubeMark from '../components/CubeMark.astro';
+import Analytics from '@vercel/analytics/astro';
+import { SITE, NAV } from '../data/site.js';
+
+const { title, description = SITE.description, noindex = false } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const fullTitle = title ? `${title} · ${SITE.name}` : SITE.name;
+const canonical = new URL(path, SITE.url).href;
+const og = new URL('/og.png', SITE.url).href;
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: SITE.name,
+  url: SITE.url,
+  jobTitle: 'Software Engineer',
+  worksFor: { '@type': 'Organization', name: 'Autodesk' },
+  sameAs: [SITE.github, SITE.linkedin],
+};
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  {noindex && <meta name="robots" content="noindex" />}
+  <meta name="theme-color" content="#14110d" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f1e9dc" media="(prefers-color-scheme: light)" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="sitemap" href="/sitemap-index.xml" />
+  <link rel="alternate" type="application/rss+xml" title={`${SITE.name}: notes`} href="/rss.xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content={SITE.name} />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={og} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={fullTitle} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={og} />
+  <script type="application/ld+json" set:html={JSON.stringify(person)} />
+  <script is:inline>
+    // The visitor's own choice if they made one, otherwise their system theme. Runs before paint, so there's no flash.
+    var t = null;
+    try { t = localStorage.getItem('theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  </script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="bar">
+      <a href="/" aria-label="Home" class="mark"><CubeMark /></a>
+      <nav aria-label="Main">
+        {NAV.map((n) => {
+          const on = path === n.href;
+          return <a href={n.href} class:list={['nv', { on }]} aria-current={on ? 'page' : undefined}>{n.label}</a>;
+        })}
+      </nav>
+      <button type="button" class="theme" aria-label="Switch theme">
+        <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+        <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg>
+      </button>
+    </div>
+  </header>
+  <main class="col" id="content">
+    <slot />
+    <footer class="foot">
+      <span>© {new Date().getFullYear()} {SITE.name}</span>
+      <span><span class="clock"></span> IST</span>
+    </footer>
+  </main>
+  <Analytics />
+  <script>
+    const root = document.documentElement;
+    const btn = document.querySelector('.theme');
+    const label = () => btn?.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    label();
+    // Whichever changed last wins: the toggle, or the system theme. A toggle back to the system theme
+    // forgets the choice, so the site follows the system again.
+    const light = matchMedia('(prefers-color-scheme: light)');
+    const systemTheme = () => (light.matches ? 'light' : 'dark');
+    const apply = (theme: string) => {
+      root.dataset.theme = theme;
+      label();
+      document.dispatchEvent(new CustomEvent('themechange'));
+    };
+    btn?.addEventListener('click', () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try {
+        if (next === systemTheme()) localStorage.removeItem('theme');
+        else localStorage.setItem('theme', next);
+      } catch (e) {}
+      apply(next);
+    });
+    light.addEventListener('change', () => {
+      try { localStorage.removeItem('theme'); } catch (e) {}
+      apply(systemTheme());
+    });
+    const clock = document.querySelector('.clock');
+    const tick = () => {
+      if (!clock) return;
+      try { clock.textContent = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).toLowerCase(); } catch (e) {}
+    };
+    tick(); setInterval(tick, 20000);
+  </script>
+</body>
+</html>
+
+<style>
+  .top { border-bottom: 1px solid var(--line); view-transition-name: top; }
+  .bar { max-width: 640px; margin: 0 auto; padding: 0 24px; height: 64px; display: flex; align-items: center; gap: 22px; }
+  .mark { display: flex; margin-right: auto; padding: 6px 0; }
+  nav { display: flex; gap: 22px; font-size: 14.5px; }
+  .nv { color: var(--ink); opacity: .72; transition: opacity .15s; position: relative; }
+  .nv:hover, .nv.on { opacity: 1; }
+  .nv.on::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
+  .skip { position: absolute; left: 12px; top: -48px; z-index: 10; padding: 8px 12px; border-radius: 6px; background: var(--surface); color: var(--ink); }
+  .skip:focus { top: 12px; }
+  .theme { background: none; border: 0; padding: 4px; color: var(--sec); cursor: pointer; display: flex; }
+  :global([data-theme='dark']) .moon, :global([data-theme='light']) .sun { display: none; }
+  .foot { margin-top: 128px; padding: 22px 0 48px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; font-size: 13px; color: var(--faint); }
+  @media (max-width: 420px) { .bar { gap: 16px; } nav { gap: 16px; } }
+</style>

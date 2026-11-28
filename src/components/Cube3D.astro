@@ -1,0 +1,54 @@
+---
+// The turnable cube, modelled in Autodesk Fusion. Drag to spin; tap a sticker to turn that face; U D L R F B keys too.
+import CubeMark from './CubeMark.astro';
+---
+<div class="c3">
+  <span class="fb"><CubeMark size={88} /></span>
+  <canvas role="img" aria-label="A Rubik's cube, modelled in Autodesk Fusion. Drag to spin it, click a face to turn it, or press U, D, L, R, F or B."></canvas>
+  <span class="tip" aria-hidden="true">made in Fusion btw</span>
+</div>
+
+<script>
+  import { cubeStage } from '../scripts/cube-stage.js';
+  const box = document.querySelector('.c3');
+  const canvas = box?.querySelector('canvas');
+  if (box && canvas) {
+    const logic = {
+      view: { current: canvas },
+      get state() { return { dark: document.documentElement.dataset.theme !== 'light' }; },
+      cubeReady() { box.classList.add('ready'); },
+      cubeTapped() {
+        if (box.dataset.tipped) return;
+        box.dataset.tipped = '1';
+        box.querySelector('.tip')?.classList.add('on');
+        setTimeout(() => box.querySelector('.tip')?.classList.remove('on'), 2000);
+      },
+    };
+    // Load the model after the page is idle, so the cube never delays first paint or input.
+    const start = () => fetch('/cube.bin')
+      .then((r) => r.arrayBuffer())
+      .then((buf) => {
+        const stage = cubeStage(logic, buf);
+        document.addEventListener('themechange', () => stage.update());
+      })
+      .catch(() => {});
+    const idle = (fn: () => void) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 600));
+    if (document.readyState === 'complete') idle(start); else addEventListener('load', () => idle(start), { once: true });
+  }
+</script>
+
+<style>
+  .c3 { position: relative; width: 196px; height: 196px; flex: none; }
+  .fb { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity .4s; }
+  .c3.ready .fb { opacity: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .tip { position: absolute; left: 50%; top: calc(100% - 20px); transform: translate(-50%, 2px); opacity: 0; pointer-events: none; white-space: nowrap;
+    padding: 5px 9px; border-radius: 6px; font-size: 12.5px; line-height: 1.3; z-index: 2;
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink); transition: opacity .15s, transform .15s; }
+  @media (hover: hover) { .c3:hover .tip { opacity: 1; transform: translate(-50%, 0); transition-delay: .4s; } }
+  .c3:has(canvas:focus-visible) .tip, .tip.on { opacity: 1; transform: translate(-50%, 0); }
+  .c3:active .tip { opacity: 0; transition-delay: 0s; }
+  @media (max-width: 520px) { .c3 { width: 132px; height: 132px; } .fb :global(svg) { width: 60px; height: auto; } }
+  @media (prefers-reduced-motion: reduce) { .tip { transition: none; transform: translate(-50%, 0); } }
+</style>

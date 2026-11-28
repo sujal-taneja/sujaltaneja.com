@@ -1,0 +1,96 @@
+---
+import Base from '../layouts/Base.astro';
+import Cube3D from '../components/Cube3D.astro';
+import { SITE } from '../data/site.js';
+---
+<Base>
+  <div class="hero fi">
+    <h1 class="name"><span class="l1">Sujal</span><span class="l2">Taneja</span></h1>
+    <Cube3D />
+    <p class="tagline">{SITE.tagline}</p>
+  </div>
+
+  <div class="about fi" style="animation-delay: .12s">
+    <p class="big">I like systems that make promises, and figuring out how they keep them.</p>
+    <p>I work on Autodesk Fusion, building the task management feature. <a class="il" href="/work">More about my work.</a></p>
+    <p>Outside work, I read manhwa and practise on a Rubik's cube I can <em>almost</em> solve.</p>
+  </div>
+
+  <div class="links fi" style="animation-delay: .24s; margin-top: 40px">
+    <a class="il" href="/short">overview</a>
+    <span class="muted-link" aria-disabled="true">resume</span>
+    <a class="il" href={SITE.github} rel="me">github ↗</a>
+    <a class="il" href={SITE.linkedin} rel="me">linkedin ↗</a>
+    <a class="il" href={`mailto:${SITE.email}`}>email</a>
+  </div>
+
+  <aside class="pop" role="dialog" aria-label="The short version" hidden>
+    <div class="in">
+      <button type="button" class="x" aria-label="Close">×</button>
+      <p class="pt">Short on time?</p>
+      <p class="pb">My experience and skills on one page. It takes about two minutes.</p>
+      <div class="pa"><a class="il" href="/short">Read the short version</a><button type="button" class="later">Not now</button></div>
+    </div>
+  </aside>
+</Base>
+
+<script>
+  // The short-version popup. It shows once per visit: on the first page load in a tab, and not when
+  // arriving from another page of this site. While it shows, Enter opens /short and Esc hides it, as long
+  // as nothing on the page has focus.
+  let show = false;
+  try {
+    const fromOwnSite = document.referrer.startsWith(location.origin);
+    show = !sessionStorage.getItem('st-short-seen') && !fromOwnSite;
+    sessionStorage.setItem('st-short-seen', '1');
+  } catch (e) {}
+
+  const pop = document.querySelector<HTMLElement>('.pop');
+  if (pop && show) {
+    pop.hidden = false;
+
+    // The popup fades in after a delay; the keys only work once it can be seen.
+    let ready = false;
+    Promise.all(pop.getAnimations().map((a) => a.finished)).then(() => { ready = true; }, () => { ready = true; });
+
+    const onKey = (e: KeyboardEvent) => {
+      const active = document.activeElement;
+      const nothingFocused = !active || active === document.body || active === document.documentElement;
+      if (!ready || !nothingFocused || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.isComposing || e.defaultPrevented) return;
+      if (e.key === 'Enter') { e.preventDefault(); location.href = '/short'; }
+      else if (e.key === 'Escape') hide();
+    };
+    const hide = () => {
+      pop.hidden = true;
+      document.removeEventListener('keydown', onKey);
+    };
+    pop.querySelectorAll('.x, .later').forEach((b) => b.addEventListener('click', hide));
+    document.addEventListener('keydown', onKey);
+  }
+</script>
+
+<style>
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 24px; margin-top: 16px; }
+  .name { margin: 0; font: 400 clamp(52px, 15vw, 74px)/1 'EB Garamond', Georgia, serif; letter-spacing: -0.02em; color: var(--ink); }
+  /* Each line is its own block, and the first sits above the second, so its descender (the j) is never painted over by the second line's selection. */
+  .name span { display: block; }
+  .l1 { position: relative; z-index: 1; }
+  .tagline { grid-column: 1 / -1; margin: 18px 0 0; font-size: 15.5px; color: var(--sec); }
+  .about { margin-top: 40px; display: flex; flex-direction: column; gap: 14px; max-width: 35em; }
+  .about p { margin: 0; }
+  .big { color: var(--ink); font-size: 19.5px; line-height: 1.6; }
+  em { font: italic 400 1.15em 'EB Garamond', Georgia, serif; color: var(--ink); }
+
+  /* A footnote in the corner: no box, just a hairline on top and the page background behind the text. */
+  .pop { position: fixed; right: 24px; bottom: 24px; z-index: 5; width: min(290px, calc(100vw - 48px)); padding: 14px 0 4px 20px;
+    background: var(--bg); border-top: 1px solid var(--line);
+    animation: fi .5s cubic-bezier(.2,.7,.2,1) 1.4s both; }
+  .pop[hidden] { display: none; }
+  .in { position: relative; }
+  .x { position: absolute; top: -8px; right: -8px; background: none; border: 0; padding: 4px; color: var(--faint); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+  .pt { margin: 0; font: italic 400 21px/1.2 'EB Garamond', Georgia, serif; color: var(--sec); }
+  .pb { margin: 4px 0 0; font-size: 14.5px; line-height: 1.55; }
+  .pa { margin-top: 10px; display: flex; align-items: center; gap: 20px; font-size: 14.5px; }
+  .later { background: none; border: 0; padding: 0; font: inherit; color: var(--faint); cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+</style>

@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../data/site.js';
+const STACK = ['React', 'TypeScript', 'C++', 'Angular', 'GraphQL', 'Node.js'];
+---
+<Base title="Work" description="Where Sujal Taneja works, and what he has shipped there: Task Management in Autodesk Fusion.">
+  <h1 class="h1 fi">Work</h1>
+  <p class="lead">Where I work, and what I've shipped there.</p>
+  <div class="links" style="margin-top: 18px">
+    <span class="muted-link" aria-disabled="true">resume</span>
+    <a class="il" href={`mailto:${SITE.email}`}>email</a>
+  </div>
+
+  <section class="job">
+    <div class="head">
+      <h2 class="co">Autodesk</h2>
+      <span class="when">Jul 2026 – present</span>
+    </div>
+    <p class="role">Software Development Intern, Fusion</p>
+    <p>Task Management lets teams plan and track their design work inside Autodesk Fusion, on desktop and web, right next to the designs themselves. Teams can also manage their tasks by asking Autodesk Assistant, or from any AI client through the MCP server. It's now available to every Fusion user.</p>
+    <p>I joined in July, three months before launch, and work across the stack: the shared React component library, the GraphQL task service, the web app and the C++ desktop client.</p>
+    <p>So far I've closed <span class="ink">80+ tickets</span> and merged <span class="ink">60+ pull requests</span>.</p>
+
+    <div class="launch">
+      <p class="small faint">Launched in October 2026, shown at Autodesk University</p>
+      <a class="il post" href={SITE.launchPost}>Introducing Task Management for Fusion ↗</a>
+      <p class="quote">“Your tasks and your designs, connected in one place.” <span>Autodesk Fusion blog</span></p>
+    </div>
+
+    <h3 class="label">What I've worked on</h3>
+    <p class="faint" style="margin-top: 10px">I'm writing this part up now.</p>
+
+    <h3 class="label">Tech stack</h3>
+    <p style="margin-top: 10px">{STACK.join(', ')}</p>
+  </section>
+</Base>
+
+<style>
+  .job { margin-top: 72px; }
+  .job p { margin: 12px 0 0; }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .co { margin: 0; font: 400 32px/1.2 'EB Garamond', Georgia, serif; letter-spacing: -0.01em; color: var(--ink); }
+  .when { font-size: 14px; color: var(--faint); }
+  .job .role { margin-top: 14px; color: var(--ink); }
+  .launch { margin-top: 36px; }
+  .launch .small { margin: 0; font-size: 13px; }
+  .post { display: inline-block; margin-top: 6px; font: 400 27px/1.25 'EB Garamond', Georgia, serif; }
+  .quote { font: italic 400 20px/1.5 'EB Garamond', Georgia, serif; }
+  .quote span { font: 13.5px 'Hanken Grotesk', sans-serif; color: var(--faint); }
+</style>

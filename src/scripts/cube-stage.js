@@ -1,0 +1,192 @@
+/* Cube stage (model from Autodesk Fusion, exported as OBJ and packed by convert.py): draws the Fusion cube with plain WebGL2, no libraries.
+   Drag spins it; a click turns the face you clicked (shift: anticlockwise); U D L R F B keys too. */
+export function cubeStage(logic, bin) {
+  var calm = matchMedia('(prefers-reduced-motion: reduce)');
+  var STICK = { U: [236, 228, 214], D: [224, 180, 74], F: [92, 154, 108], B: [95, 130, 208], R: [199, 85, 63], L: [220, 138, 69] };
+  var ORDER = ['U', 'D', 'F', 'B', 'R', 'L'];
+  var AX = { U: [0, 0, 1], D: [0, 0, -1], F: [0, -1, 0], B: [0, 1, 0], R: [1, 0, 0], L: [-1, 0, 0] };
+  var lin = function (c) { return c.map(function (v) { v /= 255; return Math.pow(v, 2.2); }); };
+  var COLORS = [null].concat(ORDER.map(function (f) { return lin(STICK[f]); }));
+  var CUBIE = 1.9, DIST = 25, FOV = 26 * Math.PI / 180;
+
+  // quaternions [x, y, z, w]
+  function qa(ax, a) { var s = Math.sin(a / 2); return [ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(a / 2)]; }
+  function qm(a, b) {
+    return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+            a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+  }
+  function qn(q) { var l = Math.hypot(q[0], q[1], q[2], q[3]); return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; }
+  function qc(q) { return [-q[0], -q[1], -q[2], q[3]]; }
+  function qv(q, v) { var p = qm(qm(q, [v[0], v[1], v[2], 0]), qc(q)); return [p[0], p[1], p[2]]; }
+  function m3(q) {
+    var x = q[0], y = q[1], z = q[2], w = q[3];
+    return [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w),
+            2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w),
+            2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)];
+  }
+
+  // model
+  var dv = new DataView(bin), hlen = dv.getUint32(4, true);
+  var head = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 8, hlen))), base = 8 + hlen;
+  var parts = head.cubies.map(function (c) {
+    var p16 = new Int16Array(bin, base + c.po, c.v * 3), pos = new Float32Array(c.v * 3);
+    for (var i = 0; i < pos.length; i++) pos[i] = p16[i] * head.scale;
+    return { pos: pos, nrm: new Int8Array(bin, base + c.no, c.v * 3), idx: new Uint16Array(bin, base + c.io, c.i), groups: c.g,
+             at: c.at.slice(), q: [0, 0, 0, 1] };
+  });
+
+  var TILT = qa([1, 0, 0], -Math.PI / 2);          // Z-up model, Y-up screen
+  var view = qm(qa([1, 0, 0], 0.5), qa([0, 1, 0], -0.62));
+  var el, paint, buf, gl, prog, U = {}, raf = 0, last = 0, idle = !calm.matches, idleFrom = performance.now(), broken = false;
+  var queue = [], turning = null, drag = null;
+
+  var VS = '#version 300 es\nin vec3 aPos; in vec3 aNrm; uniform mat3 uRot; uniform vec2 uProj; uniform float uDist;' +
+    'out vec3 vN; out vec3 vV;' +
+    'void main(){ vec3 p = uRot * aPos; vN = uRot * aNrm; vec3 c = vec3(p.xy, p.z - uDist); vV = -c;' +
+    ' gl_Position = vec4(c.x * uProj.x, c.y * uProj.y, (c.z + uDist) * -0.05, -c.z); }';
+  var FS = '#version 300 es\nprecision highp float; in vec3 vN; in vec3 vV; uniform vec3 uCol; uniform float uGloss; out vec4 o;' +
+    'void main(){ vec3 n = normalize(vN), v = normalize(vV);' +
+    ' vec3 l1 = normalize(vec3(-0.45, 0.62, 0.65)), l2 = normalize(vec3(0.8, 0.15, 0.35));' +
+    ' float hemi = 0.5 + 0.5 * n.y;' +
+    ' vec3 c = uCol * (mix(vec3(0.05, 0.045, 0.04), vec3(0.42, 0.4, 0.37), hemi) + 0.9 * max(dot(n, l1), 0.0) + 0.35 * max(dot(n, l2), 0.0));' +
+    ' c += uGloss * pow(max(dot(n, normalize(l1 + v)), 0.0), 48.0) * vec3(0.5, 0.48, 0.45);' +
+    ' o = vec4(pow(c, vec3(1.0 / 2.2)), 1.0); }';
+
+  function wake() {
+    if (gl && gl.isContextLost()) gl = null;
+    if (gl || broken) return !!gl;
+    buf = document.createElement('canvas');
+    gl = buf.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false });
+    if (!gl) { broken = true; return false; }
+    function sh(k, s) { var x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); return x; }
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    gl.bindAttribLocation(prog, 0, 'aPos'); gl.bindAttribLocation(prog, 1, 'aNrm');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { broken = true; gl = null; return false; }
+    gl.useProgram(prog);
+    ['uRot', 'uProj', 'uDist', 'uCol', 'uGloss'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+    parts.forEach(function (p) {
+      p.vao = gl.createVertexArray(); gl.bindVertexArray(p.vao);
+      var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, p.pos, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      var n = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, n); gl.bufferData(gl.ARRAY_BUFFER, p.nrm, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 0, 0);
+      var e = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.idx, gl.STATIC_DRAW);
+    });
+    gl.bindVertexArray(null);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+    return true;
+  }
+
+  function draw(now) {
+    var dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (idle && now - idleFrom > 10000) idle = false;   // spin for about 10 s, then rest
+    if (idle) view = qn(qm(view, qa([0, 1, 0], dt * 0.12)));
+    if (!turning && queue.length) start();
+    if (turning) step(now);
+    var cw = el.clientWidth, ch = el.clientHeight, s = Math.min(devicePixelRatio || 1, 2);
+    var w = Math.max(2, Math.round(cw * s)), h = Math.max(2, Math.round(ch * s));
+    if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
+    if (buf.width !== w || buf.height !== h) { buf.width = w; buf.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    var f = 1 / Math.tan(FOV / 2);
+    gl.uniform2f(U.uProj, f * h / w, f); gl.uniform1f(U.uDist, DIST);
+    var dark = logic.state && logic.state.dark;
+    var body = lin(dark ? [14, 12, 10] : [26, 23, 20]);
+    var vt = qm(view, TILT);
+    parts.forEach(function (p) {
+      gl.uniformMatrix3fv(U.uRot, false, m3(qm(vt, p.q)));
+      gl.bindVertexArray(p.vao);
+      p.groups.forEach(function (g) {
+        gl.uniform3fv(U.uCol, g[2] ? COLORS[g[2]] : body);
+        gl.uniform1f(U.uGloss, g[2] ? 0.5 : 0.25);
+        gl.drawElements(gl.TRIANGLES, g[1], gl.UNSIGNED_SHORT, g[0] * 2);
+      });
+    });
+    gl.bindVertexArray(null);
+    paint.clearRect(0, 0, w, h);
+    paint.drawImage(buf, 0, 0);
+  }
+
+  function turn(face, prime) { if (queue.length < 6) queue.push([face, prime]); run(); }
+  function start() {
+    var t = queue.shift(), ax = AX[t[0]];
+    var layer = parts.filter(function (p) { return p.at[0] * ax[0] + p.at[1] * ax[1] + p.at[2] * ax[2] > 0.5; });
+    turning = { ax: ax, layer: layer, a: (t[1] ? 1 : -1) * Math.PI / 2, t0: performance.now(), q0: layer.map(function (p) { return p.q; }) };
+  }
+  function step(now) {
+    var d = calm.matches ? 1 : Math.min(1, (now - turning.t0) / 260), e = 1 - Math.pow(1 - d, 3);
+    var q = qa(turning.ax, turning.a * e);
+    turning.layer.forEach(function (p, i) { p.q = qn(qm(q, turning.q0[i])); });
+    if (d === 1) {
+      var qf = qa(turning.ax, turning.a);
+      turning.layer.forEach(function (p) { p.at = qv(qf, p.at).map(Math.round); });
+      turning = null;
+    }
+  }
+
+  // which face is under the pointer: ray against each cubie's box, in the cube's own space
+  function pick(e) {
+    var r = el.getBoundingClientRect(), f = Math.tan(FOV / 2);
+    var x = ((e.clientX - r.left) / r.width) * 2 - 1, y = 1 - ((e.clientY - r.top) / r.height) * 2;
+    var inv = qc(qm(view, TILT));
+    var o = qv(inv, [0, 0, DIST]), d = qv(inv, [x * f * r.width / r.height, y * f, -1]);
+    var best = null;
+    parts.forEach(function (p) {
+      var c = p.at.map(function (v) { return v * CUBIE; }), t0 = -1e9, t1 = 1e9, ax = -1, sg = 0;
+      for (var k = 0; k < 3; k++) {
+        var a = (c[k] - 0.95 - o[k]) / d[k], b = (c[k] + 0.95 - o[k]) / d[k], sa = -1;
+        if (a > b) { var tmp = a; a = b; b = tmp; sa = 1; }
+        if (a > t0) { t0 = a; ax = k; sg = sa; }
+        if (b < t1) t1 = b;
+      }
+      if (t0 <= t1 && t0 > 0 && (!best || t0 < best.t)) best = { t: t0, ax: ax, sg: sg };
+    });
+    if (!best) return null;
+    var n = [0, 0, 0]; n[best.ax] = best.sg;
+    for (var i = 0; i < 6; i++) { var a2 = AX[ORDER[i]]; if (a2[0] === n[0] && a2[1] === n[1] && a2[2] === n[2]) return ORDER[i]; }
+    return null;
+  }
+
+  var on = {
+    pointerenter: function () { if (!calm.matches && !drag && !turning) { idle = true; idleFrom = performance.now(); run(); } },
+    pointerdown: function (e) { drag = { x: e.clientX, y: e.clientY, moved: 0 }; idle = false; idleFrom = 0; try { el.setPointerCapture(e.pointerId); } catch (x) {} run(); },
+    pointermove: function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
+      view = qn(qm(qm(qa([1, 0, 0], dy * 0.01), qa([0, 1, 0], dx * 0.01)), view));
+    },
+    pointerup: function (e) { if (drag && drag.moved < 6) { var f = pick(e); if (f) turn(f, e.shiftKey); if (e.pointerType === 'touch' && logic.cubeTapped) logic.cubeTapped(); } drag = null; },
+    pointercancel: function () { drag = null; },
+    keydown: function (e) { var f = e.key.toUpperCase(); if (AX[f]) { e.preventDefault(); idle = false; turn(f, e.shiftKey); } }
+  };
+
+  function tick(now) {
+    raf = gl && !gl.isContextLost() ? requestAnimationFrame(tick) : 0;
+    if (!raf) return;
+    try { draw(now); } catch (x) { broken = true; halt(); }
+    if (!idle && !turning && !queue.length && !drag) halt();   // rest when nothing moves
+  }
+  function run() { if (el && !raf && wake()) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function halt() { cancelAnimationFrame(raf); raf = 0; }
+  var seen = new IntersectionObserver(function (es) { if (es[es.length - 1].isIntersecting) run(); else halt(); });
+  function hold(c) {
+    if (el) { for (var k in on) el.removeEventListener(k, on[k]); seen.unobserve(el); }
+    el = c;
+    if (!c) { halt(); return; }
+    for (var k2 in on) c.addEventListener(k2, on[k2]);
+    c.tabIndex = 0; c.style.touchAction = 'none';
+    paint = c.getContext('2d'); seen.observe(c);
+    if (wake()) { last = performance.now(); draw(last); if (logic.cubeReady) logic.cubeReady(); }
+    run();
+  }
+  hold(logic.view.current);
+  return {
+    update: function () { if (logic.view.current !== el) hold(logic.view.current); else if (!raf && el && gl) draw(performance.now()); },
+    turn: turn,
+    stop: function () { halt(); seen.disconnect(); hold(null); }
+  };
+}

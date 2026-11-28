@@ -1,0 +1,3 @@
+// Sticker layouts for IsoCube.
+export const HALF_SOLVED = 'WWWWWWWWWGOBGGRGYGRYRRRORBY';
+export const SCRAMBLED = 'WBWRWOYWGGOGBGRGYGRWRBRORWO';
