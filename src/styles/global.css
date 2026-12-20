@@ -363,7 +363,7 @@
 /* Prose styling for MDX notes & project write-ups */
 .prose-body {
   color: var(--sec);
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 1.78;
 }
 
@@ -375,6 +375,7 @@
   margin-top: 2.5rem;
   margin-bottom: 0.75rem;
   font-size: 1.25rem;
+  line-height: 1.3;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--ink);
@@ -385,6 +386,7 @@
   margin-top: 1.8rem;
   margin-bottom: 0.5rem;
   font-size: 1.05rem;
+  line-height: 1.35;
   font-weight: 600;
   color: var(--ink);
   scroll-margin-top: 6.5rem;
@@ -539,7 +541,8 @@
 }
 
 .prose-body pre[data-scroll-right] {
-  box-shadow: inset -18px 0 14px -14px color-mix(in srgb, var(--crust) 90%, transparent);
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 32px);
+  mask-image: linear-gradient(to left, transparent, #000 32px);
 }
 
 .code-copy-btn {

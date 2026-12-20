@@ -6,13 +6,14 @@
   class="my-7 overflow-hidden rounded-xl border p-3 sm:p-5"
   style="border-color: var(--line); background: var(--surface);"
 >
-  <svg
-    viewBox="0 0 640 356"
-    width="100%"
-    role="img"
-    aria-label="Excalidraw-style diagram showing how html:root CSS variables inherit across the shadow boundary but are overridden by direct declarations inside X Chat's open ShadowRoot"
-    style="display: block; height: auto;"
-  >
+  <div class="overflow-x-auto" style="scrollbar-width: thin; scrollbar-color: var(--surface1) transparent;">
+    <svg
+      viewBox="0 0 640 356"
+      width="100%"
+      role="img"
+      aria-label="Excalidraw-style diagram showing how html:root CSS variables inherit across the shadow boundary but are overridden by direct declarations inside X Chat's open ShadowRoot"
+      style="display: block; min-width: 560px; height: auto;"
+    >
     <!-- Light DOM sketchy box (double-pass Excalidraw stroke) -->
     <g>
       <path
@@ -170,5 +171,6 @@
         → computed: #000 (wins!)
       </text>
     </g>
-  </svg>
+    </svg>
+  </div>
 </figure>

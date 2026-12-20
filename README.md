@@ -1,23 +1,24 @@
-<h2 align="center">
-  sujaltaneja.com
-</h2>
+# sujaltaneja.com
 
-<p align="center">
-  <a href="https://sujaltaneja.com"><img src="https://img.shields.io/badge/live-sujaltaneja.com-cba6f7?colorA=363a4f&style=for-the-badge" alt="live site"/></a>
-</p>
+my little corner of the internet. live at **[sujaltaneja.com](https://sujaltaneja.com)**.
 
-<p align="center">
-  my little corner of the internet.<br/>
-  built with astro, mdx, react, tailwind 4, motion, and raw webgl2.
-</p>
+[![sujaltaneja.com homepage preview](./.github/preview.webp)](https://sujaltaneja.com)
 
-<p align="center">
-  <sub>
-    colors by <a href="https://catppuccin.com">catppuccin</a> · typeset in <a href="https://vercel.com/font">geist</a>, <a href="https://www.jetbrains.com/lp/mono/">jetbrains mono</a> &amp; <a href="https://fonts.google.com/specimen/Doto">doto</a><br/>
-    code is <a href="./LICENSE">mit licensed</a> (feel free to take inspiration &lt;3) · writing &amp; assets all rights reserved
-  </sub>
-</p>
+### highlights
 
-<p align="center">
-  =^.^=
-</p>
+- **fusion rubik's cube:** modelled in autodesk fusion, rendered in raw webgl2, double-click to scramble/solve
+- **catppuccin theme system:** all 4 flavors (mocha, macchiato, frappé, latte) × 15 accents, synced live to the 3d cube
+- **command palette (`⌘k`):** keyboard navigation, theme switching, and cube controls
+- **notes:** mdx write-ups with scrollspy table of contents, custom svg diagrams, rss, and `llms.txt`
+
+### stack & credits
+
+- built with astro, mdx, react islands, tailwind 4, motion, and raw webgl2
+- colors by [catppuccin](https://catppuccin.com)
+- typeset in [geist](https://vercel.com/font), [jetbrains mono](https://www.jetbrains.com/lp/mono/), [doto](https://fonts.google.com/specimen/Doto), and [caveat](https://fonts.google.com/specimen/Caveat)
+
+### license
+
+code is [mit licensed](./LICENSE) (feel free to poke around or take inspiration <3). writing and personal assets are all rights reserved.
+
+=^.^=

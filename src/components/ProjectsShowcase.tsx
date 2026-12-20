@@ -61,7 +61,9 @@ interface ProjectsShowcaseProps {
 }
 
 export default function ProjectsShowcase({ projects, mode }: ProjectsShowcaseProps) {
+  const isExplorer = mode === 'explorer';
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
+  const [cardSize, setCardSize] = useState({ w: 288, h: 180 });
   const [mounted, setMounted] = useState(false);
 
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -80,29 +82,20 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
     });
   }, []);
 
-  const positionCard = (clientX: number, clientY: number, immediate = false, rowEl?: HTMLElement | null) => {
-    const cardW = 304;
-    const cardH = 190;
-    const pad = 20;
-    const gapX = 28;
+  const positionCard = (clientY: number, immediate = false, rowEl?: HTMLElement | null): boolean => {
+    if (isExplorer || !rowEl || document.querySelector('[role="dialog"]')) return false;
+    const rect = rowEl.getBoundingClientRect();
+    const viewportW = document.documentElement.clientWidth;
+    // Only show floating preview when there is >= 200px of open right margin so it never overlaps text or links
+    const availRight = viewportW - rect.right - 24;
+    if (availRight < 200) return false;
 
-    let x: number;
-    if (rowEl) {
-      const rect = rowEl.getBoundingClientRect();
-      // Park cleanly in the right margin on wide monitors so nothing in the row is ever covered
-      if (rect.right + 16 + cardW <= window.innerWidth - 12) {
-        x = rect.right + 16;
-      } else {
-        const summaryRect = rowEl.querySelector('p')?.getBoundingClientRect();
-        const safeRightOfText = summaryRect ? summaryRect.right + 16 : rect.left + 536;
-        x = Math.min(window.innerWidth - cardW - pad, Math.max(safeRightOfText, clientX + gapX));
-      }
-    } else {
-      const fitsRight = clientX + gapX + cardW <= window.innerWidth - pad;
-      x = fitsRight ? clientX + gapX : Math.max(pad, window.innerWidth - cardW - pad);
-    }
+    const cardW = Math.min(288, Math.floor(availRight));
+    const cardH = Math.round((cardW * 10) / 16);
+    setCardSize((prev) => (prev.w === cardW && prev.h === cardH ? prev : { w: cardW, h: cardH }));
 
-    const y = Math.max(72, Math.min(window.innerHeight - cardH - pad, clientY - cardH * 0.5));
+    const x = rect.right + 12;
+    const y = Math.max(72, Math.min(window.innerHeight - cardH - 16, clientY - cardH * 0.5));
 
     if (immediate) {
       rawX.jump(x);
@@ -113,14 +106,20 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
       rawX.set(x);
       rawY.set(y);
     }
+    return true;
   };
 
   // Track pointer globally so scroll-over-list works even before first row mouseenter
   useEffect(() => {
+    if (isExplorer) return;
+    const clearHover = () => {
+      isActiveRef.current = false;
+      setHoveredSlug(null);
+    };
+
     const syncUnderPointer = () => {
-      if (window.innerWidth < 640) {
-        isActiveRef.current = false;
-        setHoveredSlug(null);
+      if (document.querySelector('[role="dialog"]')) {
+        clearHover();
         return;
       }
       const pt = pointerRef.current;
@@ -131,11 +130,13 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
       ) as HTMLElement | undefined;
       const nextSlug = row?.dataset.hoverProjectSlug ?? null;
 
-      if (nextSlug && !isActiveRef.current) {
-        positionCard(pt.x, pt.y, true, row);
+      if (nextSlug) {
+        const fits = positionCard(pt.y, !isActiveRef.current, row);
+        isActiveRef.current = fits;
+        setHoveredSlug(fits ? nextSlug : null);
+      } else {
+        clearHover();
       }
-      isActiveRef.current = Boolean(nextSlug);
-      setHoveredSlug(nextSlug);
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -143,15 +144,23 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
       pointerRef.current = { x: e.clientX, y: e.clientY };
     };
 
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') clearHover();
+    };
+
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('scroll', syncUnderPointer, { passive: true });
+    window.addEventListener('resize', syncUnderPointer, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('open-cmdk', clearHover);
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('scroll', syncUnderPointer);
+      window.removeEventListener('resize', syncUnderPointer);
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('open-cmdk', clearHover);
     };
-  }, []);
-
-  const isExplorer = mode === 'explorer';
+  }, [isExplorer]);
 
   return (
     <div className="relative">
@@ -176,16 +185,20 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
               data-hover-project-slug={p.slug}
               onClick={() => navigate(`/projects/${p.slug}`)}
               onPointerEnter={(e) => {
-                if (e.pointerType === 'touch' || window.innerWidth < 640) return;
+                if (isExplorer || e.pointerType === 'touch') return;
                 pointerRef.current = { x: e.clientX, y: e.clientY };
-                positionCard(e.clientX, e.clientY, !isActiveRef.current, e.currentTarget);
-                isActiveRef.current = true;
-                setHoveredSlug(p.slug);
+                const fits = positionCard(e.clientY, !isActiveRef.current, e.currentTarget);
+                isActiveRef.current = fits;
+                setHoveredSlug(fits ? p.slug : null);
               }}
               onPointerMove={(e) => {
-                if (e.pointerType === 'touch' || window.innerWidth < 640) return;
+                if (isExplorer || e.pointerType === 'touch') return;
                 pointerRef.current = { x: e.clientX, y: e.clientY };
-                positionCard(e.clientX, e.clientY, false, e.currentTarget);
+                const fits = positionCard(e.clientY, false, e.currentTarget);
+                if (!fits && hoveredSlug) {
+                  isActiveRef.current = false;
+                  setHoveredSlug(null);
+                }
               }}
               className={`group cursor-pointer transition-opacity duration-200 ${isExplorer ? 'py-7' : 'py-5'}`}
               style={{
@@ -193,21 +206,8 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
                 opacity: isDimmed ? 0.42 : 1,
               }}
             >
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-baseline sm:gap-6">
-                {isExplorer && (
-                  <div
-                    className="mb-3 block aspect-[16/10] w-full overflow-hidden rounded-xl border sm:hidden"
-                    style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface)' }}
-                  >
-                    <img
-                      src={PREVIEW_IMAGES[p.previewType]}
-                      alt={`${p.title} preview`}
-                      className="h-full w-full object-cover object-top"
-                      loading="lazy"
-                    />
-                  </div>
-                )}
-                <div className="project-row-head flex min-w-0 items-baseline gap-4">
+              <div className={`flex flex-col justify-between gap-4 sm:flex-row sm:gap-8 ${isExplorer ? 'sm:items-start' : 'sm:items-baseline'}`}>
+                <div className="project-row-head flex min-w-0 flex-1 items-baseline gap-4">
                   <span className="project-index-num font-mono-code w-6 shrink-0 text-[12px]" style={{ color: 'var(--faint)' }}>
                     {num}
                   </span>
@@ -223,39 +223,92 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
                     </a>
 
                     <p
-                      className={`mt-1.5 text-[14px] leading-relaxed ${isExplorer ? 'max-w-[56ch]' : 'max-w-[58ch]'}`}
+                      className={`mt-1.5 text-[14px] leading-relaxed ${isExplorer ? 'max-w-[54ch]' : 'max-w-[58ch]'}`}
                       style={{ color: 'var(--sec)' }}
                     >
                       {p.summary}
                     </p>
 
                     {isExplorer && (
-                      <div className="stack-list font-mono-code mt-3 text-[12px]" style={{ color: 'var(--faint)' }}>
-                        {p.stack.map((tech) => (
-                          <span key={tech}>{tech}</span>
-                        ))}
-                      </div>
+                      <>
+                        <div className="stack-list font-mono-code mt-3 text-[12px]" style={{ color: 'var(--faint)' }}>
+                          {p.stack.map((tech) => (
+                            <span key={tech}>{tech}</span>
+                          ))}
+                        </div>
+
+                        <div className="font-mono-code mt-3 flex flex-wrap items-center gap-4 text-[12px]">
+                          {p.status === 'wip' ? (
+                            <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
+                              <img
+                                src="/emojis/kirby-vibing.webp"
+                                alt=""
+                                aria-hidden="true"
+                                width={20}
+                                height={20}
+                                loading="lazy"
+                                decoding="async"
+                                className="inline-block h-5 w-5 shrink-0 select-none"
+                              />
+                              <span>building</span>
+                              <span className="arrow-right-nudge">→</span>
+                            </span>
+                          ) : p.status === 'upcoming' ? (
+                            <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--faint)' }}>
+                              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-visible">
+                                <img
+                                  src="/emojis/kirby-sleep.gif"
+                                  alt=""
+                                  aria-hidden="true"
+                                  width={34}
+                                  height={34}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="shrink-0 select-none"
+                                  style={{ width: 34, height: 34, maxWidth: 'none', transform: 'translateY(-3px)' }}
+                                />
+                              </span>
+                              <span>up next</span>
+                              <span className="arrow-right-nudge">→</span>
+                            </span>
+                          ) : (
+                            links.map((l) => (
+                              <a
+                                key={l.label}
+                                href={l.href}
+                                target={l.internal ? undefined : '_blank'}
+                                rel={l.internal ? undefined : 'noopener noreferrer'}
+                                onClick={(e) => e.stopPropagation()}
+                                className="u-link inline-flex items-center gap-1"
+                                style={{ color: 'var(--faint)' }}
+                              >
+                                {l.label} <span className="arrow-nudge">{l.internal ? '→' : '↗'}</span>
+                              </a>
+                            ))
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
 
-                {p.status === 'wip' ? (
+                {isExplorer ? (
+                  <div
+                    className="order-first mb-1 block aspect-[16/10] w-full overflow-hidden rounded-xl border sm:order-last sm:mb-0 sm:w-44 sm:shrink-0"
+                    style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface)' }}
+                  >
+                    <img
+                      src={PREVIEW_IMAGES[p.previewType]}
+                      alt={`${p.title} preview`}
+                      className={`h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] ${p.previewType === 'xchat' ? 'object-left-top' : 'object-top'}`}
+                      loading="lazy"
+                    />
+                  </div>
+                ) : p.status === 'wip' ? (
                   <span
                     className="font-mono-code inline-flex shrink-0 items-center gap-1.5 pl-10 text-[12px] sm:pl-0"
                     style={{ color: 'var(--accent)' }}
                   >
-                    {isExplorer && (
-                      <img
-                        src="/emojis/kirby-vibing.webp"
-                        alt=""
-                        aria-hidden="true"
-                        width={20}
-                        height={20}
-                        loading="lazy"
-                        decoding="async"
-                        className="inline-block h-5 w-5 shrink-0 select-none"
-                      />
-                    )}
                     <span>building</span>
                     <span className="arrow-right-nudge">→</span>
                   </span>
@@ -264,58 +317,15 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
                     className="font-mono-code inline-flex shrink-0 items-center gap-1.5 pl-10 text-[12px] sm:pl-0"
                     style={{ color: 'var(--faint)' }}
                   >
-                    {isExplorer && (
-                      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-visible">
-                        <img
-                          src="/emojis/kirby-sleep.gif"
-                          alt=""
-                          aria-hidden="true"
-                          width={34}
-                          height={34}
-                          loading="lazy"
-                          decoding="async"
-                          className="shrink-0 select-none"
-                          style={{ width: 34, height: 34, maxWidth: 'none', transform: 'translateY(-3px)' }}
-                        />
-                      </span>
-                    )}
                     <span>up next</span>
                     <span className="arrow-right-nudge" style={{ color: isHovered ? 'var(--accent)' : 'var(--faint)' }}>→</span>
                   </span>
-                ) : isExplorer ? (
-                  <div
-                    className="font-mono-code flex shrink-0 flex-wrap items-center gap-4 pl-10 text-[12px] sm:pl-0"
-                    onPointerEnter={(e) => {
-                      e.stopPropagation();
-                      isActiveRef.current = false;
-                      setHoveredSlug(null);
-                    }}
-                  >
-                    {links.map((l) => (
-                      <a
-                        key={l.label}
-                        href={l.href}
-                        target={l.internal ? undefined : '_blank'}
-                        rel={l.internal ? undefined : 'noopener noreferrer'}
-                        onClick={(e) => e.stopPropagation()}
-                        className="u-link inline-flex items-center gap-1"
-                        style={{ color: 'var(--faint)' }}
-                      >
-                        {l.label} <span className="arrow-nudge">{l.internal ? '→' : '↗'}</span>
-                      </a>
-                    ))}
-                  </div>
                 ) : ext ? (
                   <a
                     href={ext.href}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    onPointerEnter={(e) => {
-                      e.stopPropagation();
-                      isActiveRef.current = false;
-                      setHoveredSlug(null);
-                    }}
                     className="u-link font-mono-code inline-flex shrink-0 items-center gap-1 pl-10 text-[12px] sm:pl-0"
                     style={{ color: 'var(--faint)' }}
                   >
@@ -358,10 +368,12 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
                 style={{
                   x: springX,
                   y: springY,
+                  width: cardSize.w,
+                  height: cardSize.h,
                   borderColor: 'var(--line-strong)',
                   backgroundColor: 'var(--surface)',
                 }}
-                className="pointer-events-none fixed top-0 left-0 z-50 h-[190px] w-[304px] overflow-hidden rounded-xl border shadow-2xl"
+                className="pointer-events-none fixed top-0 left-0 z-30 overflow-hidden rounded-xl border shadow-2xl"
               >
                 {projects.map((p) => {
                   const active = p.slug === hoveredSlug;

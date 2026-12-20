@@ -52,7 +52,7 @@ export function cubeStage(logic, bin) {
       if (!dark && f === 'U') return lin([252, 252, 254]);
       return lin(resolveVar(cs, map[f], FALLBACK[f]));
     }));
-    bodyColor = lin(dark ? resolveVar(cs, '--crust', [17, 17, 27]) : [42, 44, 58]);
+    bodyColor = lin(dark ? resolveVar(cs, '--crust', [17, 17, 27]) : [118, 122, 142]);
   }
   refreshPalette();
   var CUBIE = 1.9, DIST = 25, FOV = 26 * Math.PI / 180;
