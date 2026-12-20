@@ -6,15 +6,23 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check": "astro check"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
+    "@astrojs/react": "^7.0.1",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.6",
-    "@fontsource/eb-garamond": "^5.3.0",
-    "@fontsource/hanken-grotesk": "^5.3.0",
+    "@fontsource-variable/doto": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@vercel/analytics": "^2.0.1",
-    "astro": "^7.4.13"
+    "astro": "^7.4.13",
+    "lucide-react": "^1.91.0",
+    "motion": "^15.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
   }
 }

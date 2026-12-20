@@ -1,4 +1,83 @@
 ---
-import Wip from '../components/Wip.astro';
+import Base from '../layouts/Base.astro';
+import site from '../content/site.json';
 ---
-<Wip title="About" line="This page is on its way. Until then, my work page has the most detail." description="About Sujal Taneja. This page is on its way." />
+<Base title="about" description={site.description}>
+  <header class="flex items-center justify-between gap-6 border-b pb-8" style="border-color: var(--line);">
+    <div>
+      <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[38px]" style="color: var(--ink);">
+        about
+      </h1>
+      <p class="mt-2 max-w-[520px] text-[15px] leading-relaxed" style="color: var(--sec);">
+        {site.about.intro}
+      </p>
+    </div>
+    <img
+      src="/avatar.webp"
+      alt="Sujal Taneja"
+      width={68}
+      height={68}
+      class="h-14 w-14 shrink-0 rounded-2xl border object-cover sm:h-[68px] sm:w-[68px]"
+      style="border-color: var(--line-strong);"
+    />
+  </header>
+
+  <div class="mt-8 max-w-[64ch] space-y-5 text-[15px] leading-relaxed" style="color: var(--sec);">
+    <p>
+      Most recently, I wrapped up a six-month <a href="/work" class="prose-link">internship at Autodesk on Fusion</a>, working across React, TypeScript, Node.js GraphQL, and the C++ desktop client to help take Task Management from early MVP to launch.
+    </p>
+    <p>
+      Most of my side time goes into building <a href="/projects/tardi" class="prose-link">tardi</a> (a durable workflow engine on Postgres), reading DDIA, and shipping occasional <a href="/projects/catppuccin-x-chat" class="prose-link">Catppuccin</a> and open-source fixes for tools I use every day.
+    </p>
+    <p>
+      Outside of code, I spend time reading manhwas, watching movies, playing with my nephews, tweaking my Linux setup, and fiddling with a Rubik&apos;s cube.
+    </p>
+  </div>
+
+  <!-- Clean hairline section instead of a boxed card -->
+  <section class="mt-14">
+    <div class="font-mono-code flex items-center gap-2.5 border-b pb-3 text-[12px]" style="border-color: var(--line); color: var(--faint);">
+      <span>currently</span>
+      <img src="/emojis/typingcat.webp" alt="" aria-hidden="true" width={26} height={26} loading="lazy" decoding="async" class="h-[26px] w-[26px] rounded select-none" />
+    </div>
+    <ul class="mt-5 space-y-3 text-[15px] leading-relaxed" style="color: var(--sec);">
+      <li class="flex items-baseline gap-3">
+        <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
+        <span>building <a href="/projects/tardi" class="prose-link">tardi</a></span>
+      </li>
+      <li class="flex items-baseline gap-3">
+        <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
+        <span>writing <a href="/notes" class="prose-link">notes</a> when debugging something interesting</span>
+      </li>
+      <li class="flex items-baseline gap-3">
+        <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
+        <span>looking for new-grad swe roles</span>
+      </li>
+    </ul>
+  </section>
+
+  <section class="font-mono-code mt-12 flex flex-wrap items-center gap-1.5 text-[12px] sm:gap-2.5">
+    <a
+      href={site.resume}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-astro-prefetch="false"
+      class="cta-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium sm:px-4 sm:py-2"
+    >
+      resume.pdf
+    </a>
+    <a href={site.github} target="_blank" rel="noopener noreferrer" class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2">
+      github <span class="arrow-nudge">↗</span>
+    </a>
+    <a href={site.linkedin} target="_blank" rel="noopener noreferrer" class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2">
+      linkedin <span class="arrow-nudge">↗</span>
+    </a>
+    <a href={`mailto:${site.email}`} class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2">
+      email <span class="arrow-nudge">↗</span>
+    </a>
+  </section>
+
+  <p class="font-hand mt-10 inline-block text-[22px] select-none" style="color: var(--sec);">
+    thanks for stopping by <span class="inline-block transition-transform duration-150 hover:scale-125" style="color: var(--accent);">&lt;3</span>
+  </p>
+</Base>

@@ -1,0 +1,26 @@
+---
+title: "catppuccin for x chat"
+order: 1
+summary: "Zero-dependency userscript bridging Catppuccin Stylus design tokens across X Chat's isolated Shadow DOMs."
+category: "oss"
+year: "2026"
+status: "shipped"
+featured: true
+stack: ["JavaScript", "Shadow DOM", "CSS", "Stylus"]
+previewType: "xchat"
+accent: "#f5c2e7"
+links:
+  github: "https://github.com/sujal-taneja/catppuccin-x-chat"
+  greasyfork: "https://greasyfork.org/en/scripts/610632-catppuccin-for-x-chat"
+  note: "/notes/how-browser-theme-overriding-works-shadow-dom"
+---
+
+## overview
+
+X Chat mounts inside three open Shadow DOMs whose `adoptedStyleSheets` reset all `--x-*` tokens on `:host` and `[data-theme="dark"|"light"]`, blocking Stylus UserCSS (`openstyles/stylus#739`).
+
+This companion userscript hooks `Element.prototype.attachShadow` at `document-start`, tracks live `[data-xchat-root]` shadow roots via `WeakRef`, reads computed `--x-*` tokens from `:root` across both Firefox and Chromium, and shares a single constructable `CSSStyleSheet` through `adoptedStyleSheets` with zero hardcoded colors.
+
+While digging through `x-web`'s token system for this project, I also fixed two upstream contrast regressions in `catppuccin/userstyles` (Sonner toast notifications and dark media overlay buttons) in [PR #2400](https://github.com/catppuccin/userstyles/pull/2400), which is now merged.
+
+For the full technical breakdown of how browser theme overriding works and why Shadow DOMs break it, read the write-up: [how browser theme overriding works, and why shadow DOMs break it](/notes/how-browser-theme-overriding-works-shadow-dom).

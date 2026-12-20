@@ -1,4 +1,25 @@
 ---
-import Wip from '../components/Wip.astro';
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import ProjectsShowcase, { type ProjectCardData } from '../components/ProjectsShowcase';
+
+const allProjects = await getCollection('projects');
+const projects: ProjectCardData[] = allProjects
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((p) => ({
+    slug: p.id,
+    ...p.data,
+  }));
 ---
-<Wip title="Projects" line="This page is on its way. Until then, my work page has the most detail." description="Projects by Sujal Taneja. This page is on its way." />
+<Base title="projects" description="Systems, developer tools, AI apps, and open-source utilities built by Sujal Taneja.">
+  <header class="mb-4 border-b pb-8" style="border-color: var(--line);">
+    <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[38px]" style="color: var(--ink);">
+      projects
+    </h1>
+    <p class="mt-2 max-w-[540px] text-[15px]" style="color: var(--sec);">
+      things i&apos;ve built and what i&apos;m working on.
+    </p>
+  </header>
+
+  <ProjectsShowcase client:load projects={projects} mode="explorer" />
+</Base>

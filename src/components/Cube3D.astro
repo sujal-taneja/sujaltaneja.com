@@ -1,54 +1,250 @@
 ---
-// The turnable cube, modelled in Autodesk Fusion. Drag to spin; tap a sticker to turn that face; U D L R F B keys too.
-import CubeMark from './CubeMark.astro';
+// The turnable Rubik's cube, modelled in Autodesk Fusion.
+// Drag to spin; tap a sticker to turn that face; U D L R F B keys too.
 ---
-<div class="c3">
-  <span class="fb"><CubeMark size={88} /></span>
-  <canvas role="img" aria-label="A Rubik's cube, modelled in Autodesk Fusion. Drag to spin it, click a face to turn it, or press U, D, L, R, F or B."></canvas>
-  <span class="tip" aria-hidden="true">made in Fusion btw</span>
+<div class="c3" data-cube-root>
+  <!-- Minimal isometric wireframe loader while WebGL2 initializes -->
+  <div class="wire-loader" aria-hidden="true">
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="50,12 84,31 84,69 50,88 16,69 16,31" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+      <path d="M50,12 L50,50 M50,50 L84,31 M50,50 L16,31 M50,50 L50,88" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.65" />
+    </svg>
+  </div>
+
+  <canvas
+    role="img"
+    aria-label="A Rubik's cube, modelled in Autodesk Fusion. Drag to spin it, click a face to turn it, or press U, D, L, R, F or B."
+  ></canvas>
+
+  <!-- Cute hand-drawn curved arrow + handwritten caption; sits on the right margin on wide screens -->
+  <div class="hand-note" aria-hidden="true">
+    <svg class="hand-arrow hand-arrow-bottom" viewBox="0 0 46 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M6 28 C 14 26, 28 21, 35 7"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+      />
+      <path
+        d="M29.5 10.5 L 35.4 6.2 L 37.8 13"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+    <svg class="hand-arrow hand-arrow-side" viewBox="0 0 52 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M44 6 C 28 6, 16 14, 7 29"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+      />
+      <path
+        d="M5 21.5 L 6.6 30 L 14.5 27.2"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+    <span class="font-hand hand-label">made in fusion btw</span>
+  </div>
 </div>
 
 <script>
   import { cubeStage } from '../scripts/cube-stage.js';
-  const box = document.querySelector('.c3');
-  const canvas = box?.querySelector('canvas');
-  if (box && canvas) {
+
+  declare global {
+    interface Window {
+      __cubeBinPromise?: Promise<ArrayBuffer>;
+    }
+  }
+
+  let cleanup: (() => void) | null = null;
+
+  function mountCube() {
+    if (cleanup) {
+      cleanup();
+      cleanup = null;
+    }
+
+    const box = document.querySelector<HTMLElement>('[data-cube-root]');
+    const canvas = box?.querySelector<HTMLCanvasElement>('canvas');
+    if (!box || !canvas) return;
+
+    let disposed = false;
+
+    const onFirstInteract = () => {
+      box.dataset.interacted = '1';
+    };
+    canvas.addEventListener('pointerdown', onFirstInteract, { once: true });
+
     const logic = {
       view: { current: canvas },
-      get state() { return { dark: document.documentElement.dataset.theme !== 'light' }; },
-      cubeReady() { box.classList.add('ready'); },
+      get state() {
+        return { dark: document.documentElement.dataset.theme !== 'latte' };
+      },
+      cubeReady() {
+        if (!disposed) box.classList.add('ready');
+      },
       cubeTapped() {
-        if (box.dataset.tipped) return;
-        box.dataset.tipped = '1';
-        box.querySelector('.tip')?.classList.add('on');
-        setTimeout(() => box.querySelector('.tip')?.classList.remove('on'), 2000);
+        box.dataset.interacted = '1';
       },
     };
-    // Load the model after the page is idle, so the cube never delays first paint or input.
-    const start = () => fetch('/cube.bin')
-      .then((r) => r.arrayBuffer())
+
+    const getCubeBin = () => {
+      if (!window.__cubeBinPromise) {
+        window.__cubeBinPromise = fetch('/cube.bin').then((r) => r.arrayBuffer());
+      }
+      return window.__cubeBinPromise;
+    };
+
+    // Start immediately (no idle delay) so there is zero placeholder flicker
+    getCubeBin()
       .then((buf) => {
-        const stage = cubeStage(logic, buf);
-        document.addEventListener('themechange', () => stage.update());
+        if (disposed) return;
+        const stage = cubeStage(logic, buf.slice(0));
+        const onPalette = () => stage.update();
+        const onScramble = () => stage.scramble(10);
+        const onSolve = () => stage.solve();
+        document.addEventListener('themechange', onPalette);
+        document.addEventListener('accentchange', onPalette);
+        document.addEventListener('cube-scramble', onScramble);
+        document.addEventListener('cube-solve', onSolve);
+        cleanup = () => {
+          disposed = true;
+          document.removeEventListener('themechange', onPalette);
+          document.removeEventListener('accentchange', onPalette);
+          document.removeEventListener('cube-scramble', onScramble);
+          document.removeEventListener('cube-solve', onSolve);
+          stage.stop();
+        };
       })
       .catch(() => {});
-    const idle = (fn: () => void) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 600));
-    if (document.readyState === 'complete') idle(start); else addEventListener('load', () => idle(start), { once: true });
   }
+
+  document.addEventListener('astro:page-load', mountCube);
+  document.addEventListener('astro:before-swap', () => {
+    if (cleanup) {
+      cleanup();
+      cleanup = null;
+    }
+  });
 </script>
 
 <style>
-  .c3 { position: relative; width: 196px; height: 196px; flex: none; }
-  .fb { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity .4s; }
-  .c3.ready .fb { opacity: 0; }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: grab; touch-action: none; }
-  canvas:active { cursor: grabbing; }
-  .tip { position: absolute; left: 50%; top: calc(100% - 20px); transform: translate(-50%, 2px); opacity: 0; pointer-events: none; white-space: nowrap;
-    padding: 5px 9px; border-radius: 6px; font-size: 12.5px; line-height: 1.3; z-index: 2;
-    background: var(--surface); border: 1px solid var(--line); color: var(--ink); transition: opacity .15s, transform .15s; }
-  @media (hover: hover) { .c3:hover .tip { opacity: 1; transform: translate(-50%, 0); transition-delay: .4s; } }
-  .c3:has(canvas:focus-visible) .tip, .tip.on { opacity: 1; transform: translate(-50%, 0); }
-  .c3:active .tip { opacity: 0; transition-delay: 0s; }
-  @media (max-width: 520px) { .c3 { width: 132px; height: 132px; } .fb :global(svg) { width: 60px; height: auto; } }
-  @media (prefers-reduced-motion: reduce) { .tip { transition: none; transform: translate(-50%, 0); } }
+  .c3 {
+    position: relative;
+    width: 236px;
+    height: 236px;
+    flex: none;
+  }
+  .wire-loader {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    color: var(--line-strong);
+    transition: opacity 200ms ease;
+  }
+  .wire-loader svg {
+    width: 112px;
+    height: 112px;
+    animation: wirePulse 1.6s ease-in-out infinite;
+  }
+  @keyframes wirePulse {
+    0%, 100% { opacity: 0.32; }
+    50% { opacity: 0.72; }
+  }
+  .c3.ready .wire-loader {
+    opacity: 0;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    outline: none;
+    cursor: grab;
+    touch-action: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+  .c3.ready canvas {
+    opacity: 1;
+  }
+  canvas:active {
+    cursor: grabbing;
+  }
+  .hand-note {
+    position: absolute;
+    left: 50%;
+    top: calc(100% - 14px);
+    transform: translateX(-56%) rotate(-3deg);
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 4px;
+    pointer-events: none;
+    user-select: none;
+    color: var(--faint);
+    opacity: 0.78;
+    transition: opacity 260ms ease, transform 260ms ease;
+  }
+  .hand-arrow {
+    width: 34px;
+    height: 24px;
+    flex: none;
+    transform: translateY(-4px);
+    color: var(--accent);
+    opacity: 0.85;
+  }
+  .hand-arrow-side {
+    display: none;
+  }
+  .hand-label {
+    font-size: 19px;
+    line-height: 1.05;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+  }
+  @media (min-width: 1120px) {
+    .hand-note {
+      left: calc(100% - 14px);
+      top: 28%;
+      transform: translateY(-50%) rotate(-4deg);
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      gap: 0px;
+    }
+    .hand-arrow-bottom {
+      display: none;
+    }
+    .hand-arrow-side {
+      display: block;
+      width: 46px;
+      height: 32px;
+      transform: translateX(4px);
+    }
+    .hand-label {
+      padding-left: 26px;
+      font-size: 19.5px;
+    }
+  }
+  @media (max-width: 640px) {
+    .c3 {
+      width: 144px;
+      height: 144px;
+      margin-bottom: 4px;
+    }
+    .wire-loader svg {
+      width: 72px;
+      height: 72px;
+    }
+    .hand-label {
+      font-size: 16px;
+    }
+  }
 </style>

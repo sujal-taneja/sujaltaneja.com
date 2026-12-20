@@ -1,30 +1,74 @@
 ---
-import '@fontsource/eb-garamond/400.css';
-import '@fontsource/eb-garamond/400-italic.css';
-import '@fontsource/hanken-grotesk/400.css';
-import '@fontsource/hanken-grotesk/500.css';
+import '@fontsource-variable/doto';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
 import '../styles/global.css';
-import CubeMark from '../components/CubeMark.astro';
-import Analytics from '@vercel/analytics/astro';
-import { SITE, NAV } from '../data/site.js';
 
-const { title, description = SITE.description, noindex = false } = Astro.props;
+import { ClientRouter } from 'astro:transitions';
+import { getCollection } from 'astro:content';
+import Analytics from '@vercel/analytics/astro';
+import Navbar from '../components/Navbar';
+import CommandPalette, { type CmdItem } from '../components/CommandPalette';
+import site from '../content/site.json';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const { title, description = site.description, noindex = false } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const fullTitle = title ? `${title} · ${SITE.name}` : SITE.name;
-const canonical = new URL(path, SITE.url).href;
-const og = new URL('/og.png', SITE.url).href;
-const person = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: SITE.name,
-  url: SITE.url,
-  jobTitle: 'Software Engineer',
-  worksFor: { '@type': 'Organization', name: 'Autodesk' },
-  sameAs: [SITE.github, SITE.linkedin],
-};
+const fullTitle = title ? `${title} · ${site.name}` : site.name;
+const canonical = new URL(path, site.url).href;
+const og = new URL('/og.png', site.url).href;
+
+const [projects, notes] = await Promise.all([
+  getCollection('projects'),
+  getCollection('notes'),
+]);
+
+const cmdItems: CmdItem[] = [
+  { id: 'page-home', label: 'home', sublabel: 'sujal taneja', group: 'pages', href: '/' },
+  ...site.nav.map((n) => ({
+    id: `page-${n.label}`,
+    label: n.label,
+    sublabel: n.href === '/work' ? 'Autodesk · Fusion PLM · Task Management' : undefined,
+    group: 'pages' as const,
+    href: n.href,
+  })),
+  ...projects
+    .sort((a, b) => a.data.order - b.data.order)
+    .map((p) => ({
+      id: `proj-${p.id}`,
+      label: p.data.title,
+      sublabel: p.data.summary,
+      group: 'projects' as const,
+      href: `/projects/${p.id}`,
+    })),
+  ...notes
+    .filter((n) => !n.data.draft)
+    .sort((a, b) => b.data.date.localeCompare(a.data.date))
+    .map((n) => ({
+      id: `note-${n.id}`,
+      label: n.data.title,
+      sublabel: n.data.summary,
+      group: 'notes' as const,
+      href: `/notes/${n.id}`,
+    })),
+  { id: 'act-email', label: 'copy email', sublabel: site.email, group: 'actions', action: 'copy-email' },
+  { id: 'act-cube-scramble', label: 'scramble cube', sublabel: 'double-click the fusion cube', group: 'actions', action: 'cube-scramble' },
+  { id: 'act-cube-solve', label: 'solve cube', sublabel: 'unwind back to solved', group: 'actions', action: 'cube-solve' },
+  { id: 'act-theme-mocha', label: 'theme: catppuccin mocha', sublabel: 'darkest flavor', group: 'actions', action: 'set-theme', themeValue: 'mocha' },
+  { id: 'act-theme-macchiato', label: 'theme: catppuccin macchiato', sublabel: 'medium dark flavor', group: 'actions', action: 'set-theme', themeValue: 'macchiato' },
+  { id: 'act-theme-frappe', label: 'theme: catppuccin frappé', sublabel: 'soft dark flavor', group: 'actions', action: 'set-theme', themeValue: 'frappe' },
+  { id: 'act-theme-latte', label: 'theme: catppuccin latte', sublabel: 'light flavor', group: 'actions', action: 'set-theme', themeValue: 'latte' },
+  { id: 'act-gh', label: 'open github', sublabel: 'sujal-taneja', group: 'actions', href: site.github, external: true },
+  { id: 'act-li', label: 'open linkedin', group: 'actions', href: site.linkedin, external: true },
+];
 ---
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="mocha">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -32,108 +76,246 @@ const person = {
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
   {noindex && <meta name="robots" content="noindex" />}
-  <meta name="theme-color" content="#14110d" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#f1e9dc" media="(prefers-color-scheme: light)" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#1e1e2e" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Geist:wght@400;500;600;700&display=swap"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Geist:wght@400;500;600;700&display=swap" />
+  </noscript>
+  <link rel="icon" href="/favicon.png?v=3" type="image/png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
   <link rel="manifest" href="/site.webmanifest" />
   <link rel="sitemap" href="/sitemap-index.xml" />
-  <link rel="alternate" type="application/rss+xml" title={`${SITE.name}: notes`} href="/rss.xml" />
+  <link rel="alternate" type="application/rss+xml" title={`${site.name}: notes`} href="/rss.xml" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content={SITE.name} />
+  <meta property="og:site_name" content={site.displayName} />
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonical} />
   <meta property="og:image" content={og} />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={fullTitle} />
   <meta name="twitter:description" content={description} />
   <meta name="twitter:image" content={og} />
-  <script type="application/ld+json" set:html={JSON.stringify(person)} />
+  <ClientRouter />
   <script is:inline>
-    // The visitor's own choice if they made one, otherwise their system theme. Runs before paint, so there's no flash.
-    var t = null;
-    try { t = localStorage.getItem('theme'); } catch (e) {}
-    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    document.documentElement.dataset.theme = t;
+    (function () {
+      var VALID = ['latte', 'frappe', 'macchiato', 'mocha'];
+      var ACCENTS = ['rosewater', 'flamingo', 'pink', 'mauve', 'red', 'maroon', 'peach', 'yellow', 'green', 'teal', 'sky', 'sapphire', 'blue', 'lavender', 'gray'];
+      function autoFlavor() {
+        return matchMedia('(prefers-color-scheme: light)').matches ? 'latte' : 'mocha';
+      }
+      function updateMetaThemeColor() {
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta) return;
+        var base = getComputedStyle(document.documentElement).getPropertyValue('--base').trim();
+        if (base) meta.setAttribute('content', base);
+      }
+      function setFlavor(flavor, opts) {
+        var persist = !opts || opts.persist !== false;
+        var transition = Boolean(opts && opts.transition);
+        if (flavor === 'light') flavor = 'latte';
+        if (flavor === 'dark') flavor = 'mocha';
+        if (VALID.indexOf(flavor) === -1) flavor = autoFlavor();
+        var apply = function () {
+          document.documentElement.dataset.theme = flavor;
+          document.documentElement.style.colorScheme = flavor === 'latte' ? 'light' : 'dark';
+          updateMetaThemeColor();
+          document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: flavor } }));
+        };
+        if (persist) {
+          try { localStorage.setItem('theme', flavor); } catch (e) {}
+        }
+        if (transition && typeof document.startViewTransition === 'function') {
+          document.startViewTransition(apply);
+        } else {
+          apply();
+        }
+      }
+      function setAccent(accent, opts) {
+        var persist = !opts || opts.persist !== false;
+        if (ACCENTS.indexOf(accent) === -1) accent = 'mauve';
+        document.documentElement.dataset.accent = accent;
+        if (persist) {
+          try { localStorage.setItem('accent', accent); } catch (e) {}
+        }
+        document.dispatchEvent(new CustomEvent('accentchange', { detail: { accent: accent } }));
+      }
+      window.__setTheme = setFlavor;
+      window.__setAccent = setAccent;
+      function applyStoredTheme() {
+        var override = null;
+        var accentOverride = null;
+        try {
+          var sp = new URLSearchParams(location.search);
+          override = sp.get('theme');
+          accentOverride = sp.get('accent');
+        } catch (e) {}
+        var stored = null;
+        var storedAccent = null;
+        try {
+          stored = localStorage.getItem('theme');
+          storedAccent = localStorage.getItem('accent');
+        } catch (e) {}
+        setFlavor(override || stored || 'mocha', { persist: !override, transition: false });
+        setAccent(accentOverride || storedAccent || 'mauve', { persist: !accentOverride });
+      }
+      applyStoredTheme();
+      document.addEventListener('astro:after-swap', applyStoredTheme);
+    })();
   </script>
 </head>
-<body>
-  <a class="skip" href="#content">Skip to content</a>
-  <header class="top">
-    <div class="bar">
-      <a href="/" aria-label="Home" class="mark"><CubeMark /></a>
-      <nav aria-label="Main">
-        {NAV.map((n) => {
-          const on = path === n.href;
-          return <a href={n.href} class:list={['nv', { on }]} aria-current={on ? 'page' : undefined}>{n.label}</a>;
-        })}
-      </nav>
-      <button type="button" class="theme" aria-label="Switch theme">
-        <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
-        <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg>
-      </button>
+<body class="flex min-h-screen flex-col">
+  <Navbar client:load transition:persist="navbar" items={site.nav} initialPath={path} />
+  <CommandPalette client:load transition:persist="cmdk" items={cmdItems} email={site.email} />
+
+  <main id="content" class="page-enter mx-auto flex w-full max-w-[820px] flex-1 flex-col px-4 pt-12 pb-16 sm:px-6 sm:pt-14 sm:pb-20">
+    <div class="flex-1">
+      <slot />
     </div>
-  </header>
-  <main class="col" id="content">
-    <slot />
-    <footer class="foot">
-      <span>© {new Date().getFullYear()} {SITE.name}</span>
-      <span><span class="clock"></span> IST</span>
+
+    <footer
+      class="font-mono-code mt-20 flex flex-wrap items-center justify-between gap-3 border-t pt-6 text-[12px]"
+      style="border-color: var(--line); color: var(--faint);"
+    >
+      <span>© {new Date().getFullYear()} {site.name}</span>
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          data-footer-cat
+          title="back to top"
+          class="cursor-pointer transition-colors hover:text-[var(--accent)]"
+          style="color: var(--faint);"
+        >
+          =^.^=
+        </button>
+        <span style="color: var(--line-strong);">·</span>
+        <span><span data-ist-clock></span> IST</span>
+        <span style="color: var(--line-strong);">·</span>
+        <a href="/rss.xml" class="u-link" style="color: var(--faint);">rss</a>
+        <span style="color: var(--line-strong);">·</span>
+        <a href="/llms.txt" data-astro-prefetch="false" class="u-link" style="color: var(--faint);">llms.txt</a>
+      </div>
     </footer>
   </main>
+
   <Analytics />
+
   <script>
-    const root = document.documentElement;
-    const btn = document.querySelector('.theme');
-    const label = () => btn?.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-    label();
-    // Whichever changed last wins: the toggle, or the system theme. A toggle back to the system theme
-    // forgets the choice, so the site follows the system again.
-    const light = matchMedia('(prefers-color-scheme: light)');
-    const systemTheme = () => (light.matches ? 'light' : 'dark');
-    const apply = (theme: string) => {
-      root.dataset.theme = theme;
-      label();
-      document.dispatchEvent(new CustomEvent('themechange'));
-    };
-    btn?.addEventListener('click', () => {
-      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    function updateClock() {
+      const els = document.querySelectorAll('[data-ist-clock]');
+      if (!els.length) return;
       try {
-        if (next === systemTheme()) localStorage.removeItem('theme');
-        else localStorage.setItem('theme', next);
-      } catch (e) {}
-      apply(next);
+        const str = new Date()
+          .toLocaleTimeString('en-IN', {
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+            timeZone: 'Asia/Kolkata',
+          })
+          .toLowerCase();
+        els.forEach((el) => (el.textContent = str));
+      } catch {}
+    }
+    updateClock();
+    setInterval(updateClock, 20000);
+    document.addEventListener('astro:page-load', updateClock);
+
+    function wireFooterCat() {
+      const cat = document.querySelector<HTMLButtonElement>('[data-footer-cat]');
+      if (!cat || cat.dataset.wired) return;
+      cat.dataset.wired = '1';
+      cat.addEventListener('pointerenter', () => {
+        cat.textContent = '=^.~=';
+      });
+      cat.addEventListener('pointerleave', () => {
+        cat.textContent = '=^.^=';
+      });
+      cat.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+    wireFooterCat();
+    document.addEventListener('astro:page-load', wireFooterCat);
+
+    function attachCodeCopyButtons() {
+      document.querySelectorAll('.prose-body pre').forEach((pre) => {
+        if (pre.querySelector('.code-copy-btn')) return;
+        const code = pre.querySelector('code');
+        if (!code) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy-btn';
+        btn.textContent = 'copy';
+        btn.setAttribute('aria-label', 'Copy code');
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(code.textContent ?? '');
+            btn.textContent = 'copied';
+            btn.dataset.copied = 'true';
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => {
+              btn.textContent = 'copy';
+              delete btn.dataset.copied;
+            }, 1500);
+          } catch {}
+        });
+        pre.appendChild(btn);
+
+        const syncScrollFade = () => {
+          const canScrollRight = pre.scrollWidth - pre.clientWidth - pre.scrollLeft > 4;
+          pre.toggleAttribute('data-scroll-right', canScrollRight);
+        };
+        syncScrollFade();
+        pre.addEventListener('scroll', syncScrollFade, { passive: true });
+        window.addEventListener('resize', syncScrollFade, { passive: true });
+      });
+    }
+    attachCodeCopyButtons();
+    document.addEventListener('astro:page-load', attachCodeCopyButtons);
+
+    // Rotating emo inactive-tab titles (keeps "sujal taneja" visible in crowded tab bars)
+    const INACTIVE_TITLES = [
+      'sujal taneja · come back 🥺',
+      'sujal taneja · left on read 🥀',
+      "sujal taneja · don't leave me 😭",
+      'sujal taneja · nobody stays 😿',
+      'sujal taneja · tab abandoned 💔',
+      'sujal taneja · still waiting 🌙',
+    ];
+    let savedTitle = document.title;
+    let awayTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastPick = -1;
+
+    function syncSavedTitle() {
+      if (!document.hidden) savedTitle = document.title;
+    }
+
+    document.addEventListener('astro:page-load', syncSavedTitle);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        savedTitle = document.title;
+        awayTimer = setTimeout(() => {
+          let idx = Math.floor(Math.random() * INACTIVE_TITLES.length);
+          if (idx === lastPick) idx = (idx + 1) % INACTIVE_TITLES.length;
+          lastPick = idx;
+          document.title = INACTIVE_TITLES[idx];
+        }, 1200);
+      } else {
+        if (awayTimer) {
+          clearTimeout(awayTimer);
+          awayTimer = null;
+        }
+        document.title = savedTitle;
+      }
     });
-    light.addEventListener('change', () => {
-      try { localStorage.removeItem('theme'); } catch (e) {}
-      apply(systemTheme());
-    });
-    const clock = document.querySelector('.clock');
-    const tick = () => {
-      if (!clock) return;
-      try { clock.textContent = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).toLowerCase(); } catch (e) {}
-    };
-    tick(); setInterval(tick, 20000);
   </script>
 </body>
 </html>
-
-<style>
-  .top { border-bottom: 1px solid var(--line); view-transition-name: top; }
-  .bar { max-width: 640px; margin: 0 auto; padding: 0 24px; height: 64px; display: flex; align-items: center; gap: 22px; }
-  .mark { display: flex; margin-right: auto; padding: 6px 0; }
-  nav { display: flex; gap: 22px; font-size: 14.5px; }
-  .nv { color: var(--ink); opacity: .72; transition: opacity .15s; position: relative; }
-  .nv:hover, .nv.on { opacity: 1; }
-  .nv.on::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
-  .skip { position: absolute; left: 12px; top: -48px; z-index: 10; padding: 8px 12px; border-radius: 6px; background: var(--surface); color: var(--ink); }
-  .skip:focus { top: 12px; }
-  .theme { background: none; border: 0; padding: 4px; color: var(--sec); cursor: pointer; display: flex; }
-  :global([data-theme='dark']) .moon, :global([data-theme='light']) .sun { display: none; }
-  .foot { margin-top: 128px; padding: 22px 0 48px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; font-size: 13px; color: var(--faint); }
-  @media (max-width: 420px) { .bar { gap: 16px; } nav { gap: 16px; } }
-</style>

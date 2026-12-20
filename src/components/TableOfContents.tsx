@@ -1,0 +1,210 @@
+import { useEffect, useRef, useState } from 'react';
+
+export interface TocHeading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface TableOfContentsProps {
+  headings: TocHeading[];
+  variant: 'desktop' | 'mobile';
+}
+
+export default function TableOfContents({ headings, variant }: TableOfContentsProps) {
+  const [activeSlug, setActiveSlug] = useState<string>(headings[0]?.slug ?? '');
+  const [open, setOpen] = useState(false);
+  const mobileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!headings.length) return;
+
+    let rafId = 0;
+
+    const updateActive = () => {
+      rafId = 0;
+      const scrollBottom = window.innerHeight + window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+
+      if (docHeight - scrollBottom <= 40) {
+        setActiveSlug(headings[headings.length - 1].slug);
+        return;
+      }
+
+      const threshold = 140;
+      let current = headings[0].slug;
+
+      for (const h of headings) {
+        const el = document.getElementById(h.slug);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= threshold) {
+          current = h.slug;
+        } else {
+          break;
+        }
+      }
+
+      setActiveSlug(current);
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateActive);
+      }
+    };
+
+    updateActive();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [headings]);
+
+  useEffect(() => {
+    if (variant !== 'mobile' || !open) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (mobileRef.current && !mobileRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [variant, open]);
+
+  if (!headings.length) return null;
+
+  const handleJump = (e: React.MouseEvent<HTMLAnchorElement>, slug: string) => {
+    const el = document.getElementById(slug);
+    if (!el) return;
+    e.preventDefault();
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.history.replaceState(null, '', `#${slug}`);
+    setActiveSlug(slug);
+    setOpen(false);
+  };
+
+  if (variant === 'desktop') {
+    return (
+      <aside className="toc-desktop" aria-label="Table of contents">
+        <nav className="toc-desktop-sticky">
+          <div
+            className="mb-3 text-[12px] font-medium"
+            style={{ color: 'var(--faint)' }}
+          >
+            on this page
+          </div>
+          <ul
+            className="space-y-1.5 border-l"
+            style={{ borderColor: 'var(--line)' }}
+          >
+            {headings.map((h) => {
+              const isActive = h.slug === activeSlug;
+              const isSub = h.depth >= 3;
+              return (
+                <li key={h.slug}>
+                  <a
+                    href={`#${h.slug}`}
+                    onClick={(e) => handleJump(e, h.slug)}
+                    className="-ml-px block border-l-2 py-0.5 text-[12.5px] leading-[1.45] transition-colors duration-150"
+                    style={{
+                      paddingLeft: isSub ? '1.35rem' : '0.85rem',
+                      borderColor: isActive ? 'var(--accent)' : 'transparent',
+                      color: isActive ? 'var(--accent)' : 'var(--faint)',
+                      fontWeight: isActive ? 500 : 400,
+                    }}
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </aside>
+    );
+  }
+
+  const activeHeading = headings.find((h) => h.slug === activeSlug) ?? headings[0];
+
+  return (
+    <div ref={mobileRef} className="toc-mobile">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="toc-mobile-trigger font-mono-code flex w-full items-center justify-between gap-3 rounded-lg border px-3.5 py-2 text-left text-[12px]"
+        style={{
+          borderColor: open ? 'var(--line-strong)' : 'var(--line)',
+          color: 'var(--sec)',
+        }}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0" style={{ color: 'var(--faint)' }}>
+            section:
+          </span>
+          <span className="truncate" style={{ color: 'var(--ink)' }}>
+            {activeHeading.text}
+          </span>
+        </span>
+        <span
+          className="shrink-0 transition-transform duration-150"
+          style={{
+            color: 'var(--faint)',
+            transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
+          }}
+        >
+          ▾
+        </span>
+      </button>
+
+      {open && (
+        <nav
+          aria-label="Table of contents"
+          className="mt-1.5 max-h-[55vh] overflow-y-auto rounded-lg border p-2 shadow-lg"
+          style={{
+            borderColor: 'var(--line-strong)',
+            backgroundColor: 'var(--mantle)',
+          }}
+        >
+          <ul className="space-y-0.5">
+            {headings.map((h) => {
+              const isActive = h.slug === activeSlug;
+              const isSub = h.depth >= 3;
+              return (
+                <li key={h.slug}>
+                  <a
+                    href={`#${h.slug}`}
+                    onClick={(e) => handleJump(e, h.slug)}
+                    className="block rounded-md px-2.5 py-1.5 text-[13px] leading-snug transition-colors"
+                    style={{
+                      paddingLeft: isSub ? '1.5rem' : '0.65rem',
+                      color: isActive ? 'var(--accent)' : 'var(--sec)',
+                      backgroundColor: isActive
+                        ? 'color-mix(in srgb, var(--accent) 10%, transparent)'
+                        : 'transparent',
+                      fontWeight: isActive ? 500 : 400,
+                    }}
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
+    </div>
+  );
+}

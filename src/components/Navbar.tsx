@@ -1,0 +1,369 @@
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Check, Palette } from 'lucide-react';
+
+export interface NavItem {
+  label: string;
+  href: string;
+}
+
+interface NavbarProps {
+  items: NavItem[];
+  initialPath: string;
+}
+
+const FLAVORS = [
+  { id: 'mocha', label: 'mocha', base: '#1e1e2e' },
+  { id: 'macchiato', label: 'macchiato', base: '#24273a' },
+  { id: 'frappe', label: 'frappé', base: '#303446' },
+  { id: 'latte', label: 'latte', base: '#eff1f5' },
+] as const;
+
+const ACCENTS = [
+  { id: 'rosewater', label: 'rosewater', cssVar: 'var(--rosewater)' },
+  { id: 'flamingo', label: 'flamingo', cssVar: 'var(--flamingo)' },
+  { id: 'pink', label: 'pink', cssVar: 'var(--pink)' },
+  { id: 'mauve', label: 'mauve', cssVar: 'var(--mauve)' },
+  { id: 'red', label: 'red', cssVar: 'var(--red)' },
+  { id: 'maroon', label: 'maroon', cssVar: 'var(--maroon)' },
+  { id: 'peach', label: 'peach', cssVar: 'var(--peach)' },
+  { id: 'yellow', label: 'yellow', cssVar: 'var(--yellow)' },
+  { id: 'green', label: 'green', cssVar: 'var(--green)' },
+  { id: 'teal', label: 'teal', cssVar: 'var(--teal)' },
+  { id: 'sky', label: 'sky', cssVar: 'var(--sky)' },
+  { id: 'sapphire', label: 'sapphire', cssVar: 'var(--sapphire)' },
+  { id: 'blue', label: 'blue', cssVar: 'var(--blue)' },
+  { id: 'lavender', label: 'lavender', cssVar: 'var(--lavender)' },
+  { id: 'gray', label: 'gray', cssVar: 'var(--subtext0)' },
+] as const;
+
+type Flavor = (typeof FLAVORS)[number]['id'];
+type Accent = (typeof ACCENTS)[number]['id'];
+
+export default function Navbar({ items, initialPath }: NavbarProps) {
+  const [path, setPath] = useState(initialPath);
+  const [theme, setTheme] = useState<Flavor>('mocha');
+  const [accent, setAccent] = useState<Accent>('mauve');
+  const [hoveredAccent, setHoveredAccent] = useState<string | null>(null);
+  const [hoveredFlavor, setHoveredFlavor] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const syncScroll = () => setScrolled(window.scrollY > 8);
+    syncScroll();
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    document.addEventListener('astro:page-load', syncScroll);
+    return () => {
+      window.removeEventListener('scroll', syncScroll);
+      document.removeEventListener('astro:page-load', syncScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncPath = () => {
+      const p = window.location.pathname.replace(/\/$/, '') || '/';
+      setPath(p);
+      setPickerOpen(false);
+    };
+    const syncTheme = () => {
+      const raw = document.documentElement.dataset.theme as Flavor | undefined;
+      setTheme(FLAVORS.some((f) => f.id === raw) ? (raw as Flavor) : 'mocha');
+    };
+    const syncAccent = () => {
+      const raw = document.documentElement.dataset.accent as Accent | undefined;
+      setAccent(ACCENTS.some((a) => a.id === raw) ? (raw as Accent) : 'mauve');
+    };
+
+    syncPath();
+    syncTheme();
+    syncAccent();
+
+    document.addEventListener('astro:after-swap', syncPath);
+    document.addEventListener('astro:page-load', syncPath);
+    document.addEventListener('themechange', syncTheme);
+    document.addEventListener('accentchange', syncAccent);
+
+    return () => {
+      document.removeEventListener('astro:after-swap', syncPath);
+      document.removeEventListener('astro:page-load', syncPath);
+      document.removeEventListener('themechange', syncTheme);
+      document.removeEventListener('accentchange', syncAccent);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPickerOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [pickerOpen]);
+
+  const selectFlavor = (flavor: Flavor) => {
+    const setter = (window as unknown as { __setTheme?: (t: string, opts?: { transition?: boolean }) => void }).__setTheme;
+    if (setter) {
+      setter(flavor, { transition: true });
+    } else {
+      document.documentElement.dataset.theme = flavor;
+      try { localStorage.setItem('theme', flavor); } catch {}
+      document.dispatchEvent(new CustomEvent('themechange'));
+    }
+  };
+
+  const selectAccent = (next: Accent) => {
+    const setter = (window as unknown as { __setAccent?: (a: string) => void }).__setAccent;
+    if (setter) {
+      setter(next);
+    } else {
+      document.documentElement.dataset.accent = next;
+      try { localStorage.setItem('accent', next); } catch {}
+      document.dispatchEvent(new CustomEvent('accentchange'));
+    }
+  };
+
+  const openCmdK = () => {
+    setPickerOpen(false);
+    document.dispatchEvent(new CustomEvent('open-cmdk'));
+  };
+
+  return (
+    <header
+      className="sticky top-0 z-40 border-b backdrop-blur-md transition-[border-color] duration-200"
+      style={{
+        borderColor: scrolled ? 'var(--line)' : 'transparent',
+        backgroundColor: 'color-mix(in srgb, var(--bg) 84%, transparent)',
+      }}
+    >
+      <div className="mx-auto flex h-15 max-w-[820px] items-center justify-between px-4 sm:px-6">
+        <a
+          href="/"
+          onClick={(e) => {
+            if (path === '/') {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}
+          aria-label="Sujal Taneja — Home"
+          className="flex h-8 items-center transition-opacity hover:opacity-85"
+          style={{ color: 'var(--ink)' }}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            {path === '/' ? (
+              <motion.img
+                key="nav-avatar"
+                src="/avatar.webp"
+                alt="Sujal Taneja"
+                width={34}
+                height={34}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="h-[34px] w-[34px] rounded-lg border object-cover"
+                style={{ borderColor: 'var(--line-strong)' }}
+              />
+            ) : (
+              <motion.span
+                key="nav-wordmark"
+                initial={{ opacity: 0, y: 2 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -2 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="font-display text-[17px] font-bold tracking-tight sm:text-[19px]"
+              >
+                sujal<span style={{ color: 'var(--accent)' }}>.</span>
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </a>
+
+        <div className="flex items-center gap-2 sm:gap-5">
+          <nav aria-label="Main" className="flex items-center gap-2 sm:gap-5">
+            {items.map((item) => {
+              const isActive = path === item.href || path.startsWith(item.href + '/');
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className="u-link font-mono-code py-2.5 text-[11px] sm:py-1 sm:text-[12px]"
+                  style={{ color: isActive ? 'var(--ink)' : 'var(--faint)' }}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+          </nav>
+
+          <span className="h-3.5 w-px" style={{ backgroundColor: 'var(--line)' }} aria-hidden="true" />
+
+          {/* Borderless ghost controls matching nav links */}
+          <div className="flex items-center gap-2 sm:gap-3.5">
+            <div className="relative" ref={pickerRef}>
+              <button
+                type="button"
+                onClick={() => setPickerOpen((v) => !v)}
+                aria-expanded={pickerOpen}
+                aria-haspopup="menu"
+                aria-label="Catppuccin theme and accent"
+                title={`catppuccin ${theme} · ${accent}`}
+                className="-m-1.5 flex cursor-pointer items-center gap-1.5 p-2.5 transition-colors hover:text-[var(--ink)] sm:m-0 sm:p-1"
+                style={{ color: pickerOpen ? 'var(--ink)' : 'var(--faint)' }}
+              >
+                <Palette size={14} style={{ color: 'var(--accent)' }} />
+              </button>
+
+              <AnimatePresence>
+                {pickerOpen && (
+                  <motion.div
+                    role="menu"
+                    aria-label="Catppuccin theme picker"
+                    initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute right-0 mt-3 overflow-hidden rounded-2xl border p-3 shadow-2xl"
+                    style={{
+                      width: '324px',
+                      maxWidth: 'calc(100vw - 2rem)',
+                      backgroundColor: 'color-mix(in srgb, var(--surface) 90%, transparent)',
+                      backdropFilter: 'blur(18px)',
+                      WebkitBackdropFilter: 'blur(18px)',
+                      borderColor: 'var(--line-strong)',
+                    }}
+                  >
+                    {/* 4-segment flavor pill bar with animated sliding indicator */}
+                    <div
+                      className="rounded-xl p-1"
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                        gap: '2px',
+                        backgroundColor: 'color-mix(in srgb, var(--bg) 75%, transparent)',
+                      }}
+                    >
+                      {FLAVORS.map((f) => {
+                        const active = theme === f.id;
+                        const isHov = hoveredFlavor === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => selectFlavor(f.id)}
+                            onMouseEnter={() => setHoveredFlavor(f.id)}
+                            onMouseLeave={() => setHoveredFlavor(null)}
+                            className="relative cursor-pointer rounded-lg py-1.5 text-center text-[11.5px] font-medium whitespace-nowrap transition-all duration-150 active:scale-95"
+                            style={{
+                              color: active || isHov ? 'var(--ink)' : 'var(--faint)',
+                              backgroundColor: !active && isHov ? 'color-mix(in srgb, var(--surface-2) 50%, transparent)' : 'transparent',
+                            }}
+                          >
+                            {active && (
+                              <motion.span
+                                layoutId="flavor-seg"
+                                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                                className="absolute inset-0 rounded-lg border"
+                                style={{
+                                  backgroundColor: 'var(--surface-2)',
+                                  borderColor: 'var(--line-strong)',
+                                }}
+                              />
+                            )}
+                            <span className="relative z-10">{f.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Single-row Catppuccin circular accent dots */}
+                    <div className="mt-3.5 flex items-center justify-between px-1">
+                      <span className="text-[11px]" style={{ color: 'var(--faint)' }}>
+                        accent
+                      </span>
+                      <span
+                        className="font-mono-code text-[11px] transition-colors duration-150"
+                        style={{ color: hoveredAccent ? 'var(--ink)' : 'var(--sec)' }}
+                      >
+                        {hoveredAccent ?? accent}
+                      </span>
+                    </div>
+
+                    <div
+                      className="mt-1.5"
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
+                      }}
+                    >
+                      {ACCENTS.map((a) => {
+                        const active = accent === a.id;
+                        const isHov = hoveredAccent === a.label;
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            title={a.label}
+                            aria-label={`Accent ${a.label}`}
+                            aria-pressed={active}
+                            onClick={() => selectAccent(a.id)}
+                            onMouseEnter={() => setHoveredAccent(a.label)}
+                            onMouseLeave={() => setHoveredAccent(null)}
+                            className="flex cursor-pointer items-center justify-center active:scale-90"
+                            style={{
+                              width: '100%',
+                              height: '28px',
+                              position: 'relative',
+                              zIndex: isHov ? 3 : active ? 2 : 1,
+                            }}
+                          >
+                            <span
+                              className="block rounded-full transition-all duration-150"
+                              style={{
+                                width: '14px',
+                                height: '14px',
+                                backgroundColor: a.cssVar,
+                                transform: isHov ? 'scale(1.28) translateY(-1px)' : active ? 'scale(1.12)' : 'scale(1)',
+                                boxShadow: active
+                                  ? '0 0 0 1.5px var(--surface), 0 0 0 3px var(--ink)'
+                                  : isHov
+                                    ? `0 0 8px ${a.cssVar}`
+                                    : 'none',
+                              }}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <button
+              type="button"
+              onClick={openCmdK}
+              aria-label="Open command palette"
+              title="Command palette (⌘K)"
+              className="u-link font-mono-code hidden cursor-pointer text-[12px] sm:inline-block"
+              style={{ color: 'var(--faint)' }}
+            >
+              ⌘K
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}

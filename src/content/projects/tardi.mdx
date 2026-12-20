@@ -1,0 +1,17 @@
+---
+title: "tardi"
+order: 2
+summary: "A durable workflow engine on Postgres. Kill a worker mid-step and the run picks up where it stopped."
+category: "systems"
+year: "2026"
+status: "wip"
+featured: true
+stack: ["Python", "asyncio", "Postgres", "OpenTelemetry"]
+previewType: "tardi"
+accent: "#fab387"
+links: {}
+---
+
+## what i'm building
+
+tardi is a lightweight durable execution engine built directly on top of Postgres. You write plain `async` Python functions, wrap side effects in `ctx.step(...)`, and tardi journals every completed step so worker crashes, timeouts, and deploys never lose progress or duplicate side effects.

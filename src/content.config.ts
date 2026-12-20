@@ -1,0 +1,43 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+const projects = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/projects' }),
+  schema: z.object({
+    title: z.string(),
+    order: z.number(),
+    summary: z.string(),
+    category: z.enum(['systems', 'ai', 'product', 'oss']),
+    year: z.string(),
+    status: z.enum(['shipped', 'wip', 'upcoming']).default('shipped'),
+    featured: z.boolean().default(false),
+    stack: z.array(z.string()),
+    previewType: z.enum(['tardi', 'dendro', 'xchat']),
+    accent: z.string().default('#cba6f7'),
+    links: z.object({
+      live: z.string().optional(),
+      docs: z.string().optional(),
+      app: z.string().optional(),
+      github: z.string().optional(),
+      greasyfork: z.string().optional(),
+      note: z.string().optional(),
+    }),
+  }),
+});
+
+const notes = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/notes' }),
+  schema: z.object({
+    title: z.string(),
+    summary: z.string(),
+    date: z.string(),
+    readingTime: z.string(),
+    cover: z.string().optional(),
+    tags: z.array(z.string()).default([]),
+    featured: z.boolean().default(false),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { projects, notes };

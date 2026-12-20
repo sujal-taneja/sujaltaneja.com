@@ -1,0 +1,60 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import TableOfContents from '../../components/TableOfContents';
+
+export async function getStaticPaths() {
+  const notes = await getCollection('notes');
+  return notes
+    .filter((n) => !n.data.draft)
+    .map((note) => ({
+      params: { slug: note.id },
+      props: { note },
+    }));
+}
+
+const { note } = Astro.props;
+const { Content, headings } = await render(note);
+const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+<Base title={note.data.title} description={note.data.summary}>
+  <a href="/notes" class="u-link font-mono-code inline-block text-[12px]" style="color: var(--faint);">
+    ← all notes
+  </a>
+
+  <header class="mt-6 max-w-[68ch] border-b pb-7" style="border-color: var(--line);">
+    <h1 class="text-[28px] leading-[1.2] font-semibold tracking-[-0.025em] sm:text-[34px]" style="color: var(--ink);">
+      {note.data.title}
+    </h1>
+    <div class="font-mono-code mt-3 text-[12px]" style="color: var(--faint);">
+      {note.data.readingTime}
+    </div>
+  </header>
+
+  {note.data.cover && (
+    <div
+      class="mt-7 max-w-[68ch] overflow-hidden rounded-2xl border p-2"
+      style="border-color: var(--line); background: var(--surface);"
+    >
+      <img
+        src={note.data.cover}
+        alt={note.data.title}
+        class="block h-auto w-full rounded-lg"
+      />
+    </div>
+  )}
+
+  <div class="relative max-w-[68ch]">
+    {tocHeadings.length > 0 && (
+      <TableOfContents client:load headings={tocHeadings} variant="mobile" />
+    )}
+
+    <article class="prose-body mt-8">
+      <Content />
+    </article>
+
+    {tocHeadings.length > 0 && (
+      <TableOfContents client:load headings={tocHeadings} variant="desktop" />
+    )}
+  </div>
+</Base>

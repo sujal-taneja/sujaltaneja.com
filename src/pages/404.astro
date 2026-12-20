@@ -1,20 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
-import IsoCube from '../components/IsoCube.astro';
-import { SCRAMBLED } from '../data/cubes.js';
 ---
-<Base title="Page not found" noindex>
-  <div class="wip fi">
-    <IsoCube faces={SCRAMBLED} />
-    <p class="kicker">404</p>
-    <h1 class="h1">This page is still scrambled.</h1>
-    <p class="line">The link might be old, or the page has moved.</p>
-    <div class="links"><a class="il" href="/">home</a><a class="il" href="/work">work</a></div>
+<Base title="404" noindex>
+  <div class="py-16">
+    <div class="flex items-center gap-4">
+      <h1 class="text-[48px] font-semibold tracking-[-0.03em]" style="color: var(--ink);">404</h1>
+      <img src="/emojis/this-is-fine.webp" alt="this is fine" width={48} height={46} decoding="async" class="h-12 w-12 rounded-lg select-none" />
+    </div>
+    <p class="mt-2 text-[15.5px]" style="color: var(--sec);">nothing at this route.</p>
+    <a href="/" class="u-link font-mono-code mt-6 inline-block text-[13px]" style="color: var(--accent);">
+      ← back home
+    </a>
   </div>
 </Base>
-<style>
-  .wip { padding-top: 32px; display: flex; flex-direction: column; align-items: flex-start; }
-  .kicker { margin: 40px 0 0; font-size: 13.5px; color: var(--faint); }
-  .h1 { margin-top: 8px; font-size: 56px; }
-  .line { margin: 18px 0 24px; max-width: 30em; }
-</style>

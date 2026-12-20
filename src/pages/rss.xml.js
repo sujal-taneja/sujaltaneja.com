@@ -1,13 +1,21 @@
 import rss from '@astrojs/rss';
-import { SITE } from '../data/site.js';
+import { getCollection } from 'astro:content';
+import site from '../content/site.json';
 
-// Notes are in progress. When the first one ships, add a content collection for notes
-// and map its entries into `items` here: { title, description, pubDate, link }.
-export function GET(context) {
+export async function GET(context) {
+  const notes = (await getCollection('notes'))
+    .filter((n) => !n.data.draft)
+    .sort((a, b) => b.data.date.localeCompare(a.data.date));
+
   return rss({
-    title: `${SITE.name}: notes`,
-    description: 'Long write-ups of how my projects work, with the queries, the code and the numbers.',
+    title: `${site.name}: notes`,
+    description: 'Write-ups on systems, browser internals, and shipping software.',
     site: context.site,
-    items: [],
+    items: notes.map((note) => ({
+      title: note.data.title,
+      description: note.data.summary,
+      pubDate: new Date(note.data.date),
+      link: `/notes/${note.id}`,
+    })),
   });
 }

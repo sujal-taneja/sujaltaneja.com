@@ -1,0 +1,174 @@
+---
+// Hand-drawn Excalidraw-style SVG diagram of CSS custom property inheritance vs. Shadow DOM reset.
+// Lives in an Astro component so MDX typography never converts `--` or quotes inside code labels.
+---
+<figure
+  class="my-7 overflow-hidden rounded-xl border p-3 sm:p-5"
+  style="border-color: var(--line); background: var(--surface);"
+>
+  <svg
+    viewBox="0 0 640 356"
+    width="100%"
+    role="img"
+    aria-label="Excalidraw-style diagram showing how html:root CSS variables inherit across the shadow boundary but are overridden by direct declarations inside X Chat's open ShadowRoot"
+    style="display: block; height: auto;"
+  >
+    <!-- Light DOM sketchy box (double-pass Excalidraw stroke) -->
+    <g>
+      <path
+        d="M 24 22 C 180 19, 440 21, 616 20 C 621 20, 623 23, 623 29 C 624 52, 622 72, 622 86 C 622 92, 619 95, 613 95 C 430 97, 210 94, 25 96 C 19 96, 17 92, 17 87 C 16 64, 18 44, 18 28 C 18 23, 20 22, 24 22 Z"
+        fill="var(--bg)"
+        stroke="var(--line-strong)"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M 26 20 C 210 23, 460 19, 615 22 C 622 22, 624 26, 621 88 C 620 94, 616 96, 610 94 C 410 93, 190 97, 24 94 C 17 94, 16 90, 19 27 C 20 22, 22 20, 26 20 Z"
+        fill="none"
+        stroke="var(--line-strong)"
+        stroke-width="0.9"
+        opacity="0.55"
+        stroke-linecap="round"
+      />
+      <text
+        x="34"
+        y="46"
+        fill="var(--faint)"
+        font-size="18"
+        style="font-family: 'Caveat', cursive;"
+      >
+        light DOM (where Stylus injects CSS)
+      </text>
+      <text
+        x="34"
+        y="74"
+        fill="var(--ink)"
+        font-size="13"
+        style="font-family: 'JetBrains Mono', ui-monospace, monospace;"
+      >
+        :root {"{"} <tspan fill="var(--accent)">--x-bg-primary: #1e1e2e !important;</tspan> {"}"}
+      </text>
+    </g>
+
+    <!-- Hand-drawn curved dashed inheritance arrow -->
+    <g>
+      <path
+        d="M 116 97 C 113 114, 118 128, 115 145"
+        fill="none"
+        stroke="var(--faint)"
+        stroke-width="1.7"
+        stroke-dasharray="5 5"
+        stroke-linecap="round"
+      />
+      <path
+        d="M 108 138 C 111 142, 114 146, 115 148 C 118 144, 121 140, 124 137"
+        fill="none"
+        stroke="var(--faint)"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <text
+        x="136"
+        y="129"
+        fill="var(--faint)"
+        font-size="18"
+        style="font-family: 'Caveat', cursive;"
+      >
+        inherits across shadow boundary...
+      </text>
+    </g>
+
+    <!-- #shadow-root (open) outer sketchy dashed container -->
+    <g>
+      <path
+        d="M 24 154 C 190 151, 450 155, 616 153 C 621 153, 623 157, 623 163 C 624 218, 622 286, 622 332 C 622 338, 618 341, 612 341 C 430 343, 195 339, 25 342 C 19 342, 17 338, 17 332 C 16 276, 18 212, 18 162 C 18 156, 20 154, 24 154 Z"
+        fill="var(--bg)"
+        stroke="var(--accent)"
+        stroke-width="1.7"
+        stroke-dasharray="8 6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <text
+        x="34"
+        y="181"
+        fill="var(--accent)"
+        font-size="13.5"
+        font-weight="600"
+        style="font-family: 'JetBrains Mono', ui-monospace, monospace;"
+      >
+        #shadow-root (open)
+      </text>
+    </g>
+
+    <!-- adoptedStyleSheets[0] inner sketchy box -->
+    <g>
+      <path
+        d="M 38 194 C 210 192, 430 195, 602 193 C 606 193, 608 196, 608 201 C 609 225, 607 250, 607 265 C 607 270, 604 272, 599 272 C 420 274, 200 271, 39 273 C 34 273, 32 270, 32 265 C 31 242, 33 218, 33 200 C 33 196, 35 194, 38 194 Z"
+        fill="var(--surface)"
+        stroke="var(--line-strong)"
+        stroke-width="1.3"
+        stroke-linecap="round"
+      />
+      <text
+        x="48"
+        y="216"
+        fill="var(--faint)"
+        font-size="17"
+        style="font-family: 'Caveat', cursive;"
+      >
+        adoptedStyleSheets[0]: re-declares ~350 tokens directly
+      </text>
+      <text
+        x="48"
+        y="239"
+        fill="var(--sec)"
+        font-size="12.5"
+        style="font-family: 'JetBrains Mono', ui-monospace, monospace;"
+      >
+        :host {"{ --x-bg-primary: #fff; }"}
+      </text>
+      <text
+        x="48"
+        y="259"
+        fill="var(--sec)"
+        font-size="12.5"
+        style="font-family: 'JetBrains Mono', ui-monospace, monospace;"
+      >
+        [data-theme="dark"] {"{ --x-bg-primary: #000; }"}
+      </text>
+    </g>
+
+    <!-- Final computed result sketchy pill -->
+    <g>
+      <path
+        d="M 38 286 C 210 284, 430 287, 602 285 C 606 285, 608 288, 608 293 C 608 305, 607 316, 607 322 C 607 327, 604 329, 599 329 C 420 330, 200 328, 39 330 C 34 330, 32 327, 32 322 C 32 310, 33 298, 33 292 C 33 288, 35 286, 38 286 Z"
+        fill="var(--surface-2)"
+        stroke="var(--line-strong)"
+        stroke-width="1.3"
+        stroke-linecap="round"
+      />
+      <text
+        x="48"
+        y="312"
+        fill="var(--ink)"
+        font-size="12"
+        style="font-family: 'JetBrains Mono', ui-monospace, monospace;"
+      >
+        &lt;div data-xchat-root="route" data-theme="dark"&gt;
+      </text>
+      <text
+        x="432"
+        y="313"
+        fill="var(--red)"
+        font-size="17"
+        font-weight="600"
+        style="font-family: 'Caveat', cursive;"
+      >
+        → computed: #000 (wins!)
+      </text>
+    </g>
+  </svg>
+</figure>

@@ -1,0 +1,55 @@
+{
+  "name": "sujal taneja",
+  "displayName": "Sujal Taneja",
+  "url": "https://sujaltaneja.com",
+  "headline": "I like systems that make promises, and figuring out how they keep them.",
+  "subheadline": "Software engineer working across products, backends and AI, most recently at Autodesk on Fusion.",
+  "description": "Sujal Taneja is a software engineer working across full-stack, backend and AI, most recently building Task Management in Autodesk Fusion.",
+  "email": "sujaltaneja10@gmail.com",
+  "github": "https://github.com/sujal-taneja",
+  "linkedin": "https://linkedin.com/in/sujaltaneja",
+  "resume": "/resume.pdf",
+  "launchPost": "https://www.autodesk.com/products/fusion-360/blog/task-management-fusion/",
+  "nav": [
+    { "label": "work", "href": "/work" },
+    { "label": "projects", "href": "/projects" },
+    { "label": "notes", "href": "/notes" },
+    { "label": "about", "href": "/about" }
+  ],
+  "experience": [
+    {
+      "company": "Autodesk",
+      "role": "Software Development Intern",
+      "team": "Fusion",
+      "period": "jul - dec 2026",
+      "summary": "Shipped Fusion's new Task Management product for PLM across desktop and web, featured in the Autodesk University 2026 demo.",
+      "linkLabel": "Task Management",
+      "linkHref": "https://www.autodesk.com/products/fusion-360/blog/task-management-fusion/",
+      "stack": ["TypeScript", "React", "Zustand", "GraphQL", "Node.js", "C++"],
+      "highlights": [
+        "Built Kanban and inline-editing workflows in React, TypeScript, and Zustand, including optimistic updates with race-condition handling.",
+        "Took features from MVP to production, extending GraphQL schemas and resolvers through to the UI for a launch that reached 1,000+ users within 4 weeks.",
+        "Standardized product telemetry in the C++ desktop client, instrumenting 50 events across Task Management and Graph View and authoring the event catalog used in Looker dashboards.",
+        "Refactored request-handling code and test suites in a production Node.js GraphQL service, resolving 300+ static-analysis issues with zero regressions via behavior-pinning and randomized comparison tests, and added Jenkins post-deploy smoke tests."
+      ],
+      "quote": {
+        "text": "Your tasks and your designs, connected in one place.",
+        "source": "Autodesk Fusion blog",
+        "meta": "Launched in October 2026, shown at Autodesk University"
+      }
+    }
+  ],
+  "about": {
+    "intro": "Hey, I'm Sujal Taneja. CS student graduating in 2027, working across products, backends, and AI.",
+    "paragraphs": [
+      "Most recently, I wrapped up a six-month internship at Autodesk on Fusion, working across React, TypeScript, Node.js GraphQL, and the C++ desktop client to help take Task Management from early MVP to launch.",
+      "Most of my side time goes into building tardi (a durable workflow engine on Postgres), reading DDIA, and shipping occasional Catppuccin and open-source fixes for tools I use every day.",
+      "Outside of code, I spend time reading manhwas, watching movies, playing with my nephews, tweaking my Linux setup, and fiddling with a Rubik's cube."
+    ],
+    "currently": [
+      "building tardi",
+      "writing notes when debugging something interesting",
+      "looking for new-grad swe roles"
+    ]
+  }
+}

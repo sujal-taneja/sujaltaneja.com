@@ -1,50 +1,147 @@
 ---
 import Base from '../layouts/Base.astro';
-import { SITE } from '../data/site.js';
-const STACK = ['React', 'TypeScript', 'C++', 'Angular', 'GraphQL', 'Node.js'];
+import site from '../content/site.json';
 ---
-<Base title="Work" description="Where Sujal Taneja works, and what he has shipped there: Task Management in Autodesk Fusion.">
-  <h1 class="h1 fi">Work</h1>
-  <p class="lead">Where I work, and what I've shipped there.</p>
-  <div class="links" style="margin-top: 18px">
-    <span class="muted-link" aria-disabled="true">resume</span>
-    <a class="il" href={`mailto:${SITE.email}`}>email</a>
+<Base title="work" description="Where Sujal Taneja works, and what he has shipped there: Task Management in Autodesk Fusion.">
+  <header class="border-b pb-8" style="border-color: var(--line);">
+    <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[38px]" style="color: var(--ink);">
+      work
+    </h1>
+    <p class="mt-2 max-w-[540px] text-[15px]" style="color: var(--sec);">
+      where i&apos;ve worked, and what i shipped there.
+    </p>
+    <div class="font-mono-code mt-5 flex flex-wrap items-center gap-2.5 text-[12px]">
+      <a
+        href={`mailto:${site.email}`}
+        class="cta-secondary inline-flex items-center gap-1 rounded-full px-3.5 py-1.5"
+      >
+        email <span class="arrow-nudge">↗</span>
+      </a>
+      <a
+        href={site.linkedin}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="cta-secondary inline-flex items-center gap-1 rounded-full px-3.5 py-1.5"
+      >
+        linkedin <span class="arrow-nudge">↗</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="mt-10 space-y-14">
+    {site.experience.map((job) => (
+      <section>
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 class="text-[22px] font-semibold tracking-tight" style="color: var(--ink);">
+              {job.company}
+            </h2>
+            <p class="text-[15px]" style="color: var(--sec);">
+              {job.role}, {job.team}
+            </p>
+          </div>
+          <span class="font-mono-code text-[12px]" style="color: var(--faint);">
+            {job.period}
+          </span>
+        </div>
+
+        <p class="mt-4 max-w-[64ch] text-[15px] leading-relaxed" style="color: var(--sec);">
+          {job.summary}
+        </p>
+
+        <ul class="mt-5 max-w-[64ch] list-disc space-y-2.5 pl-5 text-[14px] leading-relaxed" style="color: var(--sec);">
+          {job.highlights.map((h) => (
+            <li>{h}</li>
+          ))}
+        </ul>
+
+        {job.quote && (
+          <blockquote
+            class="mt-7 max-w-[64ch] border-l-2 pl-5"
+            style="border-color: var(--accent);"
+          >
+            <p class="font-mono-code text-[12px]" style="color: var(--faint);">
+              {job.quote.meta}
+            </p>
+            <a
+              href={job.linkHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="u-link mt-1.5 inline-flex items-center gap-2 text-[17px] font-semibold"
+              style="color: var(--ink);"
+            >
+              <span>Introducing Task Management for Fusion <span class="arrow-nudge">↗</span></span>
+              <img src="/emojis/party-parrot.gif" alt="" aria-hidden="true" width={24} height={18} class="inline-block h-[18px] w-[24px] select-none" />
+            </a>
+            <p class="mt-2 text-[14px] italic leading-relaxed" style="color: var(--sec);">
+              &ldquo;{job.quote.text}&rdquo;
+              <span class="font-mono-code ml-2 not-italic text-[12px]" style="color: var(--faint);">
+                {job.quote.source}
+              </span>
+            </p>
+          </blockquote>
+        )}
+
+        <div class="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <figure>
+            <a
+              href="/previews/fusion-kanban.webp"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-astro-prefetch="false"
+              class="block cursor-zoom-in rounded-2xl border p-2 transition-colors hover:border-[var(--line-strong)]"
+              style="border-color: var(--line); background: var(--surface);"
+            >
+              <div class="overflow-hidden rounded-lg border" style="background: #f5f5f5; border-color: var(--line);">
+                <img
+                  src="/previews/fusion-kanban.webp"
+                  alt="Autodesk Fusion Task Management Kanban board with Backlog, To do, In progress, and Done columns"
+                  width={848}
+                  height={550}
+                  loading="lazy"
+                  decoding="async"
+                  class="block aspect-[11/8] w-full object-contain brightness-90 transition-all hover:brightness-100"
+                />
+              </div>
+            </a>
+            <figcaption class="mt-2 text-[12px]" style="color: var(--faint);">
+              kanban board
+            </figcaption>
+          </figure>
+
+          <figure>
+            <a
+              href="/previews/fusion-related-tasks.webp"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-astro-prefetch="false"
+              class="block cursor-zoom-in rounded-2xl border p-2 transition-colors hover:border-[var(--line-strong)]"
+              style="border-color: var(--line); background: var(--surface);"
+            >
+              <div class="overflow-hidden rounded-lg border" style="background: #f5f5f5; border-color: var(--line);">
+                <img
+                  src="/previews/fusion-related-tasks.webp"
+                  alt="Autodesk Fusion design page showing the Tasks tab linked to the CrankCase design"
+                  width={685}
+                  height={564}
+                  loading="lazy"
+                  decoding="async"
+                  class="block aspect-[11/8] w-full object-contain brightness-90 transition-all hover:brightness-100"
+                />
+              </div>
+            </a>
+            <figcaption class="mt-2 text-[12px]" style="color: var(--faint);">
+              design-linked tasks
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="stack-list font-mono-code mt-6 text-[12px]" style="color: var(--faint);">
+          {job.stack.map((tech) => (
+            <span>{tech}</span>
+          ))}
+        </div>
+      </section>
+    ))}
   </div>
-
-  <section class="job">
-    <div class="head">
-      <h2 class="co">Autodesk</h2>
-      <span class="when">Jul 2026 – present</span>
-    </div>
-    <p class="role">Software Development Intern, Fusion</p>
-    <p>Task Management lets teams plan and track their design work inside Autodesk Fusion, on desktop and web, right next to the designs themselves. Teams can also manage their tasks by asking Autodesk Assistant, or from any AI client through the MCP server. It's now available to every Fusion user.</p>
-    <p>I joined in July, three months before launch, and work across the stack: the shared React component library, the GraphQL task service, the web app and the C++ desktop client.</p>
-    <p>So far I've closed <span class="ink">80+ tickets</span> and merged <span class="ink">60+ pull requests</span>.</p>
-
-    <div class="launch">
-      <p class="small faint">Launched in October 2026, shown at Autodesk University</p>
-      <a class="il post" href={SITE.launchPost}>Introducing Task Management for Fusion ↗</a>
-      <p class="quote">“Your tasks and your designs, connected in one place.” <span>Autodesk Fusion blog</span></p>
-    </div>
-
-    <h3 class="label">What I've worked on</h3>
-    <p class="faint" style="margin-top: 10px">I'm writing this part up now.</p>
-
-    <h3 class="label">Tech stack</h3>
-    <p style="margin-top: 10px">{STACK.join(', ')}</p>
-  </section>
 </Base>
-
-<style>
-  .job { margin-top: 72px; }
-  .job p { margin: 12px 0 0; }
-  .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-  .co { margin: 0; font: 400 32px/1.2 'EB Garamond', Georgia, serif; letter-spacing: -0.01em; color: var(--ink); }
-  .when { font-size: 14px; color: var(--faint); }
-  .job .role { margin-top: 14px; color: var(--ink); }
-  .launch { margin-top: 36px; }
-  .launch .small { margin: 0; font-size: 13px; }
-  .post { display: inline-block; margin-top: 6px; font: 400 27px/1.25 'EB Garamond', Georgia, serif; }
-  .quote { font: italic 400 20px/1.5 'EB Garamond', Georgia, serif; }
-  .quote span { font: 13.5px 'Hanken Grotesk', sans-serif; color: var(--faint); }
-</style>

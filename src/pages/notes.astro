@@ -1,4 +1,64 @@
 ---
-import Wip from '../components/Wip.astro';
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const allNotes = await getCollection('notes');
+const notes = allNotes
+  .filter((n) => !n.data.draft)
+  .sort((a, b) => b.data.date.localeCompare(a.data.date));
 ---
-<Wip title="Notes" line="The first notes are on their way. Until then, my work page has the most detail." description="Notes by Sujal Taneja on how his projects work. The first ones are on their way." />
+<Base title="notes" description="Technical write-ups by Sujal Taneja on systems, browser internals, and shipping software.">
+  <header class="border-b pb-8" style="border-color: var(--line);">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[38px]" style="color: var(--ink);">
+        notes
+      </h1>
+      <a href="/rss.xml" class="u-link font-mono-code text-[12px]" style="color: var(--faint);">
+        rss.xml <span class="arrow-nudge">↗</span>
+      </a>
+    </div>
+    <p class="mt-2 max-w-[540px] text-[15px]" style="color: var(--sec);">
+      write-ups on systems, browser internals, and bugs worth documenting.
+    </p>
+  </header>
+
+  <div class="mt-2 divide-y" style="border-color: var(--line);">
+    {notes.map((note) => (
+      <a
+        href={`/notes/${note.id}`}
+        class="group flex flex-col justify-between gap-5 py-7 transition-colors sm:flex-row sm:items-start sm:gap-8"
+        style="border-color: var(--line);"
+      >
+        <div class="min-w-0 flex-1">
+          <h2 class="u-link u-title text-[17px] leading-snug font-semibold tracking-tight" style="color: var(--ink);">
+            {note.data.title}
+          </h2>
+          <p class="mt-2 max-w-[56ch] text-[14px] leading-relaxed" style="color: var(--sec);">
+            {note.data.summary}
+          </p>
+          <div class="font-mono-code mt-3 flex items-center gap-3 text-[12px]" style="color: var(--faint);">
+            <span>{note.data.readingTime}</span>
+            <span style="color: var(--line-strong);">·</span>
+            <span style="color: var(--accent);">read <span class="arrow-nudge">→</span></span>
+          </div>
+        </div>
+
+        {note.data.cover && (
+          <div
+            class="w-full shrink-0 overflow-hidden rounded-lg border sm:w-44"
+            style="border-color: var(--line); background: var(--surface);"
+          >
+            <img
+              src={note.data.cover}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              class="block h-auto w-full transition-transform duration-200 group-hover:scale-[1.03]"
+            />
+          </div>
+        )}
+      </a>
+    ))}
+  </div>
+</Base>

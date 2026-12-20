@@ -2,11 +2,59 @@
    Drag spins it; a click turns the face you clicked (shift: anticlockwise); U D L R F B keys too. */
 export function cubeStage(logic, bin) {
   var calm = matchMedia('(prefers-reduced-motion: reduce)');
-  var STICK = { U: [236, 228, 214], D: [224, 180, 74], F: [92, 154, 108], B: [95, 130, 208], R: [199, 85, 63], L: [220, 138, 69] };
   var ORDER = ['U', 'D', 'F', 'B', 'R', 'L'];
   var AX = { U: [0, 0, 1], D: [0, 0, -1], F: [0, -1, 0], B: [0, 1, 0], R: [1, 0, 0], L: [-1, 0, 0] };
   var lin = function (c) { return c.map(function (v) { v /= 255; return Math.pow(v, 2.2); }); };
-  var COLORS = [null].concat(ORDER.map(function (f) { return lin(STICK[f]); }));
+  var hexToRgb = function (h, fb) {
+    if (!h) return fb;
+    var m = h.trim().match(/^#?([0-9a-f]{6})$/i);
+    if (!m) return fb;
+    var n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  var FALLBACK = {
+    U: [239, 241, 245], // crisp ivory/white
+    D: [69, 71, 90],    // deep slate
+    F: [203, 166, 247], // live --accent
+    B: [137, 180, 250], // complementary cool accent
+    R: [147, 153, 178], // mid neutral
+    L: [88, 91, 112],   // dark neutral
+  };
+  var COLORS = [null].concat(ORDER.map(function (f) { return lin(FALLBACK[f]); }));
+  var bodyColor = lin([17, 17, 27]);
+
+  function resolveVar(cs, name, fb) {
+    var raw = cs.getPropertyValue(name).trim();
+    var m = raw.match(/^var\((--[^,)]+)\)/);
+    if (m) raw = cs.getPropertyValue(m[1]).trim();
+    return hexToRgb(raw, fb);
+  }
+
+  function refreshPalette() {
+    var cs = getComputedStyle(document.documentElement);
+    var dark = logic.state && logic.state.dark;
+    var accentName = document.documentElement.dataset.accent || 'mauve';
+    var rightColor = (accentName === 'blue' || accentName === 'sapphire' || accentName === 'sky') ? '--peach' : '--blue';
+    var backColor = (accentName === 'teal' || accentName === 'green') ? '--lavender' : '--teal';
+    var downColor = (accentName === 'yellow' || accentName === 'peach') ? '--pink' : '--yellow';
+
+    // Only ONE neutral face (L = slate) so no two adjacent faces can ever look like the same gray
+    var map = {
+      U: dark ? '--text' : '--base',
+      D: downColor,
+      F: '--accent',
+      B: backColor,
+      R: rightColor,
+      L: dark ? '--surface1' : '--subtext1',
+    };
+
+    COLORS = [null].concat(ORDER.map(function (f) {
+      if (!dark && f === 'U') return lin([252, 252, 254]);
+      return lin(resolveVar(cs, map[f], FALLBACK[f]));
+    }));
+    bodyColor = lin(dark ? resolveVar(cs, '--crust', [17, 17, 27]) : [42, 44, 58]);
+  }
+  refreshPalette();
   var CUBIE = 1.9, DIST = 25, FOV = 26 * Math.PI / 180;
 
   // quaternions [x, y, z, w]
@@ -80,9 +128,8 @@ export function cubeStage(logic, bin) {
   }
 
   function draw(now) {
-    var dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (idle && now - idleFrom > 10000) idle = false;   // spin for about 10 s, then rest
-    if (idle) view = qn(qm(view, qa([0, 1, 0], dt * 0.12)));
+    var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    if (idle && !drag) view = qn(qm(qa([0, 1, 0], dt * 0.18), view));
     if (!turning && queue.length) start();
     if (turning) step(now);
     var cw = el.clientWidth, ch = el.clientHeight, s = Math.min(devicePixelRatio || 1, 2);
@@ -93,8 +140,7 @@ export function cubeStage(logic, bin) {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     var f = 1 / Math.tan(FOV / 2);
     gl.uniform2f(U.uProj, f * h / w, f); gl.uniform1f(U.uDist, DIST);
-    var dark = logic.state && logic.state.dark;
-    var body = lin(dark ? [14, 12, 10] : [26, 23, 20]);
+    var body = bodyColor;
     var vt = qm(view, TILT);
     parts.forEach(function (p) {
       gl.uniformMatrix3fv(U.uRot, false, m3(qm(vt, p.q)));
@@ -110,14 +156,50 @@ export function cubeStage(logic, bin) {
     paint.drawImage(buf, 0, 0);
   }
 
-  function turn(face, prime) { if (queue.length < 6) queue.push([face, prime]); run(); }
+  var history = [];
+  function recordMove(face, prime) {
+    var lastMove = history[history.length - 1];
+    if (lastMove && lastMove[0] === face && lastMove[1] === !prime) {
+      history.pop();
+    } else {
+      history.push([face, Boolean(prime)]);
+    }
+  }
+  function turn(face, prime, opts) {
+    var dur = (opts && opts.duration) || 260;
+    var maxQ = (opts && opts.maxQueue) || 6;
+    if (queue.length < maxQ) {
+      queue.push([face, Boolean(prime), dur]);
+      if (!opts || !opts.solving) recordMove(face, Boolean(prime));
+    }
+    run();
+  }
+  function scramble(count) {
+    var n = count || 10;
+    var lastFace = history.length ? history[history.length - 1][0] : '';
+    for (var i = 0; i < n; i++) {
+      var choices = ORDER.filter(function (f) { return f !== lastFace; });
+      var f = choices[Math.floor(Math.random() * choices.length)];
+      var prime = Math.random() < 0.5;
+      lastFace = f;
+      turn(f, prime, { duration: 120, maxQueue: 64 });
+    }
+  }
+  function solve() {
+    if (!history.length) return;
+    var undo = history.slice().reverse();
+    history.length = 0;
+    for (var i = 0; i < undo.length; i++) {
+      turn(undo[i][0], !undo[i][1], { duration: 125, maxQueue: 128, solving: true });
+    }
+  }
   function start() {
     var t = queue.shift(), ax = AX[t[0]];
     var layer = parts.filter(function (p) { return p.at[0] * ax[0] + p.at[1] * ax[1] + p.at[2] * ax[2] > 0.5; });
-    turning = { ax: ax, layer: layer, a: (t[1] ? 1 : -1) * Math.PI / 2, t0: performance.now(), q0: layer.map(function (p) { return p.q; }) };
+    turning = { ax: ax, layer: layer, a: (t[1] ? 1 : -1) * Math.PI / 2, dur: t[2] || 260, t0: performance.now(), q0: layer.map(function (p) { return p.q; }) };
   }
   function step(now) {
-    var d = calm.matches ? 1 : Math.min(1, (now - turning.t0) / 260), e = 1 - Math.pow(1 - d, 3);
+    var d = calm.matches ? 1 : Math.min(1, (now - turning.t0) / (turning.dur || 260)), e = 1 - Math.pow(1 - d, 3);
     var q = qa(turning.ax, turning.a * e);
     turning.layer.forEach(function (p, i) { p.q = qn(qm(q, turning.q0[i])); });
     if (d === 1) {
@@ -159,8 +241,9 @@ export function cubeStage(logic, bin) {
       drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
       view = qn(qm(qm(qa([1, 0, 0], dy * 0.01), qa([0, 1, 0], dx * 0.01)), view));
     },
-    pointerup: function (e) { if (drag && drag.moved < 6) { var f = pick(e); if (f) turn(f, e.shiftKey); if (e.pointerType === 'touch' && logic.cubeTapped) logic.cubeTapped(); } drag = null; },
-    pointercancel: function () { drag = null; },
+    pointerup: function (e) { if (drag && drag.moved < 6) { var f = pick(e); if (f) turn(f, e.shiftKey); if (e.pointerType === 'touch' && logic.cubeTapped) logic.cubeTapped(); } drag = null; if (!calm.matches) { idle = true; run(); } },
+    pointercancel: function () { drag = null; if (!calm.matches) { idle = true; run(); } },
+    dblclick: function () { if (history.length >= 4) solve(); else scramble(10); },
     keydown: function (e) { var f = e.key.toUpperCase(); if (AX[f]) { e.preventDefault(); idle = false; turn(f, e.shiftKey); } }
   };
 
@@ -185,8 +268,10 @@ export function cubeStage(logic, bin) {
   }
   hold(logic.view.current);
   return {
-    update: function () { if (logic.view.current !== el) hold(logic.view.current); else if (!raf && el && gl) draw(performance.now()); },
+    update: function () { refreshPalette(); if (logic.view.current !== el) hold(logic.view.current); else if (!raf && el && gl) draw(performance.now()); },
     turn: turn,
+    scramble: scramble,
+    solve: solve,
     stop: function () { halt(); seen.disconnect(); hold(null); }
   };
 }

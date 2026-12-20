@@ -1,0 +1,296 @@
+---
+title: "how browser theme overriding works, and why shadow DOMs break it"
+summary: "Tracing how UserCSS and Catppuccin theme sites, why X Chat's Shadow DOMs reset every token, building a zero-config bridge, and fixing contrast bugs upstream."
+date: "2026-12-13"
+readingTime: "8 min"
+cover: "/previews/xchat.webp"
+tags: ["browsers", "shadow-dom", "css", "oss"]
+featured: true
+---
+import ShadowDomDiagram from '../../components/ShadowDomDiagram.astro';
+
+Imagine you have a custom pastel theme applied across your browser. You open `x.com` and everything looks right: the timeline, sidebar, buttons, borders, all tinted to your palette. Then you click into `x.com/i/chat`, and the whole chat window sits there stuck on plain pitch black (or blinding white in light mode), ignoring your theme completely.
+
+At first glance it looks like a missing CSS selector, the kind of thing a 10-minute PR should fix. But once we open DevTools and inspect the page, it turns out the issue has nothing to do with missing selectors. X Chat is mounted inside isolated Shadow DOMs that reset every theme token on the inside, and CSS rules from the outside cannot reach in.
+
+In this post we'll dig into how browser theme overriding works under the hood, why Shadow DOMs break it, how I built a small zero-config userscript bridge to fix it, and the upstream contrast PR that came out of it. The bridge code is on my GitHub, in [catppuccin-x-chat](https://github.com/sujal-taneja/catppuccin-x-chat).
+
+---
+
+## what usercss and catppuccin are
+
+In the end, browser-side theming is just CSS overriding. Instead of installing a separate browser extension for every site you want to recolor, most setups use a style manager like [Stylus](https://add0n.com/stylus.html) paired with **UserCSS** files (CSS or Less stylesheets scoped to specific domains).
+
+[Catppuccin](https://github.com/catppuccin/catppuccin) is one of the largest community pastel palettes, built around four flavors (Latte for light mode; Frappé, Macchiato, and Mocha for dark mode) and 15 accent colors. Its web ports live in [catppuccin/userstyles](https://github.com/catppuccin/userstyles), where every supported site is a `.user.less` file.
+
+At the top of each file, a metadata block declares options that Stylus turns into UI dropdowns:
+
+```ini
+/* ==UserStyle==
+@name Twitter Catppuccin
+@preprocessor less
+@var select lightFlavor "Light Flavor" ["latte:Latte*", "frappe:Frappé", "macchiato:Macchiato", "mocha:Mocha"]
+@var select darkFlavor "Dark Flavor" ["latte:Latte", "frappe:Frappé", "macchiato:Macchiato", "mocha:Mocha*"]
+@var select accentColor "Accent" ["rosewater:Rosewater", ..., "mauve:Mauve*", ...]
+==/UserStyle== */
+```
+
+When you pick a flavor and accent in Stylus, the extension compiles the Less file right in your browser and injects the output CSS into matching domains (`@-moz-document domain("twitter.com"), domain("x.com")`).
+
+Inside the stylesheet, `#lib.palette()` (from `lib/std/v1.less`) maps the chosen flavor to 26 semantic tokens (`@base`, `@mantle`, `@crust`, `@surface0..2`, `@overlay0..2`, `@subtext0..1`, `@text`, and `@accent`). That way, a single stylesheet covers all four flavors and all 15 accents without duplicating rules.
+
+---
+
+## why `x.com/i/chat` ignores the theme
+
+Reading `styles/twitter/catppuccin.user.less` is like looking at two eras of X's frontend stacked on top of each other:
+
+1. **Legacy `rweb` (React Native Web):** Hundreds of rules targeting hashed utility classes like `.r-kemksi`, `.r-1nao33i`, and `body.LightsOut`.
+2. **New `x-web`:** A `#x-web-tokens(@flavor)` mixin (merged in [PR #2388](https://github.com/catppuccin/userstyles/pull/2388)) that overrides ~350 `--x-*` CSS custom properties (`--x-bg-primary`, `--x-fg-primary`, `--x-neutral-000..1100`, `--x-blue-000..1100`, `--x-fg-alpha-*`, and more) on `:root`.
+
+Before writing any code, I checked the repo's open issues and PRs. The unthemed chat window was already tracked in [catppuccin/userstyles#1980](https://github.com/catppuccin/userstyles/issues/1980), alongside a stalled PR ([#2236](https://github.com/catppuccin/userstyles/pull/2236)) from earlier in the year. Looking at `#2236`, it had stalled for two clear reasons:
+
+- It only targeted `body.LightsOut` (dark mode), leaving light and dim modes unthemed.
+- It used `#lib.hslify()`, which outputs comma-separated HSL (`240, 21%, 15%`), while Chat's Tailwind utilities expected space-separated channels (`240 21% 15%`) for `hsl(var(--background) / 0.5)`.
+
+Updating my local Stylus install to `v2026.12.11` (which included `#2388`'s `--x-*` tokens) themed the main `x.com` interface cleanly, yet `x.com/i/chat` stayed completely untouched: pure `#000` in dark mode, pure `#fff` in light mode.
+
+So what's going on? Let's open DevTools on `x.com/i/chat` and look at the actual DOM.
+
+`<main>` looks almost empty in the light DOM because X Chat renders inside **three open Shadow DOMs**:
+
+| shadow root | what it renders |
+| --- | --- |
+| `data-xchat-root="route"` | Conversation list and active thread |
+| `data-xchat-root="overlays"` | Modals, menus, floating drawer |
+| `data-xchat-root="toasts"` | Notifications |
+
+This actually makes sense from X's side: mounting Chat inside Shadow DOM lets them ship it as an isolated micro-frontend that drops into both legacy `rweb` and new `x-web` without styles colliding.
+
+Inside each `ShadowRoot`, X attaches a 3,447-rule stylesheet through `shadowRoot.adoptedStyleSheets`. The interesting part is that this stylesheet uses the exact same `--x-*` tokens Catppuccin already overrides on `:root`, except it re-declares all of them directly inside the shadow tree:
+
+```css
+:root, :host, :root[data-theme="light"], :host([data-theme="light"]), [data-theme="light"], .light-theme {
+  --x-bg-primary: var(--x-white);
+  --x-white: #fff;
+  /* ... ~350 tokens ... */
+}
+
+:root[data-theme="dark"], :host([data-theme="dark"]), [data-theme="dark"], .dark-theme {
+  --x-bg-primary: var(--x-black);
+  --x-black: #000;
+  /* ... ~350 tokens ... */
+}
+```
+
+And inside the shadow root, the container element is `<div data-xchat-root="route" data-theme="dark">`.
+
+CSS custom properties do inherit across Shadow DOM boundaries, so the first thing we might try is forcing them on `:root` with `!important`. Let's test that in the console:
+
+```js
+document.documentElement.style.setProperty('--x-bg-primary', '#1e1e2e', 'important');
+
+getComputedStyle(document.documentElement).getPropertyValue('--x-bg-primary'); // "#1e1e2e"
+getComputedStyle(shadowHost).getPropertyValue('--x-bg-primary');               // "#fff" (reset by :host)
+getComputedStyle(xchatRoot).getPropertyValue('--x-bg-primary');                // "#000" (reset by [data-theme="dark"])
+```
+
+It does nothing. Here is what the cascade looks like:
+
+<ShadowDomDiagram />
+
+Four constraints lock pure CSS out completely:
+
+- **Direct declarations always beat inherited values.** `!important` only matters on the element where it is declared; it does not carry through inheritance.
+- **Light-DOM selectors cannot match inside a shadow tree.** Writing `[data-xchat-root][data-theme="dark"]` in a document stylesheet has zero effect inside a `ShadowRoot`.
+- **No `::part()` hooks are exposed.** `shadowRoot.querySelectorAll('[part]')` returns 0 elements.
+- **Stylus does not inject UserCSS into Shadow DOMs.** This is a known extension limitation tracked in [openstyles/stylus#739](https://github.com/openstyles/stylus/issues/739).
+
+---
+
+## why a separate repo instead of an upstream PR
+
+Once we hit that wall, opening a PR on `catppuccin/userstyles` is not really an option.
+
+`catppuccin/userstyles` is strictly a pure-CSS repository built around Stylus `.user.less` files. It does not ship or maintain JS userscripts, and upstream maintainers had already confirmed the same Shadow DOM limitation on other sites (like [catppuccin/userstyles#1944](https://github.com/catppuccin/userstyles/issues/1944)). Any CSS-only PR would just bounce off the shadow boundary.
+
+So I split the fix into a small standalone companion repo ([catppuccin-x-chat](https://github.com/sujal-taneja/catppuccin-x-chat)). This ends up being much cleaner anyway:
+
+- **Upstream stays the single source of truth.** `catppuccin/userstyles` still owns every flavor, accent, and `--x-*` token.
+- **Zero hardcoded colors.** The companion script contains no hex codes of its own, so it automatically tracks whatever flavor or accent is active in Stylus and stays synced with upstream updates.
+- **Easy to retire.** If Stylus ever lands native Shadow DOM injection (`openstyles/stylus#739`), the companion script simply becomes unnecessary without leaving anything tangled upstream.
+
+---
+
+## building the shadow DOM bridge
+
+Because X Chat mounts its shadow roots with `{ mode: "open" }`, a small userscript can cross the boundary.
+
+We already have every `--x-*` token computed and sitting on `document.documentElement` (`:root`) thanks to Stylus. So instead of hardcoding a Mocha palette in JS (which would break Latte, Frappé, Macchiato, and custom accents), our script only needs to mirror those live tokens into each shadow root.
+
+First, we hook `Element.prototype.attachShadow` at `@run-at document-start` so we catch X Chat's shadow roots the moment they mount (deferring the check with `queueMicrotask` so we never block or break the host page's `attachShadow`, and storing roots via `WeakRef` so detached DOMs can still be garbage-collected):
+
+```js
+const origAttachShadow = Element.prototype.attachShadow;
+Element.prototype.attachShadow = function (init) {
+  const sr = origAttachShadow.call(this, init);
+  if (init && init.mode === "open") {
+    try {
+      queueMicrotask(() => {
+        if (sr.host && sr.host.isConnected) trackIfXChat(sr);
+      });
+    } catch {
+      // never break host page attachShadow
+    }
+  }
+  return sr;
+};
+```
+
+Next, instead of injecting `<style>` DOM nodes into each shadow root (which would mutate X Chat's internal DOM tree), we share a single constructable `CSSStyleSheet` across all tracked roots via `shadowRoot.adoptedStyleSheets`, the exact same mechanism X Chat itself uses:
+
+```js
+function applyToRoot(shadowRoot, css) {
+  if (!shadowRoot || !css) return;
+  const sheet = getSharedSheet();
+  if (sheet) {
+    if (appliedSheetCSS !== css) {
+      sheet.replaceSync(css);
+      appliedSheetCSS = css;
+    }
+    const sheets = shadowRoot.adoptedStyleSheets;
+    if (sheets[sheets.length - 1] !== sheet) {
+      shadowRoot.adoptedStyleSheets = [...sheets.filter((s) => s !== sheet), sheet];
+    }
+    return;
+  }
+  // fallback to <style id="ctp-xchat-bridge"> if adoptedStyleSheets is unavailable
+}
+```
+
+Inside that shared stylesheet, we re-declare the mirrored `--x-*` tokens on `[data-xchat-root][data-theme="light"|"dark"|"dim"]`. That gives our rule specificity `(0, 2, 0)`, which cleanly beats X Chat's own `[data-theme="..."]` rule `(0, 1, 0)`, and appending our sheet at the end of `adoptedStyleSheets` wins the cascade without adding a single DOM node.
+
+The script runs with `@grant none`, makes zero network requests, and works with any `--x-*` UserStyle enabled in Stylus.
+
+---
+
+## where it broke on firefox
+
+The first version worked right away on Chromium. We just looped over `getComputedStyle(document.documentElement)` by index, grabbed every property starting with `--x-`, and mirrored it into the shadow root.
+
+Then we ran the exact same script on **Firefox (Gecko)**, and Chat stayed completely black.
+
+Why did this happen? In Chromium, `CSSStyleDeclaration` includes custom properties when you iterate it by numeric index (`rootStyle[i]`). In Firefox, `rootStyle.length` only includes standard CSS properties and skips custom properties completely. `getPropertyValue("--x-bg-primary")` still returns the exact value on Firefox; you just have to ask for it by name.
+
+So `collectTokenNames()` combines a generated list of X's `--x-*` token names (semantic tokens + color scales `000..1100` + alpha scales `00..100`) with Chromium's dynamic loop (you can see the full `KNOWN_TOKENS` list in the repo):
+
+```js
+function collectTokenNames(rootStyle) {
+  const names = new Set(KNOWN_TOKENS);
+  // chromium enumerates custom properties on CSSStyleDeclaration
+  for (let i = 0; i < rootStyle.length; i++) {
+    const prop = rootStyle[i];
+    if (prop.startsWith("--x-")) names.add(prop);
+  }
+  return names;
+}
+```
+
+Reload `x.com/i/chat` on Firefox, and the entire chat window finally picks up the theme. It works on both engines now.
+
+---
+
+## two bugs once it actually worked
+
+Are we done? Not quite. Once the bridge was running on real conversations in Firefox, two very obvious bugs showed up.
+
+### 1. unreadable sent message bubbles
+
+Every surface, border, and sidebar item themed cleanly, except sent message bubbles had white text sitting on bright pastel accents (like Mocha Mauve `#cba6f7`).
+
+X Chat puts `.text-white` inside `.bg-chat-accent` and `.bg-(--chat-theme-sent-bubble)`. That holds up on X's darker default blue (`#1d9bf0`), not on bright dark-mode pastels.
+
+Turns out `#x-web-tokens(@flavor)` already computes `--x-fg-on-brand` (`@crust` `#11111b` on dark flavors, `#fff` on Latte). Overriding sent-bubble foreground color to `var(--x-fg-on-brand)` fixes contrast across every flavor automatically:
+
+```css
+[data-xchat-root] .bg-chat-accent,
+[data-xchat-root] .bg-chat-accent .text-white,
+[data-xchat-root] .bg-chat-accent a,
+[data-xchat-root] .bg-\(--chat-theme-sent-bubble\),
+[data-xchat-root] .bg-\(--chat-theme-sent-bubble\) .text-white,
+[data-xchat-root] .bg-\(--chat-theme-sent-bubble\) a,
+[data-xchat-root] .bg-btn-brand,
+[data-xchat-root] .bg-btn-brand .text-white,
+[data-xchat-root] .bg-blue-500,
+[data-xchat-root] .bg-blue-500 .text-white {
+  color: var(--x-fg-on-brand) !important;
+}
+```
+
+Mapping `--chat-theme-dark-received-bubble` and `--chat-theme-light-received-bubble` to `var(--x-bg-tertiary)` (`@surface0`) also separates received bubbles cleanly from the `@base` background.
+
+### 2. main-thread lag while scrolling
+
+The second bug was much more annoying: Firefox felt noticeably sluggish while scrolling and switching between chats.
+
+The culprit was the initial `MutationObserver` setup I had written to detect theme changes:
+
+```js
+// initial (laggy) observers
+rootObserver.observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ["data-theme", "class", "style"],
+});
+
+headObserver.observe(document.head, {
+  childList: true,
+  subtree: true,
+});
+```
+
+On a React SPA like X, both of those fire constantly:
+
+- `document.head` mutates all the time (updating `<title>` for unread counts, injecting route scripts, swapping meta tags).
+- `<html>`'s inline `style` attribute mutates during scrolling, modal locks, and layout updates.
+- Every single mutation triggered `syncAll()`, calling `getComputedStyle(document.documentElement)` and reading ~280 custom properties on the main thread.
+
+Three small changes cleared the lag completely:
+
+1. **Drop `"style"` from `rootObserver`:** Theme changes only touch `data-theme` or `class`.
+2. **Drop `subtree: true` from `headObserver` and scope to Stylus nodes:** Only react when an added, removed, or edited node is actually a Stylus `<style>` (`style.stylus` / `style[id^="stylus-"]`), ignoring React's CSS-in-JS churn completely.
+3. **Debounce (`200ms`) + add a fingerprint fast-path:** Before reading all ~280 variables, check `--x-bg-primary`, `--x-fg-brand`, `--x-fg-primary`, and `colorScheme`. If the fingerprint matches `lastFingerprint`, return `cachedCSS` right away and skip the other ~277 lookups:
+
+```js
+const fingerprint = `${rootStyle.getPropertyValue("--x-bg-primary").trim()}|${rootStyle.getPropertyValue("--x-fg-brand").trim()}|${rootStyle.getPropertyValue("--x-fg-primary").trim()}`;
+if (!force && cachedCSS && fingerprint === lastFingerprint) {
+  return cachedCSS;
+}
+```
+
+After that, scrolling and switching threads felt completely native again.
+
+---
+
+## fixing contrast bugs upstream
+
+While digging through `#x-web-tokens(@flavor)` and daily-driving `x-web`, two coloring bugs popped up outside Shadow DOM that *were* pure CSS issues in `catppuccin/userstyles` (regressions from `#2388`):
+
+- **Sonner toast notifications** (like `"Your post was sent."` + the `View` button): `--x-toast-bg` was mapped to `fade(@surface0, 95%)`, while toast text and buttons used `--x-fg-inverted` / `--x-fg-on-color` (mapped to `@on-accent`, which is dark `@crust` on dark flavors and `#fff` on Latte). That left toast labels almost invisible against `@surface0`.
+- **Dark media overlay buttons** (like the `Edit` pill on attached images): Buttons using `bg-black-*` + `text-on-color` ended up rendering dark `@crust` text on top of a dark translucent pill in dark flavors.
+
+Unlike the Shadow DOM boundary, these didn't need any JS hacks; they belonged right in `catppuccin/userstyles`. I opened [PR #2400](https://github.com/catppuccin/userstyles/pull/2400) scoping the toast foreground/button tokens inside `[data-sonner-toaster], [data-sonner-toast]` and overriding `--x-fg-on-color: @white-tone` on `[class*="bg-black-"].text-on-color`, and it got merged upstream.
+
+---
+
+## conclusion
+
+This turned out to be a really fun rabbit hole. What looked like a missing CSS selector ended up touching Shadow DOM encapsulation, `adoptedStyleSheets`, Firefox vs. Chromium `CSSStyleDeclaration` quirks, SPA observer performance, and an actual upstream contrast fix in Catppuccin.
+
+Inspecting the actual cascade first saved hours of guessing selectors, and mirroring live `:root` tokens kept the bridge small, zero-dependency, and automatically synced with every Catppuccin flavor and accent.
+
+I posted the Shadow DOM findings on [catppuccin/userstyles#1980](https://github.com/catppuccin/userstyles/issues/1980), landed the toast and media overlay contrast fix in [catppuccin/userstyles#2400](https://github.com/catppuccin/userstyles/pull/2400), and published the companion userscript under MIT:
+
+- **GitHub:** [sujal-taneja/catppuccin-x-chat](https://github.com/sujal-taneja/catppuccin-x-chat)
+- **Greasy Fork:** [Catppuccin for X Chat](https://greasyfork.org/en/scripts/610632-catppuccin-for-x-chat)
+
+That's it for this one. Hope you enjoyed it.

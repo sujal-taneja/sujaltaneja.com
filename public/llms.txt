@@ -1,26 +1,25 @@
 # Sujal Taneja
 
-> Software engineer working across full-stack, backend and AI. Currently a Software Development Intern at Autodesk on Fusion, working across the stack on Task Management. Graduating in 2027 with a B.E. in Computer Science.
+> Software engineer working across products, backends, and AI. Most recently a Software Development Intern at Autodesk on Fusion.
 
-## Pages
+## Experience
+- **Autodesk (Fusion, PLM)**, Software Development Intern (Jul - Dec 2026)
+  - Shipped Fusion's new Task Management product across desktop and web, featured in the Autodesk University 2026 demo.
+  - Built Kanban and inline-editing workflows in React, TypeScript, and Zustand with optimistic updates and race-condition handling.
+  - Extended GraphQL schemas and resolvers through to the UI for a launch that reached 1,000+ users within 4 weeks.
+  - Standardized product telemetry in the C++ desktop client (50 events across Task Management and Graph View) and authored the Looker event catalog.
+  - Refactored a production Node.js GraphQL service, resolving 300+ static-analysis issues with zero regressions via behavior-pinning and randomized comparison tests; added Jenkins post-deploy smoke tests.
 
-- [Home](https://sujaltaneja.com/): who I am, in a few lines
-- [Work](https://sujaltaneja.com/work): Autodesk, Task Management in Fusion, and the tech stack
-- [In short](https://sujaltaneja.com/short): experience, skills and education on one page
-- [Projects](https://sujaltaneja.com/projects): in progress
-- [Notes](https://sujaltaneja.com/notes): in progress
+## Projects
+- **catppuccin for x chat** (https://sujaltaneja.com/projects/catppuccin-x-chat): Shipped zero-dependency userscript bridging Catppuccin Stylus design tokens across X Chat's isolated Shadow DOMs, alongside a merged upstream contrast fix in catppuccin/userstyles#2400.
+- **tardi** (in progress, https://sujaltaneja.com/projects/tardi): Durable workflow engine on Postgres (Python, asyncio, Postgres, OpenTelemetry).
+- **dendro** (upcoming, https://sujaltaneja.com/projects/dendro): Parts lists and versioned change control for hardware teams (TypeScript, React, Fastify, Drizzle, Postgres).
 
-## Work
+## Writing
+- [how browser theme overriding works, and why shadow DOMs break it](https://sujaltaneja.com/notes/how-browser-theme-overriding-works-shadow-dom)
 
-- Autodesk, Software Development Intern, Fusion (July 2026 to present). Task Management launched in October 2026 and is available to every Fusion user. I work across the shared React component library, the GraphQL task service, the web app and the C++ desktop client. 80+ tickets closed and 60+ pull requests merged so far.
-- Launch post: https://www.autodesk.com/products/fusion-360/blog/task-management-fusion/
-
-## Skills
-
-TypeScript, JavaScript, Java, SQL, C++, React, Next.js, Node.js, Express, Spring Boot, GraphQL, REST, PostgreSQL, Redis, MongoDB, Docker, AWS, GitHub Actions.
-
-## Contact
-
-- Email: sujaltaneja10@gmail.com
+## Links
+- Website: https://sujaltaneja.com
 - GitHub: https://github.com/sujal-taneja
 - LinkedIn: https://linkedin.com/in/sujaltaneja
+- Email: sujaltaneja10@gmail.com
