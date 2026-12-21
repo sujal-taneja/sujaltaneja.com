@@ -49,6 +49,11 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
   const [hoveredFlavor, setHoveredFlavor] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [petting, setPetting] = useState(false);
+  const petCountRef = useRef<number | null>(null);
+  const petMineRef = useRef<number>(0);
+  const petQueueRef = useRef(0);
+  const petFlushRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -146,6 +151,72 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
     document.dispatchEvent(new CustomEvent('open-cmdk'));
   };
 
+  useEffect(() => {
+    try {
+      petCountRef.current = Number(localStorage.getItem('pet-the-cat-total') || '0') || 0;
+      petMineRef.current = Math.min(16, Number(localStorage.getItem('pet-the-cat-mine') || '0') || 0);
+    } catch {}
+    fetch('/api/reactions?slug=pet-the-cat')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { count?: number } | null) => {
+        if (d && typeof d.count === 'number') {
+          petCountRef.current = d.count + petQueueRef.current;
+          try { localStorage.setItem('pet-the-cat-total', String(petCountRef.current)); } catch {}
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handlePetCat = () => {
+    setPetting(true);
+    setTimeout(() => setPetting(false), 180);
+
+    const MAX_PETS = 16;
+    const emitCount = (n: number) => {
+      const msg = n > 1 ? `purr~ <3 (${n.toLocaleString()})` : 'purr~ <3';
+      document.dispatchEvent(new CustomEvent('site-toast', { detail: msg }));
+    };
+
+    const flush = async () => {
+      const delta = petQueueRef.current;
+      if (delta <= 0) return;
+      petQueueRef.current = 0;
+      try {
+        const res = await fetch('/api/reactions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug: 'pet-the-cat', delta }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { count?: number };
+          if (typeof data.count === 'number') {
+            const authoritative = data.count + petQueueRef.current;
+            petCountRef.current = authoritative;
+            try { localStorage.setItem('pet-the-cat-total', String(authoritative)); } catch {}
+          }
+        }
+      } catch {}
+    };
+
+    if (petMineRef.current >= MAX_PETS) {
+      emitCount(petCountRef.current ?? 0);
+      return;
+    }
+
+    petMineRef.current += 1;
+    const next = (petCountRef.current ?? 0) + 1;
+    petCountRef.current = next;
+    petQueueRef.current += 1;
+    try {
+      localStorage.setItem('pet-the-cat-mine', String(petMineRef.current));
+      localStorage.setItem('pet-the-cat-total', String(next));
+    } catch {}
+    emitCount(next);
+
+    if (petFlushRef.current) clearTimeout(petFlushRef.current);
+    petFlushRef.current = setTimeout(flush, 400);
+  };
+
   return (
     <header
       className="sticky top-0 z-40 border-b backdrop-blur-md transition-[border-color] duration-200"
@@ -160,41 +231,30 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
           onClick={(e) => {
             if (path === '/') {
               e.preventDefault();
-              window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+              handlePetCat();
+              if (window.scrollY > 40) {
+                window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+              }
             }
           }}
-          aria-label="Sujal Taneja — Home"
-          className="flex h-8 items-center transition-opacity hover:opacity-85"
+          aria-label={path === '/' ? 'Pet the cat' : 'Sujal Taneja — Home'}
+          className="flex h-8 items-center transition-opacity hover:opacity-90"
           style={{ color: 'var(--ink)' }}
         >
-          <AnimatePresence mode="wait" initial={false}>
-            {path === '/' ? (
-              <motion.img
-                key="nav-avatar"
-                src="/avatar.webp"
-                alt="Sujal Taneja"
-                width={34}
-                height={34}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="h-[34px] w-[34px] rounded-lg border object-cover"
-                style={{ borderColor: 'var(--line-strong)' }}
-              />
-            ) : (
-              <motion.span
-                key="nav-wordmark"
-                initial={{ opacity: 0, y: 2 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -2 }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="font-display text-[17px] font-bold tracking-tight sm:text-[19px]"
-              >
-                sujal<span style={{ color: 'var(--accent)' }}>.</span>
-              </motion.span>
-            )}
-          </AnimatePresence>
+          <motion.img
+            src="/avatar.webp"
+            alt="Sujal Taneja"
+            width={34}
+            height={34}
+            animate={
+              petting && !reducedMotion
+                ? { scaleX: 1.14, scaleY: 0.86 }
+                : { scaleX: 1, scaleY: 1 }
+            }
+            transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+            className="h-[34px] w-[34px] origin-bottom rounded-lg border object-cover"
+            style={{ borderColor: 'var(--line-strong)' }}
+          />
         </a>
 
         <div className="flex items-center gap-2 sm:gap-5">
@@ -209,7 +269,18 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                   className="inline-flex items-center py-2.5 text-[12.5px] transition-colors hover:text-[var(--ink)] sm:py-1 sm:text-[13px]"
                   style={{ color: isActive ? 'var(--ink)' : 'var(--faint)' }}
                 >
-                  <span className="nav-link-inner">{item.label}</span>
+                  <span className="nav-link-inner relative inline-block">
+                    {item.label}
+                    {isActive && (
+                      <motion.span
+                        layoutId="nav-active-line"
+                        aria-hidden="true"
+                        transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] rounded-full"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      />
+                    )}
+                  </span>
                 </a>
               );
             })}
@@ -243,14 +314,15 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.96 }}
                     transition={reducedMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 mt-3 overflow-hidden rounded-2xl border p-3 shadow-2xl"
+                    className="absolute right-0 mt-3 overflow-hidden rounded-2xl p-3"
                     style={{
                       width: '324px',
                       maxWidth: 'calc(100vw - 2rem)',
-                      backgroundColor: 'color-mix(in srgb, var(--surface) 97%, transparent)',
+                      backgroundColor: 'color-mix(in srgb, var(--surface) 92%, transparent)',
                       backdropFilter: 'blur(24px)',
                       WebkitBackdropFilter: 'blur(24px)',
-                      borderColor: 'var(--line-strong)',
+                      boxShadow:
+                        '0 20px 56px -12px rgba(0, 0, 0, 0.62), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent)',
                     }}
                   >
                     {/* 4-segment flavor pill bar with animated sliding indicator */}

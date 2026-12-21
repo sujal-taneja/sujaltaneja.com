@@ -10,32 +10,40 @@ import site from '../content/site.json';
     <p class="mt-2 max-w-[540px] text-[15px]" style="color: var(--sec);">
       where i&apos;ve worked, and what i shipped there.
     </p>
-    <div class="mt-5 flex flex-wrap items-center gap-2 text-[13px] sm:gap-2.5">
+    <div class="mt-5 flex flex-wrap items-center gap-1.5 text-[13px] sm:gap-2.5">
       <a
         href={site.resume}
         target="_blank"
         rel="noopener noreferrer"
         data-astro-prefetch="false"
-        class="cta-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-medium"
+        class="cta-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium sm:px-4 sm:py-2"
       >
         resume.pdf
       </a>
-      <button
-        type="button"
-        data-copy-email={site.email}
-        title={`Copy ${site.email}`}
-        class="cta-secondary inline-flex cursor-pointer items-center gap-1 rounded-full px-3.5 py-1.5"
+      <a
+        href={site.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2"
       >
-        <span data-copy-label>email</span>
-      </button>
+        github <span class="arrow-nudge">↗</span>
+      </a>
       <a
         href={site.linkedin}
         target="_blank"
         rel="noopener noreferrer"
-        class="cta-secondary inline-flex items-center gap-1 rounded-full px-3.5 py-1.5"
+        class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2"
       >
         linkedin <span class="arrow-nudge">↗</span>
       </a>
+      <button
+        type="button"
+        data-copy-email={site.email}
+        aria-label={`Copy ${site.email}`}
+        class="cta-secondary inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2"
+      >
+        <span data-copy-label>email</span>
+      </button>
     </div>
   </header>
 

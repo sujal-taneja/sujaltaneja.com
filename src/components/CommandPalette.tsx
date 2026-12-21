@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowUpRight, Box, Briefcase, Copy, FileText, Folder, Home, Moon, Search, Sparkles, User } from 'lucide-react';
 import { navigate } from 'astro:transitions/client';
 
 export interface CmdItem {
@@ -10,7 +9,7 @@ export interface CmdItem {
   group: 'pages' | 'projects' | 'notes' | 'actions';
   href?: string;
   external?: boolean;
-  action?: 'copy-email' | 'copy-curl' | 'set-theme' | 'cycle-theme' | 'cube-scramble' | 'cube-solve';
+  action?: 'copy-email' | 'copy-curl' | 'set-theme' | 'cycle-theme' | 'toggle-blueprint' | 'cube-scramble' | 'cube-solve';
   themeValue?: 'latte' | 'frappe' | 'macchiato' | 'mocha';
   shortcut?: string[];
 }
@@ -27,10 +26,18 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
   const [selected, setSelected] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const activeBtnRef = useRef<HTMLButtonElement>(null);
+  const usingKeyboardRef = useRef(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2000);
+    setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2200);
+  };
+
+  const toggleBlueprint = () => {
+    const on = document.documentElement.classList.toggle('blueprint-mode');
+    showToast(on ? 'blueprint grid on · press x to exit' : 'blueprint grid off');
   };
 
   const cycleTheme = () => {
@@ -116,15 +123,27 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
       if (key === 't') {
         e.preventDefault();
         cycleTheme();
+        return;
+      }
+
+      if (key === 'x') {
+        e.preventDefault();
+        toggleBlueprint();
       }
     };
     const onOpen = () => setOpen(true);
+    const onSiteToast = (ev: Event) => {
+      const msg = (ev as CustomEvent<string>).detail;
+      if (typeof msg === 'string' && msg) showToast(msg);
+    };
     window.addEventListener('keydown', onKey);
     document.addEventListener('open-cmdk', onOpen);
+    document.addEventListener('site-toast', onSiteToast);
     return () => {
       resetChord();
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('open-cmdk', onOpen);
+      document.removeEventListener('site-toast', onSiteToast);
     };
   }, []);
 
@@ -147,9 +166,62 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
     );
   }, [items, query]);
 
+  const grouped = useMemo(() => {
+    const order: CmdItem['group'][] = ['pages', 'projects', 'notes', 'actions'];
+    const map = new Map<CmdItem['group'], CmdItem[]>();
+    for (const item of filtered) {
+      const list = map.get(item.group) || [];
+      list.push(item);
+      map.set(item.group, list);
+    }
+    return order
+      .filter((g) => map.has(g))
+      .map((g) => ({ group: g, items: map.get(g)! }));
+  }, [filtered]);
+
+  const ordered = useMemo(() => grouped.flatMap((g) => g.items), [grouped]);
+
   useEffect(() => {
     setSelected(0);
   }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = activeBtnRef.current;
+    const container = listRef.current;
+    if (!el || !container) return;
+    const elRect = el.getBoundingClientRect();
+    const cRect = container.getBoundingClientRect();
+    if (elRect.top < cRect.top + 16) {
+      container.scrollTop -= cRect.top + 28 - elRect.top;
+    } else if (elRect.bottom > cRect.bottom - 44) {
+      container.scrollTop += elRect.bottom - (cRect.bottom - 48);
+    }
+  }, [selected, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDialogKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        usingKeyboardRef.current = true;
+        setSelected((s) => (ordered.length ? (s + 1) % ordered.length : 0));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        usingKeyboardRef.current = true;
+        setSelected((s) => (ordered.length ? (s - 1 + ordered.length) % ordered.length : 0));
+      } else if (e.key === 'Enter') {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === 'BUTTON' && document.activeElement !== activeBtnRef.current) return;
+        if (ordered[selected]) {
+          e.preventDefault();
+          runItem(ordered[selected]);
+        }
+      }
+    };
+    window.addEventListener('keydown', onDialogKey);
+    return () => window.removeEventListener('keydown', onDialogKey);
+  }, [open, ordered, selected]);
 
   const runItem = (item: CmdItem) => {
     setOpen(false);
@@ -181,6 +253,10 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
       cycleTheme();
       return;
     }
+    if (item.action === 'toggle-blueprint') {
+      toggleBlueprint();
+      return;
+    }
     if (item.action === 'set-theme' && item.themeValue) {
       const paletteBtn = document.querySelector<HTMLElement>('[aria-label="Catppuccin theme and accent"]');
       const rect = paletteBtn?.getBoundingClientRect();
@@ -209,30 +285,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
     }
   };
 
-  const onInputKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setSelected((s) => (filtered.length ? (s + 1) % filtered.length : 0));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setSelected((s) => (filtered.length ? (s - 1 + filtered.length) % filtered.length : 0));
-    } else if (e.key === 'Enter' && filtered[selected]) {
-      e.preventDefault();
-      runItem(filtered[selected]);
-    }
-  };
-
-  const iconFor = (item: CmdItem) => {
-    if (item.action === 'copy-email' || item.action === 'copy-curl') return <Copy size={14} />;
-    if (item.action === 'set-theme' || item.action === 'cycle-theme') return <Moon size={14} />;
-    if (item.action === 'cube-scramble' || item.action === 'cube-solve') return <Box size={14} />;
-    if (item.group === 'projects' || item.href === '/projects') return <Folder size={14} />;
-    if (item.group === 'notes' || item.href === '/notes') return <FileText size={14} />;
-    if (item.href === '/work') return <Briefcase size={14} />;
-    if (item.href === '/') return <Home size={14} />;
-    if (item.href === '/about') return <User size={14} />;
-    return <Sparkles size={14} />;
-  };
+  let flatIdx = -1;
 
   return (
     <>
@@ -243,111 +296,161 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.14 }}
-            className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh] backdrop-blur-sm"
-            style={{ backgroundColor: 'rgba(8, 7, 14, 0.62)' }}
+            className="fixed inset-0 z-50 flex items-start justify-center px-6 pt-[15vh]"
+            style={{ backgroundColor: 'var(--bg)' }}
             onClick={() => setOpen(false)}
           >
             <motion.div
               role="dialog"
               aria-modal="true"
               aria-label="Command palette"
-              initial={reducedMotion ? false : { opacity: 0, scale: 0.97, y: -8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
-              transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 34 }}
-              className="w-full max-w-[540px] overflow-hidden rounded-xl border shadow-2xl"
-              style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--line-strong)',
-              }}
+              initial={reducedMotion ? false : { opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={reducedMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-[520px]"
               onClick={(e) => e.stopPropagation()}
             >
               <div
-                className="flex items-center gap-3 border-b px-4 py-3"
-                style={{ borderColor: 'var(--line)' }}
+                className="flex items-baseline gap-4 border-b pb-3.5"
+                style={{ borderColor: 'var(--line-strong)' }}
               >
-                <Search size={15} style={{ color: 'var(--faint)' }} />
                 <input
                   ref={inputRef}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={onInputKeyDown}
-                  placeholder="jump to a page, project, note, or action..."
-                  className="w-full bg-transparent text-[14px] outline-none"
+                  placeholder="where to?"
+                  className="w-full bg-transparent text-[19px] font-medium tracking-[-0.02em] outline-none placeholder:font-normal placeholder:opacity-45"
                   style={{ color: 'var(--ink)' }}
                 />
-                <span
-                  className="font-mono-code rounded border px-1.5 py-0.5 text-[10.5px]"
-                  style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[12px] transition-colors hover:text-[var(--ink)]"
+                  style={{ color: 'var(--faint)' }}
                 >
                   esc
-                </span>
+                </button>
               </div>
 
-              <div className="relative">
+              {!query && (
                 <div
-                  className="max-h-[340px] overflow-y-auto p-2 pb-6"
-                  style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--surface1) transparent' }}
+                  className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px]"
+                  style={{ color: 'var(--faint)' }}
                 >
-                  {filtered.length === 0 ? (
-                    <p className="px-3 py-6 text-center text-[13px]" style={{ color: 'var(--faint)' }}>
-                      no matches for &ldquo;{query}&rdquo;
-                    </p>
-                  ) : (
-                    filtered.map((item, idx) => {
-                      const active = idx === selected;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onMouseEnter={() => setSelected(idx)}
-                          onClick={() => runItem(item)}
-                          className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-left transition-colors"
-                          style={{
-                            backgroundColor: active ? 'var(--surface-2)' : 'transparent',
-                            color: active ? 'var(--ink)' : 'var(--sec)',
-                          }}
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <span style={{ color: active ? 'var(--accent)' : 'var(--faint)' }}>
-                              {iconFor(item)}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="truncate text-[14px] font-medium">{item.label}</div>
-                              {item.sublabel && (
-                                <div className="truncate text-[12px]" style={{ color: 'var(--faint)' }}>
-                                  {item.sublabel}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                          <div className="ml-3 flex shrink-0 items-center gap-2">
-                            {item.shortcut ? (
-                              <span className="inline-flex items-center gap-1" aria-hidden="true">
-                                {item.shortcut.map((k) => (
-                                  <kbd key={k} className="cmd-kbd">{k}</kbd>
-                                ))}
-                              </span>
-                            ) : (
-                              <span className="text-[11.5px]" style={{ color: 'var(--faint)' }}>
-                                {item.group}
-                              </span>
-                            )}
-                            {item.external && <ArrowUpRight size={13} style={{ color: 'var(--faint)' }} />}
-                          </div>
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-                {filtered.length > 5 && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-8"
-                    style={{
-                      background: 'linear-gradient(to top, var(--surface) 15%, transparent)',
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      cycleTheme();
                     }}
-                  />
+                    className="cursor-pointer border-0 bg-transparent p-0 transition-colors hover:text-[var(--ink)]"
+                  >
+                    <span className="font-mono-code mr-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>t</span>
+                    cycle flavor
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      toggleBlueprint();
+                    }}
+                    className="cursor-pointer border-0 bg-transparent p-0 transition-colors hover:text-[var(--ink)]"
+                  >
+                    <span className="font-mono-code mr-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>x</span>
+                    blueprint grid
+                  </button>
+                </div>
+              )}
+
+              <div
+                ref={listRef}
+                onMouseMove={() => {
+                  usingKeyboardRef.current = false;
+                }}
+                className="cmdk-scroll relative mt-5 max-h-[56vh] overflow-y-auto pb-10"
+                style={{
+                  maskImage: 'linear-gradient(to bottom, black 92%, transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, black 92%, transparent 100%)',
+                }}
+              >
+                {ordered.length === 0 ? (
+                  <p className="py-8 text-[14px]" style={{ color: 'var(--faint)' }}>
+                    nothing matches &ldquo;{query}&rdquo;
+                  </p>
+                ) : (
+                  grouped.map(({ group, items: groupItems }) => (
+                    <div key={group} className="mb-5 last:mb-0">
+                      <div
+                        className="mb-1.5 text-[11.5px]"
+                        style={{ color: 'var(--faint)' }}
+                      >
+                        {group}
+                      </div>
+                      <div
+                        className="relative border-l pl-3.5"
+                        style={{ borderColor: 'var(--line)' }}
+                      >
+                        {groupItems.map((item) => {
+                          flatIdx += 1;
+                          const idx = flatIdx;
+                          const active = idx === selected;
+                          return (
+                            <button
+                              key={item.id}
+                              ref={active ? activeBtnRef : undefined}
+                              type="button"
+                              onMouseEnter={() => {
+                                if (!usingKeyboardRef.current) setSelected(idx);
+                              }}
+                              onClick={() => runItem(item)}
+                              className="relative flex w-full cursor-pointer items-baseline justify-between gap-4 py-1.5 text-left transition-colors"
+                              style={{ color: active ? 'var(--ink)' : 'var(--sec)' }}
+                            >
+                              {active && (
+                                <motion.span
+                                  layoutId="cmdk-rail"
+                                  aria-hidden="true"
+                                  transition={
+                                    reducedMotion
+                                      ? { duration: 0 }
+                                      : { type: 'spring', stiffness: 500, damping: 36 }
+                                  }
+                                  className="pointer-events-none absolute top-1 bottom-1 -left-[15px] w-[1.5px] rounded-full"
+                                  style={{ backgroundColor: 'var(--accent)' }}
+                                />
+                              )}
+                              <span
+                                className="truncate text-[14.5px]"
+                                style={{ fontWeight: active ? 500 : 400 }}
+                              >
+                                {item.label}
+                              </span>
+                              <span className="flex shrink-0 items-center gap-2 text-[12px]">
+                                {item.shortcut && (
+                                  <span
+                                    className="font-mono-code text-[11px] tracking-wider"
+                                    style={{ color: active ? 'var(--accent)' : 'var(--faint)' }}
+                                    aria-hidden="true"
+                                  >
+                                    {item.shortcut.join(' ')}
+                                  </span>
+                                )}
+                                {item.external && (
+                                  <span
+                                    style={{ color: active ? 'var(--accent)' : 'var(--faint)' }}
+                                    aria-hidden="true"
+                                  >
+                                    ↗
+                                  </span>
+                                )}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
                 )}
               </div>
             </motion.div>

@@ -127,9 +127,25 @@ export function cubeStage(logic, bin) {
     return true;
   }
 
+  var scrollVel = 0, lastScrollY = window.scrollY;
+  function onScroll() {
+    var y = window.scrollY;
+    var dy = y - lastScrollY;
+    lastScrollY = y;
+    if (calm.matches || drag || !el) return;
+    scrollVel = Math.max(-0.08, Math.min(0.08, scrollVel + dy * 0.00045));
+    if (Math.abs(scrollVel) > 0.0001) run();
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+
   function draw(now) {
     var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
     if (idle && !drag) view = qn(qm(qa([0, 1, 0], dt * 0.18), view));
+    if (!drag && Math.abs(scrollVel) > 0.00005) {
+      view = qn(qm(qa([0.85, 0.52, 0], scrollVel * dt * 60), view));
+      scrollVel *= Math.pow(0.88, dt * 60);
+      if (Math.abs(scrollVel) <= 0.00005) scrollVel = 0;
+    }
     if (!turning && queue.length) start();
     if (turning) step(now);
     var cw = el.clientWidth, ch = el.clientHeight, s = Math.min(devicePixelRatio || 1, 2);
@@ -251,7 +267,7 @@ export function cubeStage(logic, bin) {
     raf = gl && !gl.isContextLost() ? requestAnimationFrame(tick) : 0;
     if (!raf) return;
     try { draw(now); } catch (x) { broken = true; halt(); }
-    if (!idle && !turning && !queue.length && !drag) halt();   // rest when nothing moves
+    if (!idle && !turning && !queue.length && !drag && Math.abs(scrollVel) <= 0.00005) halt();   // rest when nothing moves
   }
   function run() { if (el && !raf && wake()) { last = performance.now(); raf = requestAnimationFrame(tick); } }
   function halt() { cancelAnimationFrame(raf); raf = 0; }
@@ -272,6 +288,6 @@ export function cubeStage(logic, bin) {
     turn: turn,
     scramble: scramble,
     solve: solve,
-    stop: function () { halt(); seen.disconnect(); hold(null); }
+    stop: function () { window.removeEventListener('scroll', onScroll); halt(); seen.disconnect(); hold(null); }
   };
 }

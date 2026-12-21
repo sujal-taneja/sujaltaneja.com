@@ -26,24 +26,56 @@ const exp = site.experience[0];
   <!-- Hero -->
   <section class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center sm:gap-10">
     <div class="max-w-[540px]">
-      <h1
-        class="inline-flex items-center gap-2.5 text-[40px] leading-[1.06] font-semibold tracking-[-0.03em] sm:text-[52px]"
-        style="color: var(--ink);"
-      >
-        <span>{site.name}</span>
-        <img
-          src="/emojis/pikawave.gif"
-          alt=""
+      <div class="group/name relative inline-block">
+        <h1
+          data-hero-name
+          class="inline-flex items-center gap-2.5 text-[40px] leading-[1.06] font-semibold tracking-[-0.03em] sm:text-[52px]"
+          style="color: var(--ink);"
+        >
+          <span class="hero-name-text">{site.name}</span>
+          <button
+            type="button"
+            data-pikachu
+            aria-label="Pikachu wave"
+            class="inline-flex cursor-pointer items-center border-0 bg-transparent p-0"
+          >
+            <img
+              src="/emojis/pikawave.gif"
+              alt=""
+              aria-hidden="true"
+              width={36}
+              height={36}
+              decoding="async"
+              class="pika-img inline-block h-8 w-8 shrink-0 translate-y-[2px] select-none sm:h-9 sm:w-9"
+            />
+          </button>
+        </h1>
+        <span
           aria-hidden="true"
-          width={36}
-          height={36}
-          decoding="async"
-          class="inline-block h-8 w-8 shrink-0 translate-y-[2px] select-none sm:h-9 sm:w-9"
-        />
-      </h1>
+          class="whisper-tip bottom-full left-0 mb-2 font-normal tracking-normal"
+        >
+          /ˈsuː.dʒəl təˈneɪ.dʒɑː/
+        </span>
+      </div>
 
       <p class="mt-5 text-[19px] leading-[1.45] font-medium" style="color: var(--ink);">
-        {site.headline}
+        I like systems that make{' '}
+        <span class="promises-mark relative inline-block">
+          promises
+          <svg
+            viewBox="0 0 96 10"
+            fill="none"
+            aria-hidden="true"
+            class="promises-underline pointer-events-none absolute -bottom-1 left-0 h-[7px] w-full overflow-visible"
+          >
+            <path
+              d="M2 6.8 C 24 2.6, 62 2.4, 94 5.8"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+          </svg>
+        </span>, and figuring out how they keep them.
       </p>
 
       <p class="mt-3 text-[15px] leading-relaxed" style="color: var(--sec);">

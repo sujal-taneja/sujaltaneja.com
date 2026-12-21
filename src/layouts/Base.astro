@@ -68,6 +68,7 @@ const cmdItems: CmdItem[] = [
   { id: 'act-curl', label: 'copy terminal card command', sublabel: 'curl -L sujaltaneja.com', group: 'actions', action: 'copy-curl' },
   { id: 'act-cube-scramble', label: 'scramble cube', sublabel: 'double-click the fusion cube', group: 'actions', action: 'cube-scramble' },
   { id: 'act-cube-solve', label: 'solve cube', sublabel: 'unwind back to solved', group: 'actions', action: 'cube-solve' },
+  { id: 'act-blueprint', label: 'toggle blueprint grid', sublabel: 'CAD grid & layout guides', group: 'actions', action: 'toggle-blueprint', shortcut: ['x'] },
   { id: 'act-theme-cycle', label: 'cycle catppuccin flavor', sublabel: 'mocha → macchiato → frappé → latte', group: 'actions', action: 'cycle-theme', shortcut: ['t'] },
   { id: 'act-theme-mocha', label: 'theme: catppuccin mocha', sublabel: 'darkest flavor', group: 'actions', action: 'set-theme', themeValue: 'mocha' },
   { id: 'act-theme-macchiato', label: 'theme: catppuccin macchiato', sublabel: 'medium dark flavor', group: 'actions', action: 'set-theme', themeValue: 'macchiato' },
@@ -92,12 +93,7 @@ const cmdItems: CmdItem[] = [
   <link
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Geist:wght@400;500;600;700&display=swap"
-    media="print"
-    onload="this.media='all'"
   />
-  <noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Geist:wght@400;500;600;700&display=swap" />
-  </noscript>
   <link rel="icon" href="/favicon.png?v=3" type="image/png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
   <link rel="manifest" href="/site.webmanifest" />
@@ -196,6 +192,17 @@ const cmdItems: CmdItem[] = [
       }
       applyStoredTheme();
       document.addEventListener('DOMContentLoaded', updateCustomCursors);
+      if (!window.__consoleHello) {
+        window.__consoleHello = true;
+        console.log(
+          '%c=^.^= hey! %csujaltaneja.com\n%ctry %ccurl -L sujaltaneja.com%c in your terminal',
+          'color:#cba6f7;font-weight:600;font-size:13px;',
+          'color:#cdd6f4;font-weight:500;font-size:13px;',
+          'color:#9399b2;font-size:12px;',
+          'color:#94e2d5;font-family:monospace;font-size:12px;',
+          'color:#9399b2;font-size:12px;'
+        );
+      }
       document.addEventListener('astro:before-swap', function (ev) {
         var nextDoc = ev && ev.newDocument;
         if (!nextDoc) return;
@@ -204,17 +211,11 @@ const cmdItems: CmdItem[] = [
         if (curr.dataset.theme) next.dataset.theme = curr.dataset.theme;
         if (curr.dataset.accent) next.dataset.accent = curr.dataset.accent;
         if (curr.style.colorScheme) next.style.colorScheme = curr.style.colorScheme;
+        if (curr.classList.contains('blueprint-mode')) next.classList.add('blueprint-mode');
         var cd = curr.style.getPropertyValue('--cursor-default');
         var cp = curr.style.getPropertyValue('--cursor-pointer');
         if (cd) next.style.setProperty('--cursor-default', cd);
         if (cp) next.style.setProperty('--cursor-pointer', cp);
-        // Preserve already-loaded async font stylesheet so ClientRouter doesn't reset media="print" and flash fallback fonts
-        nextDoc.querySelectorAll('link[rel="stylesheet"][media="print"]').forEach(function (link) {
-          var href = link.getAttribute('href');
-          if (href && document.head.querySelector('link[rel="stylesheet"][href="' + href + '"][media="all"]')) {
-            link.setAttribute('media', 'all');
-          }
-        });
       });
       document.addEventListener('astro:after-swap', applyStoredTheme);
     })();
@@ -238,14 +239,21 @@ const cmdItems: CmdItem[] = [
         <button
           type="button"
           data-footer-cat
-          title="back to top"
+          aria-label="back to top"
           class="cursor-pointer transition-colors hover:text-[var(--accent)]"
           style="color: var(--faint);"
         >
           =^.^=
         </button>
         <span style="color: var(--line-strong);">·</span>
-        <span><span data-ist-clock></span> IST</span>
+        <span class="group/ist relative inline-flex items-center">
+          <span class="transition-colors group-hover/ist:text-[var(--ink)]"><span data-ist-clock></span> IST</span>
+          <span
+            data-ist-tip
+            role="tooltip"
+            class="whisper-tip right-0 bottom-full mb-2.5 sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
+          ></span>
+        </span>
         <span style="color: var(--line-strong);">·</span>
         <button
           type="button"
@@ -271,7 +279,8 @@ const cmdItems: CmdItem[] = [
       const els = document.querySelectorAll('[data-ist-clock]');
       if (!els.length) return;
       try {
-        const str = new Date()
+        const now = new Date();
+        const str = now
           .toLocaleTimeString('en-IN', {
             hour: 'numeric',
             minute: '2-digit',
@@ -280,6 +289,34 @@ const cmdItems: CmdItem[] = [
           })
           .toLowerCase();
         els.forEach((el) => (el.textContent = str));
+
+        const diffMin = 330 + now.getTimezoneOffset();
+        let tip: string;
+        if (diffMin === 0) {
+          const istHour = Number(
+            new Intl.DateTimeFormat('en-US', {
+              hour: 'numeric',
+              hourCycle: 'h23',
+              timeZone: 'Asia/Kolkata',
+            }).format(now)
+          );
+          tip =
+            istHour >= 2 && istHour < 8
+              ? 'probably asleep'
+              : istHour >= 8 && istHour < 10
+                ? 'starting the day'
+                : istHour >= 10 && istHour < 23
+                  ? 'probably coding'
+                  : 'late-night coding';
+        } else {
+          const hrs = Math.abs(diffMin) / 60;
+          const hrsStr = Number.isInteger(hrs) ? `${hrs}h` : `${hrs.toFixed(1)}h`;
+          tip = `${hrsStr} ${diffMin > 0 ? 'ahead of you' : 'behind you'}`;
+        }
+
+        document.querySelectorAll('[data-ist-tip]').forEach((el) => {
+          el.textContent = tip;
+        });
       } catch {}
     }
     updateClock();
@@ -382,6 +419,25 @@ const cmdItems: CmdItem[] = [
     wireCopyButtons();
     document.addEventListener('astro:page-load', wireCopyButtons);
 
+    function wirePikachu() {
+      document.querySelectorAll<HTMLButtonElement>('[data-pikachu]').forEach((btn) => {
+        if (btn.dataset.pikaWired) return;
+        btn.dataset.pikaWired = '1';
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        btn.addEventListener('click', () => {
+          const hero = btn.closest<HTMLElement>('[data-hero-name]');
+          if (!hero) return;
+          hero.classList.remove('pika-zapping');
+          void hero.offsetWidth;
+          hero.classList.add('pika-zapping');
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(() => hero.classList.remove('pika-zapping'), 380);
+        });
+      });
+    }
+    wirePikachu();
+    document.addEventListener('astro:page-load', wirePikachu);
+
     function attachHeadingAnchors() {
       if (!window.location.pathname.startsWith('/notes/')) return;
       document.querySelectorAll<HTMLElement>('.prose-body h2[id], .prose-body h3[id]').forEach((h) => {
@@ -433,42 +489,6 @@ const cmdItems: CmdItem[] = [
     }
     attachHeadingAnchors();
     document.addEventListener('astro:page-load', attachHeadingAnchors);
-
-    // Rotating emo inactive-tab titles (keeps "sujal taneja" visible in crowded tab bars)
-    const INACTIVE_TITLES = [
-      'sujal taneja · come back 🥺',
-      'sujal taneja · left on read 🥀',
-      "sujal taneja · don't leave me 😭",
-      'sujal taneja · nobody stays 😿',
-      'sujal taneja · tab abandoned 💔',
-      'sujal taneja · still waiting 🌙',
-    ];
-    let savedTitle = document.title;
-    let awayTimer: ReturnType<typeof setTimeout> | null = null;
-    let lastPick = -1;
-
-    function syncSavedTitle() {
-      savedTitle = document.title;
-    }
-
-    document.addEventListener('astro:page-load', syncSavedTitle);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        savedTitle = document.title;
-        awayTimer = setTimeout(() => {
-          let idx = Math.floor(Math.random() * INACTIVE_TITLES.length);
-          if (idx === lastPick) idx = (idx + 1) % INACTIVE_TITLES.length;
-          lastPick = idx;
-          document.title = INACTIVE_TITLES[idx];
-        }, 1200);
-      } else {
-        if (awayTimer) {
-          clearTimeout(awayTimer);
-          awayTimer = null;
-        }
-        document.title = savedTitle;
-      }
-    });
   </script>
 </body>
 </html>
