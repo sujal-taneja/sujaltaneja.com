@@ -828,3 +828,27 @@ html.theme-melting blockquote {
     transform: none !important;
   }
 }
+
+/* Live Catppuccin-aware Bibata-style CSS cursor (fine pointers only) */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html,
+  body {
+    cursor: var(--cursor-default, default);
+  }
+
+  a,
+  button,
+  summary,
+  [role="button"],
+  label[for],
+  .cursor-pointer {
+    cursor: var(--cursor-pointer, pointer);
+  }
+
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  textarea {
+    cursor: text;
+  }
+}
