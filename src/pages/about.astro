@@ -24,10 +24,10 @@ import site from '../content/site.json';
 
   <div class="mt-8 max-w-[64ch] space-y-5 text-[15px] leading-relaxed" style="color: var(--sec);">
     <p>
-      Most recently, I wrapped up a six-month <a href="/work" class="prose-link">internship at Autodesk on Fusion</a>, working across React, TypeScript, Node.js GraphQL, and the C++ desktop client to help take Task Management from early MVP to launch.
+      Most recently, I wrapped up a six-month <a href="/work" class="u-link" style="color: var(--accent);">internship at Autodesk on Fusion</a>, working across React, TypeScript, Node.js GraphQL, and the C++ desktop client to help take Task Management from early MVP to launch.
     </p>
     <p>
-      Most of my side time goes into building <a href="/projects/tardi" class="prose-link">tardi</a> (a durable workflow engine on Postgres), reading DDIA, and shipping occasional <a href="/projects/catppuccin-x-chat" class="prose-link">Catppuccin</a> and open-source fixes for tools I use every day.
+      Most of my side time goes into building <a href="/projects/tardi" class="u-link" style="color: var(--accent);">tardi</a> (a durable workflow engine on Postgres), reading DDIA, and shipping occasional <a href="/projects/catppuccin-x-chat" class="u-link" style="color: var(--accent);">Catppuccin</a> and open-source fixes for tools I use every day.
     </p>
     <p>
       Outside of code, I spend time reading manhwas, watching movies, playing with my nephews, tweaking my Linux setup, and fiddling with a Rubik&apos;s cube.
@@ -36,18 +36,18 @@ import site from '../content/site.json';
 
   <!-- Clean hairline section instead of a boxed card -->
   <section class="mt-14">
-    <div class="font-mono-code flex items-center gap-2.5 border-b pb-3 text-[12px]" style="border-color: var(--line); color: var(--faint);">
+    <div class="flex items-center gap-2.5 border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">
       <span>currently</span>
       <img src="/emojis/typingcat.webp" alt="" aria-hidden="true" width={26} height={26} loading="lazy" decoding="async" class="h-[26px] w-[26px] rounded select-none" />
     </div>
     <ul class="mt-5 space-y-3 text-[15px] leading-relaxed" style="color: var(--sec);">
       <li class="flex items-baseline gap-3">
         <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
-        <span>building <a href="/projects/tardi" class="prose-link">tardi</a></span>
+        <span>building <a href="/projects/tardi" class="u-link" style="color: var(--accent);">tardi</a></span>
       </li>
       <li class="flex items-baseline gap-3">
         <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
-        <span>writing <a href="/notes" class="prose-link">notes</a> when debugging something interesting</span>
+        <span>writing <a href="/notes" class="u-link" style="color: var(--accent);">notes</a> when debugging something interesting</span>
       </li>
       <li class="flex items-baseline gap-3">
         <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
@@ -56,7 +56,7 @@ import site from '../content/site.json';
     </ul>
   </section>
 
-  <section class="font-mono-code mt-12 flex flex-wrap items-center gap-1.5 text-[12px] sm:gap-2.5">
+  <section class="mt-12 flex flex-wrap items-center gap-1.5 text-[13px] sm:gap-2.5">
     <a
       href={site.resume}
       target="_blank"
@@ -72,9 +72,14 @@ import site from '../content/site.json';
     <a href={site.linkedin} target="_blank" rel="noopener noreferrer" class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2">
       linkedin <span class="arrow-nudge">↗</span>
     </a>
-    <a href={`mailto:${site.email}`} class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2">
-      email <span class="arrow-nudge">↗</span>
-    </a>
+    <button
+      type="button"
+      data-copy-email={site.email}
+      title={`Copy ${site.email}`}
+      class="cta-secondary inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2"
+    >
+      <span data-copy-label>email</span>
+    </button>
   </section>
 
   <p class="font-hand mt-10 inline-block text-[22px] select-none" style="color: var(--sec);">

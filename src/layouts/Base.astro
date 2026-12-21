@@ -28,14 +28,22 @@ const [projects, notes] = await Promise.all([
   getCollection('notes'),
 ]);
 
+const NAV_SHORTCUTS: Record<string, string[]> = {
+  '/work': ['g', 'w'],
+  '/projects': ['g', 'p'],
+  '/notes': ['g', 'n'],
+  '/about': ['g', 'a'],
+};
+
 const cmdItems: CmdItem[] = [
-  { id: 'page-home', label: 'home', sublabel: 'sujal taneja', group: 'pages', href: '/' },
+  { id: 'page-home', label: 'home', sublabel: 'sujal taneja', group: 'pages', href: '/', shortcut: ['g', 'h'] },
   ...site.nav.map((n) => ({
     id: `page-${n.label}`,
     label: n.label,
     sublabel: n.href === '/work' ? 'Autodesk · Fusion PLM · Task Management' : undefined,
     group: 'pages' as const,
     href: n.href,
+    shortcut: NAV_SHORTCUTS[n.href],
   })),
   ...projects
     .sort((a, b) => a.data.order - b.data.order)
@@ -57,8 +65,10 @@ const cmdItems: CmdItem[] = [
       href: `/notes/${n.id}`,
     })),
   { id: 'act-email', label: 'copy email', sublabel: site.email, group: 'actions', action: 'copy-email' },
+  { id: 'act-curl', label: 'copy terminal card command', sublabel: 'curl -L sujaltaneja.com', group: 'actions', action: 'copy-curl' },
   { id: 'act-cube-scramble', label: 'scramble cube', sublabel: 'double-click the fusion cube', group: 'actions', action: 'cube-scramble' },
   { id: 'act-cube-solve', label: 'solve cube', sublabel: 'unwind back to solved', group: 'actions', action: 'cube-solve' },
+  { id: 'act-theme-cycle', label: 'cycle catppuccin flavor', sublabel: 'mocha → macchiato → frappé → latte', group: 'actions', action: 'cycle-theme', shortcut: ['t'] },
   { id: 'act-theme-mocha', label: 'theme: catppuccin mocha', sublabel: 'darkest flavor', group: 'actions', action: 'set-theme', themeValue: 'mocha' },
   { id: 'act-theme-macchiato', label: 'theme: catppuccin macchiato', sublabel: 'medium dark flavor', group: 'actions', action: 'set-theme', themeValue: 'macchiato' },
   { id: 'act-theme-frappe', label: 'theme: catppuccin frappé', sublabel: 'soft dark flavor', group: 'actions', action: 'set-theme', themeValue: 'frappe' },
@@ -68,7 +78,7 @@ const cmdItems: CmdItem[] = [
 ];
 ---
 <!doctype html>
-<html lang="en" data-theme="mocha">
+<html lang="en" data-theme="mocha" data-accent="mauve">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -132,8 +142,14 @@ const cmdItems: CmdItem[] = [
         if (persist) {
           try { localStorage.setItem('theme', flavor); } catch (e) {}
         }
-        if (transition && typeof document.startViewTransition === 'function') {
-          document.startViewTransition(apply);
+        var reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (transition && !reducedMotion) {
+          document.documentElement.classList.add('theme-melting');
+          apply();
+          clearTimeout(window.__themeMeltTimer);
+          window.__themeMeltTimer = setTimeout(function () {
+            document.documentElement.classList.remove('theme-melting');
+          }, 260);
         } else {
           apply();
         }
@@ -167,6 +183,22 @@ const cmdItems: CmdItem[] = [
         setAccent(accentOverride || storedAccent || 'mauve', { persist: !accentOverride });
       }
       applyStoredTheme();
+      document.addEventListener('astro:before-swap', function (ev) {
+        var nextDoc = ev && ev.newDocument;
+        if (!nextDoc) return;
+        var curr = document.documentElement;
+        var next = nextDoc.documentElement;
+        if (curr.dataset.theme) next.dataset.theme = curr.dataset.theme;
+        if (curr.dataset.accent) next.dataset.accent = curr.dataset.accent;
+        if (curr.style.colorScheme) next.style.colorScheme = curr.style.colorScheme;
+        // Preserve already-loaded async font stylesheet so ClientRouter doesn't reset media="print" and flash fallback fonts
+        nextDoc.querySelectorAll('link[rel="stylesheet"][media="print"]').forEach(function (link) {
+          var href = link.getAttribute('href');
+          if (href && document.head.querySelector('link[rel="stylesheet"][href="' + href + '"][media="all"]')) {
+            link.setAttribute('media', 'all');
+          }
+        });
+      });
       document.addEventListener('astro:after-swap', applyStoredTheme);
     })();
   </script>
@@ -175,13 +207,13 @@ const cmdItems: CmdItem[] = [
   <Navbar client:load transition:persist="navbar" items={site.nav} initialPath={path} />
   <CommandPalette client:load transition:persist="cmdk" items={cmdItems} email={site.email} />
 
-  <main id="content" class="page-enter mx-auto flex w-full max-w-[820px] flex-1 flex-col px-4 pt-12 pb-16 sm:px-6 sm:pt-14 sm:pb-20">
+  <main id="content" class="mx-auto flex w-full max-w-[820px] flex-1 flex-col px-4 pt-12 pb-12 sm:px-6 sm:pt-14 sm:pb-12">
     <div class="flex-1">
       <slot />
     </div>
 
     <footer
-      class="font-mono-code mt-20 flex flex-wrap items-center justify-between gap-3 border-t pt-6 text-[12px]"
+      class="mt-12 flex flex-wrap items-center justify-between gap-3 border-t pt-6 text-[13px] tabular-nums"
       style="border-color: var(--line); color: var(--faint);"
     >
       <span>© {new Date().getFullYear()} {site.name}</span>
@@ -197,6 +229,16 @@ const cmdItems: CmdItem[] = [
         </button>
         <span style="color: var(--line-strong);">·</span>
         <span><span data-ist-clock></span> IST</span>
+        <span style="color: var(--line-strong);">·</span>
+        <button
+          type="button"
+          data-copy-text="curl -L sujaltaneja.com"
+          title="Copy: curl -L sujaltaneja.com"
+          class="u-link cursor-pointer border-0 bg-transparent p-0"
+          style="color: var(--faint);"
+        >
+          <span data-copy-label>curl</span>
+        </button>
         <span style="color: var(--line-strong);">·</span>
         <a href="/rss.xml" class="u-link" style="color: var(--faint);">rss</a>
         <span style="color: var(--line-strong);">·</span>
@@ -238,14 +280,23 @@ const cmdItems: CmdItem[] = [
         cat.textContent = '=^.^=';
       });
       cat.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
       });
     }
     wireFooterCat();
     document.addEventListener('astro:page-load', wireFooterCat);
 
+    function syncAllCodeFades() {
+      document.querySelectorAll<HTMLElement>('.prose-body pre').forEach((pre) => {
+        const canScrollRight = pre.scrollWidth - pre.clientWidth - pre.scrollLeft > 4;
+        pre.toggleAttribute('data-scroll-right', canScrollRight);
+      });
+    }
+    window.addEventListener('resize', syncAllCodeFades, { passive: true });
+
     function attachCodeCopyButtons() {
-      document.querySelectorAll('.prose-body pre').forEach((pre) => {
+      document.querySelectorAll<HTMLElement>('.prose-body pre').forEach((pre) => {
         if (pre.querySelector('.code-copy-btn')) return;
         const code = pre.querySelector('code');
         if (!code) return;
@@ -259,10 +310,12 @@ const cmdItems: CmdItem[] = [
           try {
             await navigator.clipboard.writeText(code.textContent ?? '');
             btn.textContent = 'copied';
+            btn.setAttribute('aria-label', 'Code copied');
             btn.dataset.copied = 'true';
             if (timer) clearTimeout(timer);
             timer = setTimeout(() => {
               btn.textContent = 'copy';
+              btn.setAttribute('aria-label', 'Copy code');
               delete btn.dataset.copied;
             }, 1500);
           } catch {}
@@ -275,11 +328,94 @@ const cmdItems: CmdItem[] = [
         };
         syncScrollFade();
         pre.addEventListener('scroll', syncScrollFade, { passive: true });
-        window.addEventListener('resize', syncScrollFade, { passive: true });
       });
     }
     attachCodeCopyButtons();
     document.addEventListener('astro:page-load', attachCodeCopyButtons);
+
+    function wireCopyButtons() {
+      document.querySelectorAll<HTMLButtonElement>('[data-copy-email], [data-copy-text]').forEach((btn) => {
+        if (btn.dataset.copyWired) return;
+        btn.dataset.copyWired = '1';
+        const isEmail = typeof btn.dataset.copyEmail === 'string';
+        const value = (isEmail ? btn.dataset.copyEmail : btn.dataset.copyText) || '';
+        const label = btn.querySelector<HTMLElement>('[data-copy-label]') || btn;
+        label.setAttribute('aria-live', 'polite');
+        const original = label.textContent || 'copy';
+        let timer: ReturnType<typeof setTimeout> | null = null;
+
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            label.textContent = 'copied!';
+            btn.dataset.copied = 'true';
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => {
+              label.textContent = original;
+              delete btn.dataset.copied;
+            }, 1800);
+          } catch {
+            if (isEmail && value) {
+              window.location.href = `mailto:${value}`;
+            }
+          }
+        });
+      });
+    }
+    wireCopyButtons();
+    document.addEventListener('astro:page-load', wireCopyButtons);
+
+    function attachHeadingAnchors() {
+      if (!window.location.pathname.startsWith('/notes/')) return;
+      document.querySelectorAll<HTMLElement>('.prose-body h2[id], .prose-body h3[id]').forEach((h) => {
+        if (h.dataset.anchorWired) return;
+        h.dataset.anchorWired = '1';
+        h.classList.add('heading-anchor-target');
+        const headingText = (h.textContent || '').trim();
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'heading-anchor-btn';
+        btn.setAttribute('aria-label', `Copy link to ${headingText}`);
+        btn.textContent = '#';
+        h.appendChild(btn);
+
+        const status = document.createElement('span');
+        status.className = 'heading-anchor-copied';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        h.appendChild(status);
+
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const copySection = async () => {
+          const url = `${window.location.origin}${window.location.pathname}#${h.id}`;
+          try {
+            window.history.replaceState(null, '', `#${h.id}`);
+            await navigator.clipboard.writeText(url);
+            h.dataset.copied = 'true';
+            btn.textContent = 'copied!';
+            status.textContent = 'Section link copied';
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => {
+              delete h.dataset.copied;
+              btn.textContent = '#';
+              status.textContent = '';
+            }, 1600);
+          } catch {}
+        };
+
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          copySection();
+        });
+        h.addEventListener('click', (e) => {
+          if ((e.target as HTMLElement)?.closest('a, button')) return;
+          copySection();
+        });
+      });
+    }
+    attachHeadingAnchors();
+    document.addEventListener('astro:page-load', attachHeadingAnchors);
 
     // Rotating emo inactive-tab titles (keeps "sujal taneja" visible in crowded tab bars)
     const INACTIVE_TITLES = [
@@ -295,7 +431,7 @@ const cmdItems: CmdItem[] = [
     let lastPick = -1;
 
     function syncSavedTitle() {
-      if (!document.hidden) savedTitle = document.title;
+      savedTitle = document.title;
     }
 
     document.addEventListener('astro:page-load', syncSavedTitle);

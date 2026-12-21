@@ -48,7 +48,10 @@
         stroke-linejoin="round"
       />
     </svg>
-    <span class="font-hand hand-label">made in fusion btw</span>
+    <span class="hand-label-wrap">
+      <span class="font-hand hand-label hand-label-default">made in fusion btw</span>
+      <span class="font-hand hand-label hand-label-hover">click · drag · dbl-click</span>
+    </span>
   </div>
 </div>
 
@@ -74,6 +77,9 @@
     if (!box || !canvas) return;
 
     let disposed = false;
+    cleanup = () => {
+      disposed = true;
+    };
 
     const onFirstInteract = () => {
       box.dataset.interacted = '1';
@@ -168,16 +174,21 @@
     height: 100%;
     display: block;
     outline: none;
-    cursor: grab;
+    cursor: pointer;
     touch-action: none;
     opacity: 0;
-    transition: opacity 180ms ease;
+    transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
   }
   .c3.ready canvas {
     opacity: 1;
   }
+  .c3.ready:hover canvas {
+    transform: scale(1.025);
+    filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--accent) 18%, transparent));
+  }
   canvas:active {
     cursor: grabbing;
+    transform: scale(0.995);
   }
   .hand-note {
     position: absolute;
@@ -190,8 +201,54 @@
     pointer-events: none;
     user-select: none;
     color: var(--faint);
-    opacity: 0.78;
-    transition: opacity 260ms ease, transform 260ms ease;
+    opacity: 0.88;
+    transition: opacity 220ms ease, color 220ms ease, transform 220ms ease;
+  }
+  .c3:hover .hand-note,
+  .c3:has(:focus-visible) .hand-note {
+    opacity: 1;
+    color: var(--sec);
+  }
+  .hand-label-wrap {
+    position: relative;
+    display: inline-grid;
+    align-items: center;
+    justify-items: center;
+  }
+  .hand-label-wrap > .hand-label {
+    grid-area: 1 / 1;
+    transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hand-label-hover {
+    opacity: 0;
+    transform: translateY(3px);
+    color: var(--accent);
+  }
+  .c3:hover .hand-label-default,
+  .c3:has(:focus-visible) .hand-label-default {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  .c3:hover .hand-label-hover,
+  .c3:has(:focus-visible) .hand-label-hover {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wire-loader svg {
+      animation: none !important;
+    }
+    .c3.ready:hover canvas,
+    canvas:active,
+    .hand-label-default,
+    .hand-label-hover,
+    .c3:hover .hand-label-default,
+    .c3:has(:focus-visible) .hand-label-default,
+    .c3:hover .hand-label-hover,
+    .c3:has(:focus-visible) .hand-label-hover {
+      transform: none !important;
+      transition: none !important;
+    }
   }
   .hand-arrow {
     width: 34px;
@@ -210,7 +267,7 @@
     white-space: nowrap;
     letter-spacing: 0.01em;
   }
-  @media (min-width: 1120px) {
+  @media (min-width: 1240px) {
     .hand-note {
       left: calc(100% - 14px);
       top: 28%;
@@ -218,6 +275,9 @@
       flex-direction: column-reverse;
       align-items: flex-start;
       gap: 0px;
+    }
+    .hand-label-wrap {
+      justify-items: start;
     }
     .hand-arrow-bottom {
       display: none;
@@ -235,16 +295,16 @@
   }
   @media (max-width: 640px) {
     .c3 {
-      width: 144px;
-      height: 144px;
-      margin-bottom: 4px;
+      width: 188px;
+      height: 188px;
+      margin-bottom: 6px;
     }
     .wire-loader svg {
-      width: 72px;
-      height: 72px;
+      width: 88px;
+      height: 88px;
     }
     .hand-label {
-      font-size: 16px;
+      font-size: 17px;
     }
   }
 </style>

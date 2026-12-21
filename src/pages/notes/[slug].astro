@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import TableOfContents from '../../components/TableOfContents';
+import NoteReaction from '../../components/NoteReaction';
 
 export async function getStaticPaths() {
   const notes = await getCollection('notes');
@@ -18,7 +19,7 @@ const { Content, headings } = await render(note);
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 ---
 <Base title={note.data.title} description={note.data.summary}>
-  <a href="/notes" class="u-link font-mono-code inline-block text-[12px]" style="color: var(--faint);">
+  <a href="/notes" class="u-link inline-block text-[13px]" style="color: var(--faint);">
     ← all notes
   </a>
 
@@ -26,7 +27,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.025em] sm:text-[38px]" style="color: var(--ink);">
       {note.data.title}
     </h1>
-    <div class="font-mono-code mt-3 text-[12px]" style="color: var(--faint);">
+    <div class="mt-3 text-[13px] tabular-nums" style="color: var(--faint);">
       {note.data.readingTime}
     </div>
   </header>
@@ -52,6 +53,8 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     <article class="prose-body mt-8">
       <Content />
     </article>
+
+    <NoteReaction client:visible slug={note.id} />
 
     {tocHeadings.length > 0 && (
       <TableOfContents client:load headings={tocHeadings} variant="desktop" />

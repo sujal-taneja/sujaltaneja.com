@@ -10,13 +10,24 @@ import site from '../content/site.json';
     <p class="mt-2 max-w-[540px] text-[15px]" style="color: var(--sec);">
       where i&apos;ve worked, and what i shipped there.
     </p>
-    <div class="font-mono-code mt-5 flex flex-wrap items-center gap-2.5 text-[12px]">
+    <div class="mt-5 flex flex-wrap items-center gap-2 text-[13px] sm:gap-2.5">
       <a
-        href={`mailto:${site.email}`}
-        class="cta-secondary inline-flex items-center gap-1 rounded-full px-3.5 py-1.5"
+        href={site.resume}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-astro-prefetch="false"
+        class="cta-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-medium"
       >
-        email <span class="arrow-nudge">↗</span>
+        resume.pdf
       </a>
+      <button
+        type="button"
+        data-copy-email={site.email}
+        title={`Copy ${site.email}`}
+        class="cta-secondary inline-flex cursor-pointer items-center gap-1 rounded-full px-3.5 py-1.5"
+      >
+        <span data-copy-label>email</span>
+      </button>
       <a
         href={site.linkedin}
         target="_blank"
@@ -40,7 +51,7 @@ import site from '../content/site.json';
               {job.role}, {job.team}
             </p>
           </div>
-          <span class="font-mono-code text-[12px]" style="color: var(--faint);">
+          <span class="text-[13px] tabular-nums" style="color: var(--faint);">
             {job.period}
           </span>
         </div>
@@ -60,7 +71,7 @@ import site from '../content/site.json';
             class="mt-7 max-w-[64ch] border-l-2 pl-5"
             style="border-color: var(--accent);"
           >
-            <p class="font-mono-code text-[12px]" style="color: var(--faint);">
+            <p class="text-[12.5px]" style="color: var(--faint);">
               {job.quote.meta}
             </p>
             <a
@@ -75,7 +86,7 @@ import site from '../content/site.json';
             </a>
             <p class="mt-2 text-[14px] italic leading-relaxed" style="color: var(--sec);">
               &ldquo;{job.quote.text}&rdquo;
-              <span class="font-mono-code ml-2 not-italic text-[12px]" style="color: var(--faint);">
+              <span class="ml-2 not-italic text-[12.5px]" style="color: var(--faint);">
                 {job.quote.source}
               </span>
             </p>
@@ -136,7 +147,7 @@ import site from '../content/site.json';
           </figure>
         </div>
 
-        <div class="stack-list font-mono-code mt-6 text-[12px]" style="color: var(--faint);">
+        <div class="stack-list mt-6 text-[13px]" style="color: var(--faint);">
           {job.stack.map((tech) => (
             <span>{tech}</span>
           ))}

@@ -144,22 +144,23 @@ export default function TableOfContents({ headings, variant }: TableOfContentsPr
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="toc-mobile-trigger font-mono-code flex w-full items-center justify-between gap-3 rounded-lg border px-3.5 py-2 text-left text-[12px]"
+        className="flex w-full cursor-pointer items-center justify-between gap-3 border-b py-2.5 text-left text-[13px] transition-colors"
         style={{
           borderColor: open ? 'var(--line-strong)' : 'var(--line)',
           color: 'var(--sec)',
         }}
       >
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0" style={{ color: 'var(--faint)' }}>
-            section:
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="shrink-0 text-[12px]" style={{ color: 'var(--faint)' }}>
+            on this page
           </span>
-          <span className="truncate" style={{ color: 'var(--ink)' }}>
+          <span style={{ color: 'var(--line-strong)' }} aria-hidden="true">·</span>
+          <span className="truncate font-medium" style={{ color: 'var(--ink)' }}>
             {activeHeading.text}
           </span>
         </span>
         <span
-          className="shrink-0 transition-transform duration-150"
+          className="shrink-0 text-[11px] transition-transform duration-150"
           style={{
             color: 'var(--faint)',
             transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -172,13 +173,13 @@ export default function TableOfContents({ headings, variant }: TableOfContentsPr
       {open && (
         <nav
           aria-label="Table of contents"
-          className="mt-1.5 max-h-[55vh] overflow-y-auto rounded-lg border p-2 shadow-lg"
-          style={{
-            borderColor: 'var(--line-strong)',
-            backgroundColor: 'var(--mantle)',
-          }}
+          className="max-h-[55vh] overflow-y-auto border-b py-3"
+          style={{ borderColor: 'var(--line)' }}
         >
-          <ul className="space-y-0.5">
+          <ul
+            className="space-y-1 border-l"
+            style={{ borderColor: 'var(--line)' }}
+          >
             {headings.map((h) => {
               const isActive = h.slug === activeSlug;
               const isSub = h.depth >= 3;
@@ -187,13 +188,11 @@ export default function TableOfContents({ headings, variant }: TableOfContentsPr
                   <a
                     href={`#${h.slug}`}
                     onClick={(e) => handleJump(e, h.slug)}
-                    className="block rounded-md px-2.5 py-1.5 text-[13px] leading-snug transition-colors"
+                    className="-ml-px block border-l-2 py-1 text-[13px] leading-snug transition-colors duration-150 hover:text-[var(--ink)]"
                     style={{
-                      paddingLeft: isSub ? '1.5rem' : '0.65rem',
-                      color: isActive ? 'var(--accent)' : 'var(--sec)',
-                      backgroundColor: isActive
-                        ? 'color-mix(in srgb, var(--accent) 10%, transparent)'
-                        : 'transparent',
+                      paddingLeft: isSub ? '1.5rem' : '0.9rem',
+                      borderColor: isActive ? 'var(--accent)' : 'transparent',
+                      color: isActive ? 'var(--accent)' : 'var(--faint)',
                       fontWeight: isActive ? 500 : 400,
                     }}
                   >

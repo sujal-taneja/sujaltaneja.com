@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUpRight, Box, Briefcase, Check, Copy, FileText, Folder, Home, Moon, Search, Sparkles, User } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ArrowUpRight, Box, Briefcase, Copy, FileText, Folder, Home, Moon, Search, Sparkles, User } from 'lucide-react';
 import { navigate } from 'astro:transitions/client';
 
 export interface CmdItem {
@@ -10,8 +10,9 @@ export interface CmdItem {
   group: 'pages' | 'projects' | 'notes' | 'actions';
   href?: string;
   external?: boolean;
-  action?: 'copy-email' | 'set-theme' | 'cube-scramble' | 'cube-solve';
+  action?: 'copy-email' | 'copy-curl' | 'set-theme' | 'cycle-theme' | 'cube-scramble' | 'cube-solve';
   themeValue?: 'latte' | 'frappe' | 'macchiato' | 'mocha';
+  shortcut?: string[];
 }
 
 interface CommandPaletteProps {
@@ -20,6 +21,7 @@ interface CommandPaletteProps {
 }
 
 export default function CommandPalette({ items, email }: CommandPaletteProps) {
+  const reducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
@@ -31,19 +33,96 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
     setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2000);
   };
 
+  const cycleTheme = () => {
+    const order = ['mocha', 'macchiato', 'frappe', 'latte'] as const;
+    const curr = (document.documentElement.dataset.theme || 'mocha') as (typeof order)[number];
+    const next = order[(order.indexOf(curr) + 1) % order.length];
+    const paletteBtn = document.querySelector<HTMLElement>('[aria-label="Catppuccin theme and accent"]');
+    const rect = paletteBtn?.getBoundingClientRect();
+    const origin = rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : undefined;
+    const setter = (
+      window as unknown as {
+        __setTheme?: (t: string, opts?: { transition?: boolean; origin?: { x: number; y: number } }) => void;
+      }
+    ).__setTheme;
+    if (setter) {
+      setter(next, { transition: true, origin });
+    } else {
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('theme', next); } catch {}
+      document.dispatchEvent(new CustomEvent('themechange'));
+    }
+    showToast(`catppuccin ${next}`);
+  };
+
   useEffect(() => {
+    let chordPrefix: string | null = null;
+    let chordTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const resetChord = () => {
+      chordPrefix = null;
+      if (chordTimer) {
+        clearTimeout(chordTimer);
+        chordTimer = null;
+      }
+    };
+
+    const isEditable = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    };
+
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        resetChord();
         setOpen((v) => !v);
-      } else if (e.key === 'Escape') {
+        return;
+      }
+      if (e.key === 'Escape') {
+        resetChord();
         setOpen(false);
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target)) return;
+      if (document.querySelector('[role="dialog"]')) return;
+
+      const key = e.key.toLowerCase();
+
+      if (chordPrefix === 'g') {
+        resetChord();
+        const routes: Record<string, string> = {
+          h: '/',
+          w: '/work',
+          p: '/projects',
+          n: '/notes',
+          a: '/about',
+        };
+        if (routes[key]) {
+          e.preventDefault();
+          navigate(routes[key]);
+        }
+        return;
+      }
+
+      if (key === 'g') {
+        chordPrefix = 'g';
+        chordTimer = setTimeout(resetChord, 800);
+        return;
+      }
+
+      if (key === 't') {
+        e.preventDefault();
+        cycleTheme();
       }
     };
     const onOpen = () => setOpen(true);
     window.addEventListener('keydown', onKey);
     document.addEventListener('open-cmdk', onOpen);
     return () => {
+      resetChord();
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('open-cmdk', onOpen);
     };
@@ -81,7 +160,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
         navigate('/');
         setTimeout(fire, 450);
       } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
         fire();
       }
       showToast(evt === 'cube-scramble' ? 'scrambling cube...' : 'solving cube...');
@@ -92,10 +171,27 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
       showToast(`copied ${email}`);
       return;
     }
+    if (item.action === 'copy-curl') {
+      const cmd = 'curl -L sujaltaneja.com';
+      navigator.clipboard?.writeText(cmd).catch(() => {});
+      showToast(`copied ${cmd}`);
+      return;
+    }
+    if (item.action === 'cycle-theme') {
+      cycleTheme();
+      return;
+    }
     if (item.action === 'set-theme' && item.themeValue) {
-      const setter = (window as unknown as { __setTheme?: (t: string, opts?: { transition?: boolean }) => void }).__setTheme;
+      const paletteBtn = document.querySelector<HTMLElement>('[aria-label="Catppuccin theme and accent"]');
+      const rect = paletteBtn?.getBoundingClientRect();
+      const origin = rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : undefined;
+      const setter = (
+        window as unknown as {
+          __setTheme?: (t: string, opts?: { transition?: boolean; origin?: { x: number; y: number } }) => void;
+        }
+      ).__setTheme;
       if (setter) {
-        setter(item.themeValue, { transition: true });
+        setter(item.themeValue, { transition: true, origin });
       } else {
         document.documentElement.dataset.theme = item.themeValue;
         try { localStorage.setItem('theme', item.themeValue); } catch {}
@@ -127,8 +223,8 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
   };
 
   const iconFor = (item: CmdItem) => {
-    if (item.action === 'copy-email') return <Copy size={14} />;
-    if (item.action === 'set-theme') return <Moon size={14} />;
+    if (item.action === 'copy-email' || item.action === 'copy-curl') return <Copy size={14} />;
+    if (item.action === 'set-theme' || item.action === 'cycle-theme') return <Moon size={14} />;
     if (item.action === 'cube-scramble' || item.action === 'cube-solve') return <Box size={14} />;
     if (item.group === 'projects' || item.href === '/projects') return <Folder size={14} />;
     if (item.group === 'notes' || item.href === '/notes') return <FileText size={14} />;
@@ -155,10 +251,10 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
               role="dialog"
               aria-modal="true"
               aria-label="Command palette"
-              initial={{ opacity: 0, scale: 0.97, y: -8 }}
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.97, y: -8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: -6 }}
-              transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
+              transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 34 }}
               className="w-full max-w-[540px] overflow-hidden rounded-xl border shadow-2xl"
               style={{
                 backgroundColor: 'var(--surface)',
@@ -194,7 +290,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                   style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--surface1) transparent' }}
                 >
                   {filtered.length === 0 ? (
-                    <p className="font-mono-code px-3 py-6 text-center text-[12px]" style={{ color: 'var(--faint)' }}>
+                    <p className="px-3 py-6 text-center text-[13px]" style={{ color: 'var(--faint)' }}>
                       no matches for &ldquo;{query}&rdquo;
                     </p>
                   ) : (
@@ -226,9 +322,17 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                             </div>
                           </div>
                           <div className="ml-3 flex shrink-0 items-center gap-2">
-                            <span className="font-mono-code text-[11px]" style={{ color: 'var(--faint)' }}>
-                              {item.group}
-                            </span>
+                            {item.shortcut ? (
+                              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                                {item.shortcut.map((k) => (
+                                  <kbd key={k} className="cmd-kbd">{k}</kbd>
+                                ))}
+                              </span>
+                            ) : (
+                              <span className="text-[11.5px]" style={{ color: 'var(--faint)' }}>
+                                {item.group}
+                              </span>
+                            )}
                             {item.external && <ArrowUpRight size={13} style={{ color: 'var(--faint)' }} />}
                           </div>
                         </button>
@@ -251,24 +355,29 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            className="font-mono-code fixed right-5 bottom-5 z-50 flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[12px] shadow-lg"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--line-strong)',
-              color: 'var(--ink)',
-            }}
-          >
-            <Check size={13} style={{ color: 'var(--accent)' }} />
-            {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              role="status"
+              aria-live="polite"
+              initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.97 }}
+              transition={reducedMotion ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-full px-4 py-2 text-[13px] font-medium backdrop-blur-md"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--surface) 78%, transparent)',
+                color: 'var(--ink)',
+                boxShadow:
+                  '0 8px 28px -6px color-mix(in srgb, var(--accent) 28%, transparent), 0 4px 14px -4px rgba(0, 0, 0, 0.25)',
+              }}
+            >
+              {toast}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </>
   );
 }

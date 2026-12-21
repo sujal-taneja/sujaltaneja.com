@@ -37,7 +37,7 @@
   --line-strong: var(--surface1);
   --ink: var(--text);
   --sec: var(--subtext0);
-  --faint: var(--overlay2);
+  --faint: color-mix(in srgb, var(--subtext0) 58%, var(--overlay2));
   --accent: var(--mauve);
   --accent-ink: var(--crust);
   color-scheme: dark;
@@ -78,7 +78,7 @@
   --line-strong: var(--surface1);
   --ink: var(--text);
   --sec: var(--subtext0);
-  --faint: var(--overlay2);
+  --faint: color-mix(in srgb, var(--subtext0) 55%, var(--overlay2));
   --accent: var(--mauve);
   --accent-ink: var(--crust);
   color-scheme: dark;
@@ -119,7 +119,7 @@
   --line-strong: var(--surface1);
   --ink: var(--text);
   --sec: var(--subtext0);
-  --faint: var(--overlay2);
+  --faint: color-mix(in srgb, var(--subtext0) 55%, var(--overlay2));
   --accent: var(--mauve);
   --accent-ink: var(--crust);
   color-scheme: dark;
@@ -219,7 +219,7 @@
   }
 }
 
-/* Link hover underline utilities */
+/* Link hover underline utilities (original crisp straight underline everywhere) */
 .u-link {
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -233,6 +233,23 @@
 .group:hover .u-title {
   color: var(--ink) !important;
   text-decoration-color: var(--accent);
+}
+
+/* Animated left-to-right underline strictly on navbar links */
+.nav-link-inner {
+  text-decoration: none;
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-position: 0% 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1.5px;
+  padding-bottom: 2px;
+  transition: color 160ms ease, background-size 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+a:hover > .nav-link-inner,
+a[aria-current="page"] > .nav-link-inner {
+  color: var(--ink) !important;
+  background-size: 100% 1.5px;
 }
 
 /* Catppuccin accent overrides (all 14 official accents + gray) */
@@ -255,13 +272,21 @@
 .cta-primary {
   background: var(--accent);
   color: var(--accent-ink);
-  border: 1px solid var(--accent);
-  transition: opacity 150ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  border: 1px solid color-mix(in srgb, var(--accent) 85%, white);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    0 4px 14px -4px color-mix(in srgb, var(--accent) 42%, transparent);
+  transition: opacity 150ms ease, box-shadow 180ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cta-primary:hover {
-  opacity: 0.9;
+  opacity: 0.94;
   transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 2px 6px rgba(0, 0, 0, 0.24),
+    0 6px 18px -4px color-mix(in srgb, var(--accent) 52%, transparent);
 }
 
 .cta-primary:active {
@@ -284,17 +309,50 @@
   border: 1px solid var(--line-strong);
   color: var(--sec);
   background: color-mix(in srgb, var(--surface0) 36%, transparent);
-  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(0, 0, 0, 0.14);
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, box-shadow 180ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="latte"] .cta-secondary {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 1px 2px rgba(76, 79, 105, 0.08);
 }
 
 .cta-secondary:hover {
   border-color: var(--overlay0);
-  background: color-mix(in srgb, var(--surface0) 60%, transparent);
+  background: color-mix(in srgb, var(--surface0) 62%, transparent);
   color: var(--ink);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 3px 10px -2px rgba(0, 0, 0, 0.22);
+}
+
+[data-theme="latte"] .cta-secondary:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 3px 10px -2px rgba(76, 79, 105, 0.14);
 }
 
 .cta-secondary:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(0.97);
+}
+
+.cta-secondary[aria-disabled="true"]:hover,
+.cta-secondary[aria-disabled="true"]:active {
+  transform: none;
+}
+
+.cta-secondary[data-copied="true"] {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line-strong));
+  color: var(--accent);
+}
+
+[data-theme="latte"] .cta-secondary[data-copied="true"] {
+  color: var(--ink);
 }
 
 .flavor-pill {
@@ -462,7 +520,7 @@
 .prose-body blockquote {
   border-left: 3px solid var(--surface1);
   padding-left: 1rem;
-  color: var(--subtext0);
+  color: var(--sec);
   margin: 1.4rem 0;
 }
 
@@ -543,6 +601,21 @@
 .prose-body pre[data-scroll-right] {
   -webkit-mask-image: linear-gradient(to left, transparent, #000 32px);
   mask-image: linear-gradient(to left, transparent, #000 32px);
+}
+
+.home-wide-link {
+  display: none;
+}
+
+@media (min-width: 1240px) {
+  .home-inline-thumb,
+  .home-inline-link {
+    display: none;
+  }
+
+  .home-wide-link {
+    display: block;
+  }
 }
 
 .code-copy-btn {
@@ -641,6 +714,83 @@ a:hover .arrow-right-nudge {
   }
 }
 
+.heading-anchor-target {
+  position: relative;
+  cursor: pointer;
+}
+
+.heading-anchor-btn {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.4rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: transparent;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.78em;
+  font-weight: 500;
+  color: var(--accent);
+  opacity: 0;
+  cursor: pointer;
+  vertical-align: baseline;
+  transition: opacity 150ms ease;
+}
+
+.heading-anchor-target:hover .heading-anchor-btn,
+.heading-anchor-btn:focus-visible,
+.heading-anchor-target[data-copied="true"] .heading-anchor-btn {
+  opacity: 0.85;
+}
+
+.heading-anchor-target[data-copied="true"] .heading-anchor-btn {
+  font-size: 11px;
+  opacity: 1;
+}
+
+.heading-anchor-copied {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.cmd-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.32rem;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  color: var(--faint);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  line-height: 1;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+/* Smooth CSS color melt on theme switch */
+html.theme-melting,
+html.theme-melting body,
+html.theme-melting header,
+html.theme-melting footer,
+html.theme-melting a,
+html.theme-melting button,
+html.theme-melting div,
+html.theme-melting section,
+html.theme-melting pre,
+html.theme-melting code,
+html.theme-melting blockquote {
+  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease !important;
+}
+
 /* Smooth view transition for page swaps */
 @keyframes pageFadeIn {
   from {
@@ -656,10 +806,25 @@ a:hover .arrow-right-nudge {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .page-enter,
+  .u-link,
+  .nav-link-inner,
   .arrow-nudge,
-  .arrow-right-nudge {
+  .arrow-right-nudge,
+  .cta-primary,
+  .cta-secondary {
     animation: none !important;
     transition: none !important;
+  }
+
+  .cta-primary:hover,
+  .cta-primary:active,
+  .cta-secondary:hover,
+  .cta-secondary:active {
+    transform: none !important;
   }
 }

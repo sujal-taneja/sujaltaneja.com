@@ -37,7 +37,7 @@ const PREVIEW_IMAGES: Record<string, string> = {
 const heroImg = PREVIEW_IMAGES[project.data.previewType];
 ---
 <Base title={project.data.title} description={project.data.summary}>
-  <a href="/projects" class="u-link font-mono-code inline-block text-[12px]" style="color: var(--faint);">
+  <a href="/projects" class="u-link inline-block text-[13px]" style="color: var(--faint);">
     ← all projects
   </a>
 
@@ -46,7 +46,7 @@ const heroImg = PREVIEW_IMAGES[project.data.previewType];
       <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[38px]" style="color: var(--ink);">
         {project.data.title}
       </h1>
-      <span class="font-mono-code text-[12px]" style="color: var(--faint);">
+      <span class="text-[13px] tabular-nums" style="color: var(--faint);">
         {statusLabel}
       </span>
     </div>
@@ -56,7 +56,7 @@ const heroImg = PREVIEW_IMAGES[project.data.previewType];
     </p>
 
     {links.length > 0 && (
-      <div class="font-mono-code mt-5 flex flex-wrap items-center gap-2.5 text-[12px]">
+      <div class="mt-5 flex flex-wrap items-center gap-2.5 text-[13px]">
         {links.map((l) => (
           <a
             href={l.href}
@@ -70,7 +70,7 @@ const heroImg = PREVIEW_IMAGES[project.data.previewType];
       </div>
     )}
 
-    <div class="stack-list font-mono-code mt-5 text-[12px]" style="color: var(--faint);">
+    <div class="stack-list mt-5 text-[13px]" style="color: var(--faint);">
       {project.data.stack.map((tech) => (
         <span>{tech}</span>
       ))}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check, Palette } from 'lucide-react';
 
 export interface NavItem {
@@ -41,6 +41,7 @@ type Flavor = (typeof FLAVORS)[number]['id'];
 type Accent = (typeof ACCENTS)[number]['id'];
 
 export default function Navbar({ items, initialPath }: NavbarProps) {
+  const reducedMotion = useReducedMotion();
   const [path, setPath] = useState(initialPath);
   const [theme, setTheme] = useState<Flavor>('mocha');
   const [accent, setAccent] = useState<Accent>('mauve');
@@ -49,6 +50,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const syncScroll = () => setScrolled(window.scrollY > 8);
@@ -112,9 +114,15 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
   }, [pickerOpen]);
 
   const selectFlavor = (flavor: Flavor) => {
-    const setter = (window as unknown as { __setTheme?: (t: string, opts?: { transition?: boolean }) => void }).__setTheme;
+    const rect = triggerRef.current?.getBoundingClientRect();
+    const origin = rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : undefined;
+    const setter = (
+      window as unknown as {
+        __setTheme?: (t: string, opts?: { transition?: boolean; origin?: { x: number; y: number } }) => void;
+      }
+    ).__setTheme;
     if (setter) {
-      setter(flavor, { transition: true });
+      setter(flavor, { transition: true, origin });
     } else {
       document.documentElement.dataset.theme = flavor;
       try { localStorage.setItem('theme', flavor); } catch {}
@@ -152,7 +160,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
           onClick={(e) => {
             if (path === '/') {
               e.preventDefault();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
             }
           }}
           aria-label="Sujal Taneja — Home"
@@ -198,10 +206,10 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className="u-link font-mono-code py-2.5 text-[11px] sm:py-1 sm:text-[12px]"
+                  className="inline-flex items-center py-2.5 text-[12.5px] transition-colors hover:text-[var(--ink)] sm:py-1 sm:text-[13px]"
                   style={{ color: isActive ? 'var(--ink)' : 'var(--faint)' }}
                 >
-                  {item.label}
+                  <span className="nav-link-inner">{item.label}</span>
                 </a>
               );
             })}
@@ -213,10 +221,11 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
           <div className="flex items-center gap-2 sm:gap-3.5">
             <div className="relative" ref={pickerRef}>
               <button
+                ref={triggerRef}
                 type="button"
                 onClick={() => setPickerOpen((v) => !v)}
                 aria-expanded={pickerOpen}
-                aria-haspopup="menu"
+                aria-haspopup="dialog"
                 aria-label="Catppuccin theme and accent"
                 title={`catppuccin ${theme} · ${accent}`}
                 className="-m-1.5 flex cursor-pointer items-center gap-1.5 p-2.5 transition-colors hover:text-[var(--ink)] sm:m-0 sm:p-1"
@@ -228,19 +237,19 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
               <AnimatePresence>
                 {pickerOpen && (
                   <motion.div
-                    role="menu"
+                    role="dialog"
                     aria-label="Catppuccin theme picker"
-                    initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                    initial={reducedMotion ? false : { opacity: 0, y: -6, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -4, scale: 0.96 }}
-                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.96 }}
+                    transition={reducedMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                     className="absolute right-0 mt-3 overflow-hidden rounded-2xl border p-3 shadow-2xl"
                     style={{
                       width: '324px',
                       maxWidth: 'calc(100vw - 2rem)',
-                      backgroundColor: 'color-mix(in srgb, var(--surface) 90%, transparent)',
-                      backdropFilter: 'blur(18px)',
-                      WebkitBackdropFilter: 'blur(18px)',
+                      backgroundColor: 'color-mix(in srgb, var(--surface) 97%, transparent)',
+                      backdropFilter: 'blur(24px)',
+                      WebkitBackdropFilter: 'blur(24px)',
                       borderColor: 'var(--line-strong)',
                     }}
                   >
@@ -261,6 +270,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                           <button
                             key={f.id}
                             type="button"
+                            aria-pressed={active}
                             onClick={() => selectFlavor(f.id)}
                             onMouseEnter={() => setHoveredFlavor(f.id)}
                             onMouseLeave={() => setHoveredFlavor(null)}
@@ -293,7 +303,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                         accent
                       </span>
                       <span
-                        className="font-mono-code text-[11px] transition-colors duration-150"
+                        className="text-[11.5px] transition-colors duration-150"
                         style={{ color: hoveredAccent ? 'var(--ink)' : 'var(--sec)' }}
                       >
                         {hoveredAccent ?? accent}

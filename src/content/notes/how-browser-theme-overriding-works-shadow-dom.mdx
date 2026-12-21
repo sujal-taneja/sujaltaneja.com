@@ -8,12 +8,15 @@ tags: ["browsers", "shadow-dom", "css", "oss"]
 featured: true
 ---
 import ShadowDomDiagram from '../../components/ShadowDomDiagram.astro';
+import ShadowDomSandbox from '../../components/ShadowDomSandbox';
 
 Imagine you have a custom pastel theme applied across your browser. You open `x.com` and everything looks right: the timeline, sidebar, buttons, borders, all tinted to your palette. Then you click into `x.com/i/chat`, and the whole chat window sits there stuck on plain pitch black (or blinding white in light mode), ignoring your theme completely.
 
 At first glance it looks like a missing CSS selector, the kind of thing a 10-minute PR should fix. But once we open DevTools and inspect the page, it turns out the issue has nothing to do with missing selectors. X Chat is mounted inside isolated Shadow DOMs that reset every theme token on the inside, and CSS rules from the outside cannot reach in.
 
 In this post we'll dig into how browser theme overriding works under the hood, why Shadow DOMs break it, how I built a small zero-config userscript bridge to fix it, and the upstream contrast PR that came out of it. The bridge code is on my GitHub, in [catppuccin-x-chat](https://github.com/sujal-taneja/catppuccin-x-chat).
+
+<ShadowDomSandbox client:visible />
 
 ---
 

@@ -50,7 +50,7 @@ const exp = site.experience[0];
         {site.subheadline}
       </p>
 
-      <div class="font-mono-code mt-7 flex flex-wrap items-center gap-1.5 text-[12px] sm:gap-2.5">
+      <div class="mt-7 flex flex-wrap items-center gap-1.5 text-[13px] sm:gap-2.5">
         <a
           href={site.resume}
           target="_blank"
@@ -76,12 +76,14 @@ const exp = site.experience[0];
         >
           linkedin <span class="arrow-nudge">↗</span>
         </a>
-        <a
-          href={`mailto:${site.email}`}
-          class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2"
+        <button
+          type="button"
+          data-copy-email={site.email}
+          title={`Copy ${site.email}`}
+          class="cta-secondary inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2"
         >
-          email <span class="arrow-nudge">↗</span>
-        </a>
+          <span data-copy-label>email</span>
+        </button>
       </div>
     </div>
 
@@ -92,7 +94,7 @@ const exp = site.experience[0];
 
   <!-- Experience -->
   <section class="mt-10 sm:mt-16">
-    <div class="font-mono-code flex items-center justify-between border-b pb-3 text-[12px]" style="border-color: var(--line); color: var(--faint);">
+    <div class="flex items-center justify-between border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">
       <h2 class="font-normal">experience</h2>
       <a href="/work" class="u-link">all work →</a>
     </div>
@@ -106,14 +108,14 @@ const exp = site.experience[0];
           </h3>
           <p class="mt-0.5 text-[14px]" style="color: var(--sec);">{exp.company}</p>
         </div>
-        <span class="font-mono-code text-[12px]" style="color: var(--faint);">{exp.period}</span>
+        <span class="text-[13px] tabular-nums" style="color: var(--faint);">{exp.period}</span>
       </div>
 
       <p class="mt-3 max-w-[600px] text-[14px] leading-relaxed" style="color: var(--sec);">
-        Built <a href={exp.linkHref} target="_blank" rel="noopener noreferrer" class="u-link relative z-10" style="color: var(--accent);">{exp.linkLabel} <span class="arrow-nudge">↗</span></a> for Fusion&apos;s PLM platform across desktop and web, featured in the Autodesk University 2026 demo.
+        Built <a href={exp.linkHref} target="_blank" rel="noopener noreferrer" class="u-link relative z-10" style="color: var(--accent);">{exp.linkLabel} <span class="arrow-nudge">↗</span></a> inside Autodesk Fusion across desktop and web, taking it from early MVP to launch. Featured in the Autodesk University 2026 demo.
       </p>
 
-      <div class="stack-list font-mono-code mt-3 text-[12px]" style="color: var(--faint);">
+      <div class="stack-list mt-3 text-[13px]" style="color: var(--faint);">
         {exp.stack.map((tech) => (
           <span>{tech}</span>
         ))}
@@ -123,7 +125,7 @@ const exp = site.experience[0];
 
   <!-- Projects -->
   <section class="mt-16">
-    <div class="font-mono-code flex items-center justify-between border-b pb-3 text-[12px]" style="border-color: var(--line); color: var(--faint);">
+    <div class="flex items-center justify-between border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">
       <h2 class="font-normal">projects</h2>
       <a href="/projects" class="u-link">all projects →</a>
     </div>
@@ -135,7 +137,7 @@ const exp = site.experience[0];
 
   <!-- Notes -->
   <section class="mt-16">
-    <div class="font-mono-code flex items-center justify-between border-b pb-3 text-[12px]" style="border-color: var(--line); color: var(--faint);">
+    <div class="flex items-center justify-between border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">
       <h2 class="font-normal">notes</h2>
       <a href="/notes" class="u-link">all notes →</a>
     </div>
@@ -154,7 +156,7 @@ const exp = site.experience[0];
               {note.data.summary}
             </p>
           </div>
-          <span class="font-mono-code shrink-0 text-[12px]" style="color: var(--faint);">
+          <span class="shrink-0 text-[13px] tabular-nums" style="color: var(--faint);">
             {note.data.readingTime}
           </span>
         </a>

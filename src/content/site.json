@@ -22,7 +22,7 @@
       "role": "Software Development Intern",
       "team": "Fusion",
       "period": "jul - dec 2026",
-      "summary": "Shipped Fusion's new Task Management product for PLM across desktop and web, featured in the Autodesk University 2026 demo.",
+      "summary": "Shipped Task Management inside Autodesk Fusion across desktop and web, featured in the Autodesk University 2026 demo.",
       "linkLabel": "Task Management",
       "linkHref": "https://www.autodesk.com/products/fusion-360/blog/task-management-fusion/",
       "stack": ["TypeScript", "React", "Zustand", "GraphQL", "Node.js", "C++"],

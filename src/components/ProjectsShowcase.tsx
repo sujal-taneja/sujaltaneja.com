@@ -83,7 +83,7 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
   }, []);
 
   const positionCard = (clientY: number, immediate = false, rowEl?: HTMLElement | null): boolean => {
-    if (isExplorer || !rowEl || document.querySelector('[role="dialog"]')) return false;
+    if (isExplorer || !rowEl || window.innerWidth < 1240 || document.querySelector('[role="dialog"]')) return false;
     const rect = rowEl.getBoundingClientRect();
     const viewportW = document.documentElement.clientWidth;
     // Only show floating preview when there is >= 200px of open right margin so it never overlaps text or links
@@ -206,9 +206,9 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
                 opacity: isDimmed ? 0.42 : 1,
               }}
             >
-              <div className={`flex flex-col justify-between gap-4 sm:flex-row sm:gap-8 ${isExplorer ? 'sm:items-start' : 'sm:items-baseline'}`}>
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start sm:gap-8">
                 <div className="project-row-head flex min-w-0 flex-1 items-baseline gap-4">
-                  <span className="project-index-num font-mono-code w-6 shrink-0 text-[12px]" style={{ color: 'var(--faint)' }}>
+                  <span className="project-index-num w-6 shrink-0 text-[13px] tabular-nums" style={{ color: 'var(--faint)' }}>
                     {num}
                   </span>
 
@@ -229,15 +229,44 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
                       {p.summary}
                     </p>
 
+                    {!isExplorer && (
+                      <div className="home-inline-link mt-3 text-[13px]">
+                        {p.status === 'wip' ? (
+                          <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
+                            <span>building</span>
+                            <span className="arrow-right-nudge">→</span>
+                          </span>
+                        ) : p.status === 'upcoming' ? (
+                          <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--faint)' }}>
+                            <span>up next</span>
+                            <span className="arrow-right-nudge">→</span>
+                          </span>
+                        ) : ext ? (
+                          <a
+                            href={ext.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="u-link inline-flex items-center gap-1"
+                            style={{ color: 'var(--faint)' }}
+                          >
+                            {ext.label} <span className="arrow-nudge">↗</span>
+                          </a>
+                        ) : (
+                          <span style={{ color: 'var(--faint)' }}>{p.year}</span>
+                        )}
+                      </div>
+                    )}
+
                     {isExplorer && (
                       <>
-                        <div className="stack-list font-mono-code mt-3 text-[12px]" style={{ color: 'var(--faint)' }}>
+                        <div className="stack-list mt-3 text-[13px]" style={{ color: 'var(--faint)' }}>
                           {p.stack.map((tech) => (
                             <span key={tech}>{tech}</span>
                           ))}
                         </div>
 
-                        <div className="font-mono-code mt-3 flex flex-wrap items-center gap-4 text-[12px]">
+                        <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px]">
                           {p.status === 'wip' ? (
                             <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
                               <img
@@ -304,37 +333,46 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
                       loading="lazy"
                     />
                   </div>
-                ) : p.status === 'wip' ? (
-                  <span
-                    className="font-mono-code inline-flex shrink-0 items-center gap-1.5 pl-10 text-[12px] sm:pl-0"
-                    style={{ color: 'var(--accent)' }}
-                  >
-                    <span>building</span>
-                    <span className="arrow-right-nudge">→</span>
-                  </span>
-                ) : p.status === 'upcoming' ? (
-                  <span
-                    className="font-mono-code inline-flex shrink-0 items-center gap-1.5 pl-10 text-[12px] sm:pl-0"
-                    style={{ color: 'var(--faint)' }}
-                  >
-                    <span>up next</span>
-                    <span className="arrow-right-nudge" style={{ color: isHovered ? 'var(--accent)' : 'var(--faint)' }}>→</span>
-                  </span>
-                ) : ext ? (
-                  <a
-                    href={ext.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="u-link font-mono-code inline-flex shrink-0 items-center gap-1 pl-10 text-[12px] sm:pl-0"
-                    style={{ color: 'var(--faint)' }}
-                  >
-                    {ext.label} <span className="arrow-nudge">↗</span>
-                  </a>
                 ) : (
-                  <span className="font-mono-code shrink-0 text-[12px]" style={{ color: 'var(--faint)' }}>
-                    {p.year}
-                  </span>
+                  <>
+                    <div
+                      className="home-inline-thumb order-first mb-1 aspect-[16/10] w-full overflow-hidden rounded-xl border sm:order-last sm:mb-0 sm:w-40 sm:shrink-0"
+                      style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface)' }}
+                    >
+                      <img
+                        src={PREVIEW_IMAGES[p.previewType]}
+                        alt={`${p.title} preview`}
+                        className={`h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] ${p.previewType === 'xchat' ? 'object-left-top' : 'object-top'}`}
+                        loading="lazy"
+                      />
+                    </div>
+                    <div className="home-wide-link shrink-0 pt-0.5 text-[13px]">
+                      {p.status === 'wip' ? (
+                        <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
+                          <span>building</span>
+                          <span className="arrow-right-nudge">→</span>
+                        </span>
+                      ) : p.status === 'upcoming' ? (
+                        <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--faint)' }}>
+                          <span>up next</span>
+                          <span className="arrow-right-nudge" style={{ color: isHovered ? 'var(--accent)' : 'var(--faint)' }}>→</span>
+                        </span>
+                      ) : ext ? (
+                        <a
+                          href={ext.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="u-link inline-flex items-center gap-1"
+                          style={{ color: 'var(--faint)' }}
+                        >
+                          {ext.label} <span className="arrow-nudge">↗</span>
+                        </a>
+                      ) : (
+                        <span style={{ color: 'var(--faint)' }}>{p.year}</span>
+                      )}
+                    </div>
+                  </>
                 )}
               </div>
             </li>

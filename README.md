@@ -9,7 +9,8 @@ my little corner of the internet. live at **[sujaltaneja.com](https://sujaltanej
 - **fusion rubik's cube:** modelled in autodesk fusion, rendered in raw webgl2, double-click to scramble/solve
 - **catppuccin theme system:** all 4 flavors (mocha, macchiato, frappé, latte) × 15 accents, synced live to the 3d cube
 - **command palette (`⌘k`):** keyboard navigation, theme switching, and cube controls
-- **notes:** mdx write-ups with scrollspy table of contents, custom svg diagrams, rss, and `llms.txt`
+- **notes:** mdx write-ups with scrollspy table of contents, live shadow dom sandbox, custom svg diagrams, rss, and `llms.txt`
+- **terminal card:** run `curl -L sujaltaneja.com` for an ansi catppuccin mocha bio card right in your terminal
 
 ### stack & credits
 
