@@ -30,7 +30,7 @@ const PREVIEW_IMAGES: Record<ProjectCardData['previewType'], string> = {
   dendro: '/previews/dendro.png',
   xchat: '/previews/xchat.webp',
   meow: '/previews/meow.svg',
-  isthatcat: '/previews/isthatcat.webp',
+  isthatcat: '/previews/isthatcat-thumb.webp',
   tifo: '/previews/tifo.webp',
 };
 
@@ -80,9 +80,9 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
 
   useEffect(() => {
     setMounted(true);
-    Object.values(PREVIEW_IMAGES).forEach((src) => {
+    projects.forEach((p) => {
       const im = new Image();
-      im.src = src;
+      im.src = PREVIEW_IMAGES[p.previewType];
     });
   }, []);
 
