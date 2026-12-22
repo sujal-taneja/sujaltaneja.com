@@ -13,7 +13,7 @@ const projects = defineCollection({
     status: z.enum(['shipped', 'wip', 'upcoming']).default('shipped'),
     featured: z.boolean().default(false),
     stack: z.array(z.string()),
-    previewType: z.enum(['tardi', 'dendro', 'xchat']),
+    previewType: z.enum(['tardi', 'dendro', 'xchat', 'meow']),
     accent: z.string().default('#cba6f7'),
     links: z.object({
       live: z.string().optional(),
@@ -21,7 +21,9 @@ const projects = defineCollection({
       app: z.string().optional(),
       github: z.string().optional(),
       greasyfork: z.string().optional(),
+      download: z.string().optional(),
       note: z.string().optional(),
+      pr: z.string().optional(),
     }),
   }),
 });

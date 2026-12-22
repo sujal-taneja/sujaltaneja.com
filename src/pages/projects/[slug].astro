@@ -18,7 +18,7 @@ const links = Object.entries(project.data.links)
     const url = href as string;
     const internal = key === 'note' || url.startsWith('/');
     return {
-      label: key === 'note' ? 'write-up' : key,
+      label: key === 'note' ? 'write-up' : key === 'pr' ? 'merged pr' : key,
       href: url,
       internal,
     };
@@ -33,6 +33,7 @@ const PREVIEW_IMAGES: Record<string, string> = {
   tardi: '/previews/tardi.png',
   dendro: '/previews/dendro.png',
   xchat: '/previews/xchat.webp',
+  meow: '/previews/meow-set.png',
 };
 const heroImg = PREVIEW_IMAGES[project.data.previewType];
 ---

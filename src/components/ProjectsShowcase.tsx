@@ -12,7 +12,7 @@ export interface ProjectCardData {
   status: 'shipped' | 'wip' | 'upcoming';
   year: string;
   stack: string[];
-  previewType: 'tardi' | 'dendro' | 'xchat';
+  previewType: 'tardi' | 'dendro' | 'xchat' | 'meow';
   accent: string;
   links: {
     live?: string;
@@ -20,7 +20,9 @@ export interface ProjectCardData {
     app?: string;
     github?: string;
     greasyfork?: string;
+    download?: string;
     note?: string;
+    pr?: string;
   };
 }
 
@@ -28,6 +30,7 @@ const PREVIEW_IMAGES: Record<ProjectCardData['previewType'], string> = {
   tardi: '/previews/tardi.png',
   dendro: '/previews/dendro.png',
   xchat: '/previews/xchat.webp',
+  meow: '/previews/meow.svg',
 };
 
 function primaryLink(p: ProjectCardData): { label: string; href: string } | null {
@@ -48,7 +51,7 @@ function allLinks(p: ProjectCardData): Array<{ label: string; href: string; inte
       const url = href as string;
       const internal = key === 'note' || url.startsWith('/');
       return {
-        label: key === 'note' ? 'write-up' : key,
+        label: key === 'note' ? 'write-up' : key === 'pr' ? 'merged pr' : key,
         href: url,
         internal,
       };
