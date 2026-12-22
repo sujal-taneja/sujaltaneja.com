@@ -22,7 +22,6 @@ export interface ProjectCardData {
     greasyfork?: string;
     download?: string;
     note?: string;
-    pr?: string;
   };
 }
 
@@ -51,7 +50,7 @@ function allLinks(p: ProjectCardData): Array<{ label: string; href: string; inte
       const url = href as string;
       const internal = key === 'note' || url.startsWith('/');
       return {
-        label: key === 'note' ? 'write-up' : key === 'pr' ? 'merged pr' : key,
+        label: key === 'note' ? 'write-up' : key,
         href: url,
         internal,
       };

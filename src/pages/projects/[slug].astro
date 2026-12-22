@@ -18,7 +18,7 @@ const links = Object.entries(project.data.links)
     const url = href as string;
     const internal = key === 'note' || url.startsWith('/');
     return {
-      label: key === 'note' ? 'write-up' : key === 'pr' ? 'merged pr' : key,
+      label: key === 'note' ? 'write-up' : key,
       href: url,
       internal,
     };

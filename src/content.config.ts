@@ -23,7 +23,6 @@ const projects = defineCollection({
       greasyfork: z.string().optional(),
       download: z.string().optional(),
       note: z.string().optional(),
-      pr: z.string().optional(),
     }),
   }),
 });
