@@ -12,7 +12,7 @@ export interface ProjectCardData {
   status: 'shipped' | 'wip' | 'upcoming';
   year: string;
   stack: string[];
-  previewType: 'tardi' | 'dendro' | 'xchat' | 'meow' | 'isthatcat';
+  previewType: 'tardi' | 'dendro' | 'xchat' | 'meow' | 'isthatcat' | 'tifo';
   accent: string;
   links: {
     live?: string;
@@ -31,6 +31,7 @@ const PREVIEW_IMAGES: Record<ProjectCardData['previewType'], string> = {
   xchat: '/previews/xchat.webp',
   meow: '/previews/meow.svg',
   isthatcat: '/previews/isthatcat.webp',
+  tifo: '/previews/tifo.webp',
 };
 
 function primaryLink(p: ProjectCardData): { label: string; href: string } | null {

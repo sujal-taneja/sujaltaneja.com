@@ -13,7 +13,7 @@ const projects = defineCollection({
     status: z.enum(['shipped', 'wip', 'upcoming']).default('shipped'),
     featured: z.boolean().default(false),
     stack: z.array(z.string()),
-    previewType: z.enum(['tardi', 'dendro', 'xchat', 'meow', 'isthatcat']),
+    previewType: z.enum(['tardi', 'dendro', 'xchat', 'meow', 'isthatcat', 'tifo']),
     accent: z.string().default('#cba6f7'),
     links: z.object({
       live: z.string().optional(),
