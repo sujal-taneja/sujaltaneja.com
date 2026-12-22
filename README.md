@@ -16,7 +16,7 @@ my little corner of the internet. live at **[sujaltaneja.com](https://sujaltanej
 
 - built with astro, mdx, react islands, tailwind 4, motion, and raw webgl2
 - colors by [catppuccin](https://catppuccin.com)
-- typeset in [geist](https://vercel.com/font), [jetbrains mono](https://www.jetbrains.com/lp/mono/), [doto](https://fonts.google.com/specimen/Doto), and [caveat](https://fonts.google.com/specimen/Caveat)
+- typeset in [geist](https://vercel.com/font), [jetbrains mono](https://www.jetbrains.com/lp/mono/), and [caveat](https://fonts.google.com/specimen/Caveat)
 
 ### license
 

@@ -1,5 +1,6 @@
 ---
-import '@fontsource-variable/doto';
+import '@fontsource-variable/geist';
+import '@fontsource/caveat/500.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '../styles/global.css';
@@ -88,12 +89,6 @@ const cmdItems: CmdItem[] = [
   <link rel="canonical" href={canonical} />
   {noindex && <meta name="robots" content="noindex" />}
   <meta name="theme-color" content="#1e1e2e" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Geist:wght@400;500;600;700&display=swap"
-  />
   <link rel="icon" href="/favicon.png?v=3" type="image/png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
   <link rel="manifest" href="/site.webmanifest" />
@@ -114,6 +109,17 @@ const cmdItems: CmdItem[] = [
     (function () {
       var VALID = ['latte', 'frappe', 'macchiato', 'mocha'];
       var ACCENTS = ['rosewater', 'flamingo', 'pink', 'mauve', 'red', 'maroon', 'peach', 'yellow', 'green', 'teal', 'sky', 'sapphire', 'blue', 'lavender', 'gray'];
+      var DEFAULT_ACCENTS = { mocha: 'mauve', macchiato: 'lavender', frappe: 'lavender', latte: 'teal' };
+      function defaultAccentFor(flavor) {
+        return DEFAULT_ACCENTS[flavor] || 'mauve';
+      }
+      function storedAccentFor(flavor) {
+        try {
+          var saved = localStorage.getItem('accent-override');
+          if (saved && ACCENTS.indexOf(saved) !== -1) return saved;
+        } catch (e) {}
+        return defaultAccentFor(flavor);
+      }
       function autoFlavor() {
         return matchMedia('(prefers-color-scheme: light)').matches ? 'latte' : 'mocha';
       }
@@ -136,15 +142,23 @@ const cmdItems: CmdItem[] = [
       function setFlavor(flavor, opts) {
         var persist = !opts || opts.persist !== false;
         var transition = Boolean(opts && opts.transition);
+        var syncAccent = !opts || opts.syncAccent !== false;
         if (flavor === 'light') flavor = 'latte';
         if (flavor === 'dark') flavor = 'mocha';
         if (VALID.indexOf(flavor) === -1) flavor = autoFlavor();
+        var nextAccent = syncAccent ? storedAccentFor(flavor) : null;
         var apply = function () {
           document.documentElement.dataset.theme = flavor;
           document.documentElement.style.colorScheme = flavor === 'latte' ? 'light' : 'dark';
+          if (nextAccent) {
+            document.documentElement.dataset.accent = nextAccent;
+          }
           updateMetaThemeColor();
           updateCustomCursors();
           document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: flavor } }));
+          if (nextAccent) {
+            document.dispatchEvent(new CustomEvent('accentchange', { detail: { accent: nextAccent } }));
+          }
         };
         if (persist) {
           try { localStorage.setItem('theme', flavor); } catch (e) {}
@@ -163,11 +177,12 @@ const cmdItems: CmdItem[] = [
       }
       function setAccent(accent, opts) {
         var persist = !opts || opts.persist !== false;
-        if (ACCENTS.indexOf(accent) === -1) accent = 'mauve';
+        var currentFlavor = document.documentElement.dataset.theme || 'mocha';
+        if (ACCENTS.indexOf(accent) === -1) accent = defaultAccentFor(currentFlavor);
         document.documentElement.dataset.accent = accent;
         updateCustomCursors();
         if (persist) {
-          try { localStorage.setItem('accent', accent); } catch (e) {}
+          try { localStorage.setItem('accent-override', accent); } catch (e) {}
         }
         document.dispatchEvent(new CustomEvent('accentchange', { detail: { accent: accent } }));
       }
@@ -182,15 +197,28 @@ const cmdItems: CmdItem[] = [
           accentOverride = sp.get('accent');
         } catch (e) {}
         var stored = null;
-        var storedAccent = null;
         try {
           stored = localStorage.getItem('theme');
-          storedAccent = localStorage.getItem('accent');
         } catch (e) {}
-        setFlavor(override || stored || 'mocha', { persist: !override, transition: false });
-        setAccent(accentOverride || storedAccent || 'mauve', { persist: !accentOverride });
+        var flavor = override || stored || autoFlavor();
+        setFlavor(flavor, { persist: false, transition: false, syncAccent: !accentOverride });
+        if (accentOverride) {
+          setAccent(accentOverride, { persist: false });
+        }
       }
       applyStoredTheme();
+      try {
+        var lightMq = matchMedia('(prefers-color-scheme: light)');
+        var onSchemeChange = function () {
+          try {
+            if (localStorage.getItem('theme')) return;
+          } catch (e) {}
+          setFlavor(autoFlavor(), { persist: false, transition: true });
+        };
+        if (lightMq.addEventListener) {
+          lightMq.addEventListener('change', onSchemeChange);
+        }
+      } catch (e) {}
       document.addEventListener('DOMContentLoaded', updateCustomCursors);
       if (!window.__consoleHello) {
         window.__consoleHello = true;
@@ -223,7 +251,7 @@ const cmdItems: CmdItem[] = [
 </head>
 <body class="flex min-h-screen flex-col">
   <Navbar client:load transition:persist="navbar" items={site.nav} initialPath={path} />
-  <CommandPalette client:load transition:persist="cmdk" items={cmdItems} email={site.email} />
+  <CommandPalette client:idle transition:persist="cmdk" items={cmdItems} email={site.email} />
 
   <main id="content" class="mx-auto flex w-full max-w-[820px] flex-1 flex-col px-4 pt-12 pb-12 sm:px-6 sm:pt-14 sm:pb-12">
     <div class="flex-1">

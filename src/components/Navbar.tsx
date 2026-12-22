@@ -141,7 +141,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
       setter(next);
     } else {
       document.documentElement.dataset.accent = next;
-      try { localStorage.setItem('accent', next); } catch {}
+      try { localStorage.setItem('accent-override', next); } catch {}
       document.dispatchEvent(new CustomEvent('accentchange'));
     }
   };

@@ -138,7 +138,7 @@ export default function ShadowDomSandbox() {
           :host {
             display: block;
             height: 100%;
-            font-family: "Geist", system-ui, -apple-system, sans-serif;
+            font-family: "Geist Variable", "Geist", system-ui, -apple-system, sans-serif;
             --x-bg-primary: #ffffff;
             --x-surface: #f7f9f9;
             --x-border: #eff3f4;

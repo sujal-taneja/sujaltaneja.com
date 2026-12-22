@@ -170,7 +170,7 @@
   html {
     background: var(--bg);
     color: var(--ink);
-    font-family: "Geist", system-ui, -apple-system, sans-serif;
+    font-family: "Geist Variable", "Geist", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
@@ -376,10 +376,6 @@ a[aria-current="page"] > .nav-link-inner {
   color: var(--ink);
   background: var(--surface);
   border-color: var(--line-strong);
-}
-
-.font-display {
-  font-family: "Doto Variable", "Doto", ui-monospace, monospace;
 }
 
 .font-mono-code {
