@@ -1,20 +1,30 @@
 ---
-import { getCollection } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import ProjectsShowcase, { type ProjectCardData } from '../components/ProjectsShowcase';
 
-const allProjects = await getCollection('projects');
-const projects: ProjectCardData[] = allProjects
-  .sort((a, b) => a.data.order - b.data.order)
-  .map((p) => ({
-    slug: p.id,
-    ...p.data,
-  }));
-const mainProjects = projects.filter((p) => p.category !== 'oss');
-const sideProjects = projects.filter((p) => p.category === 'oss');
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const [lead, ...others] = projects.filter((p) => p.data.featured);
+const small = projects.filter((p) => !p.data.featured);
+
+const PREVIEW_IMAGES: Record<string, string> = {
+  tardi: '/previews/tardi.png',
+  dendro: '/previews/dendro.png',
+  xchat: '/previews/xchat.webp',
+};
+
+const LINK_LABELS: Record<string, string> = { note: 'write-up', pr: 'merged pr' };
+const linksOf = (p: CollectionEntry<'projects'>) =>
+  Object.entries(p.data.links)
+    .filter(([, href]) => Boolean(href))
+    .map(([key, href]) => ({ label: LINK_LABELS[key] ?? key, href: href as string, internal: (href as string).startsWith('/') }));
+
+const tiles = [
+  { p: lead, wide: true },
+  ...others.map((p) => ({ p, wide: false })),
+];
 ---
 <Base title="projects" description="Systems, developer tools, AI apps, and open-source utilities built by Sujal Taneja.">
-  <header class="mb-4 border-b pb-8" style="border-color: var(--line);">
+  <header class="border-b pb-8" style="border-color: var(--line);">
     <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[38px]" style="color: var(--ink);">
       projects
     </h1>
@@ -23,10 +33,64 @@ const sideProjects = projects.filter((p) => p.category === 'oss');
     </p>
   </header>
 
-  <ProjectsShowcase client:load projects={mainProjects} mode="explorer" />
+  <div class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2">
+    {tiles.map(({ p, wide }) => (
+      <article class:list={['group relative min-w-0', wide && 'sm:col-span-2']}>
+        <div
+          class:list={['overflow-hidden rounded-xl border aspect-[16/10]', wide && 'sm:aspect-[2/1]']}
+          style="border-color: var(--line); background: var(--surface);"
+        >
+          <img
+            src={PREVIEW_IMAGES[p.data.previewType]}
+            alt={`${p.data.title} preview`}
+            class:list={[
+              'h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]',
+              p.data.previewType === 'xchat' ? 'object-left-top' : 'object-top',
+            ]}
+          />
+        </div>
 
-  <section class="mt-16">
-    <h2 class="border-b pb-3 text-[13px] font-normal" style="border-color: var(--line); color: var(--faint);">side projects</h2>
-    <ProjectsShowcase client:load projects={sideProjects} mode="explorer" />
-  </section>
+        <div class="mt-4 flex items-baseline justify-between gap-4">
+          <h2 class:list={['font-semibold tracking-tight', wide ? 'text-[21px]' : 'text-[17px]']}>
+            <a href={`/projects/${p.id}`} class="u-title after:absolute after:inset-0" style="color: var(--ink);">{p.data.title}</a>
+          </h2>
+          {p.data.status !== 'shipped' && (
+            <span class="shrink-0 text-[13px]" style={`color: var(${p.data.status === 'wip' ? '--accent' : '--faint'});`}>
+              {p.data.status === 'wip' ? 'building' : 'up next'}
+            </span>
+          )}
+        </div>
+        <p class="mt-1.5 max-w-[58ch] text-[14px] leading-relaxed" style="color: var(--sec);">{p.data.summary}</p>
+        {linksOf(p).length > 0 && (
+          <div class="relative z-10 mt-3 flex w-fit flex-wrap gap-x-4 gap-y-1 text-[13px]">
+            {linksOf(p).map((l) => (
+              <a
+                href={l.href}
+                target={l.internal ? undefined : '_blank'}
+                rel={l.internal ? undefined : 'noopener noreferrer'}
+                class="u-link inline-flex items-center gap-1"
+                style="color: var(--faint);"
+              >
+                {l.label} <span class="arrow-nudge">{l.internal ? '→' : '↗'}</span>
+              </a>
+            ))}
+          </div>
+        )}
+      </article>
+    ))}
+  </div>
+
+  <ul class="mt-14 border-t pt-3" style="border-color: var(--line);">
+    {small.map((p) => (
+      <li>
+        <a href={`/projects/${p.id}`} class="group flex items-baseline justify-between gap-6 py-3">
+          <span class="min-w-0">
+            <span class="u-link u-title text-[15px] font-medium" style="color: var(--ink);">{p.data.title}</span>
+            <span class="mt-1 block text-[14px] leading-relaxed" style="color: var(--sec);">{p.data.summary}</span>
+          </span>
+          <span class="arrow-right-nudge shrink-0 text-[13px]" style="color: var(--faint);">→</span>
+        </a>
+      </li>
+    ))}
+  </ul>
 </Base>
