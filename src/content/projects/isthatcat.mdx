@@ -1,0 +1,24 @@
+---
+title: "isthatcat"
+order: 4
+summary: "Play skribbl.io from your terminal, in the same room as friends in a browser."
+category: "oss"
+year: "2026"
+status: "shipped"
+featured: false
+stack: ["JavaScript", "Node.js", "Kitty graphics protocol"]
+previewType: "isthatcat"
+accent: "#fab387"
+links:
+  github: "https://github.com/sujal-taneja/isthatcat"
+---
+
+*Same room: the terminal on the left, the skribbl.io website on the right. Sped up, and the browser side was scripted for the demo.*
+
+## overview
+
+An unofficial skribbl.io client that runs in the terminal. You can guess, chat, draw with the mouse, and host private rooms, with friends playing on the normal website.
+
+The drawing is kept as an 800×600 canvas in memory. Kitty and Ghostty show it as a real image through the kitty graphics protocol. Other truecolor terminals get half-block characters, with the canvas averaged down so thin lines fade instead of vanishing.
+
+It's for playing by hand: no bots, no auto-guessing, no auto-drawing. Networking is by [skribbler](https://github.com/Skribblers/skribbler), and it isn't affiliated with skribbl.io.
