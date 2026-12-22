@@ -19,6 +19,9 @@ interface CommandPaletteProps {
   email: string;
 }
 
+// Already shown in the hint row under the input, so only listed when searching.
+const HINT_ROW_ACTIONS: CmdItem['action'][] = ['cycle-theme', 'toggle-blueprint', 'copy-curl'];
+
 export default function CommandPalette({ items, email }: CommandPaletteProps) {
   const reducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -33,6 +36,12 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast((curr) => (curr === msg ? null : curr)), 2200);
+  };
+
+  const copyCurl = () => {
+    const cmd = 'curl -L sujaltaneja.com';
+    navigator.clipboard?.writeText(cmd).catch(() => {});
+    showToast(`copied ${cmd}`);
   };
 
   const toggleBlueprint = () => {
@@ -126,6 +135,12 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
         return;
       }
 
+      if (key === 'c') {
+        e.preventDefault();
+        copyCurl();
+        return;
+      }
+
       if (key === 'x') {
         e.preventDefault();
         toggleBlueprint();
@@ -157,7 +172,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return items;
+    if (!q) return items.filter((i) => !i.action || !HINT_ROW_ACTIONS.includes(i.action));
     return items.filter(
       (i) =>
         i.label.toLowerCase().includes(q) ||
@@ -244,9 +259,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
       return;
     }
     if (item.action === 'copy-curl') {
-      const cmd = 'curl -L sujaltaneja.com';
-      navigator.clipboard?.writeText(cmd).catch(() => {});
-      showToast(`copied ${cmd}`);
+      copyCurl();
       return;
     }
     if (item.action === 'cycle-theme') {
@@ -359,6 +372,17 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                   >
                     <span className="font-mono-code mr-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>x</span>
                     blueprint grid
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      copyCurl();
+                    }}
+                    className="cursor-pointer border-0 bg-transparent p-0 transition-colors hover:text-[var(--ink)]"
+                  >
+                    <span className="font-mono-code mr-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>c</span>
+                    copy curl
                   </button>
                 </div>
               )}

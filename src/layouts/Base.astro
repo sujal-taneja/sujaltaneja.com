@@ -66,17 +66,18 @@ const cmdItems: CmdItem[] = [
       href: `/notes/${n.id}`,
     })),
   { id: 'act-email', label: 'copy email', sublabel: site.email, group: 'actions', action: 'copy-email' },
-  { id: 'act-curl', label: 'copy terminal card command', sublabel: 'curl -L sujaltaneja.com', group: 'actions', action: 'copy-curl' },
+  { id: 'act-gh', label: 'open github', sublabel: 'sujal-taneja', group: 'actions', href: site.github, external: true },
+  { id: 'act-li', label: 'open linkedin', group: 'actions', href: site.linkedin, external: true },
+  { id: 'act-curl', label: 'copy terminal card command', sublabel: 'curl -L sujaltaneja.com', group: 'actions', action: 'copy-curl', shortcut: ['c'] },
   { id: 'act-cube-scramble', label: 'scramble cube', sublabel: 'double-click the fusion cube', group: 'actions', action: 'cube-scramble' },
   { id: 'act-cube-solve', label: 'solve cube', sublabel: 'unwind back to solved', group: 'actions', action: 'cube-solve' },
   { id: 'act-blueprint', label: 'toggle blueprint grid', sublabel: 'CAD grid & layout guides', group: 'actions', action: 'toggle-blueprint', shortcut: ['x'] },
+  { id: 'act-cursors', label: 'get this cursor', sublabel: 'meow-cursors', group: 'actions', href: 'https://github.com/sujal-taneja/meow-cursors', external: true },
   { id: 'act-theme-cycle', label: 'cycle catppuccin flavor', sublabel: 'mocha → macchiato → frappé → latte', group: 'actions', action: 'cycle-theme', shortcut: ['t'] },
   { id: 'act-theme-mocha', label: 'theme: catppuccin mocha', sublabel: 'darkest flavor', group: 'actions', action: 'set-theme', themeValue: 'mocha' },
   { id: 'act-theme-macchiato', label: 'theme: catppuccin macchiato', sublabel: 'medium dark flavor', group: 'actions', action: 'set-theme', themeValue: 'macchiato' },
   { id: 'act-theme-frappe', label: 'theme: catppuccin frappé', sublabel: 'soft dark flavor', group: 'actions', action: 'set-theme', themeValue: 'frappe' },
   { id: 'act-theme-latte', label: 'theme: catppuccin latte', sublabel: 'light flavor', group: 'actions', action: 'set-theme', themeValue: 'latte' },
-  { id: 'act-gh', label: 'open github', sublabel: 'sujal-taneja', group: 'actions', href: site.github, external: true },
-  { id: 'act-li', label: 'open linkedin', group: 'actions', href: site.linkedin, external: true },
 ];
 ---
 <!doctype html>

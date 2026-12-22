@@ -428,6 +428,22 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                         );
                       })}
                     </div>
+
+                    <div
+                      className="mt-2.5 flex items-center justify-between border-t px-1 pt-2 text-[11px]"
+                      style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}
+                    >
+                      <span>like the cursor?</span>
+                      <a
+                        href="https://github.com/sujal-taneja/meow-cursors"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="u-link transition-colors hover:text-[var(--ink)]"
+                        style={{ color: 'var(--sec)' }}
+                      >
+                        meow-cursors ↗
+                      </a>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
