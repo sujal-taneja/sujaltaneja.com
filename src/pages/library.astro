@@ -1,0 +1,217 @@
+---
+import Base from '../layouts/Base.astro';
+import library from '../content/library.json';
+import read from '../content/manhwas-read.json';
+
+type Top = { title: string; about: string; note?: string; image: string; href: string };
+const top: Top[] = library.manhwas;
+const rest = read.map((m) => ({
+  title: m.title,
+  href: m.href ?? `https://anilist.co/manga/${m.anilist}`,
+  image: m.image ?? `/library/shelf/${m.anilist}.webp`,
+}));
+const total = top.length + rest.length;
+---
+<Base title="library" description={`${total} manhwas Sujal Taneja would tell you to read.`}>
+  <header class="border-b pb-8" style="border-color: var(--line);">
+    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[38px]" style="color: var(--ink);">
+        library
+      </h1>
+      <span class="font-hand inline-block -rotate-2 text-[21px] select-none" style="color: var(--sec);">20,000+ chapters, then i stopped counting</span>
+    </div>
+    <p class="mt-2 text-[15px]" style="color: var(--sec);">{total} manhwas i&apos;d tell you to read, in no strict order.</p>
+
+    <!-- shuffles through the covers and lands on one. the row keeps its height, so nothing moves -->
+    <div class="mt-5 flex min-h-[58px] items-center gap-4" data-picker>
+      <button type="button" data-pick class="cta-secondary inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-[13px]">
+        <span data-pick-label>pick one for me</span>
+        <span data-pick-face aria-hidden="true" class="inline-block min-w-[46px] text-center whitespace-nowrap" style="color: var(--accent);">( •_•)</span>
+      </button>
+      <a data-pick-result target="_blank" rel="noopener noreferrer" class="result flex min-w-0 items-center gap-3" hidden>
+        <img data-pick-cover alt="" width={38} height={56} class="pick-cover shrink-0" />
+        <span class="min-w-0">
+          <span data-pick-title class="line-clamp-2 text-[14px] leading-tight font-medium" style="color: var(--ink);"></span>
+          <span data-pick-line class="font-hand block truncate text-[18px] leading-tight" style="color: var(--accent);"></span>
+        </span>
+      </a>
+      <span class="sr-only" role="status" data-pick-status></span>
+    </div>
+    <p class="mt-2.5 text-[13.5px]" style="color: var(--sec);">
+      yap about them on discord:{' '}
+      <a href="https://discord.com/users/1388917611798069308" target="_blank" rel="noopener noreferrer" class="u-link" style="color: var(--accent);">sujaltaneja</a>
+      <span class="mx-1" style="color: var(--line-strong);" aria-hidden="true">·</span>
+      <button type="button" data-copy-text="sujaltaneja" aria-label="copy my discord username" class="u-link cursor-pointer border-0 bg-transparent p-0 text-[12.5px]" style="color: var(--faint);">
+        <span data-copy-label>copy</span>
+      </button>
+    </p>
+  </header>
+
+  <ul class="grid gap-x-12 sm:grid-cols-2">
+    {top.map((m) => (
+      <li class="border-b" style="border-color: var(--line);">
+        <a href={m.href} target="_blank" rel="noopener noreferrer" data-book={m.title} class="book flex h-full items-start justify-between gap-5 py-7">
+          <span class="flex min-w-0 flex-col self-stretch">
+            <span class="name text-[16px] leading-snug font-semibold tracking-tight">{m.title}</span>
+            <span class="mt-1.5 text-[14px] leading-relaxed" style="color: var(--sec);">{m.about}</span>
+            {m.note && <span class="mt-auto pt-3 text-[13px]" style="color: var(--accent);">{m.note}</span>}
+          </span>
+          <img src={m.image} alt="" width={96} height={141} decoding="async" class="cover w-[88px] shrink-0 sm:w-24" />
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <section class="mt-10">
+    <h2 class="text-[17px] font-semibold tracking-tight" style="color: var(--ink);">also worth your weekend</h2>
+    <ul class="mt-5 grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-6 sm:gap-x-5 sm:gap-y-7">
+      {rest.map((m) => (
+        <li>
+          <a href={m.href} target="_blank" rel="noopener noreferrer" data-book={m.title} class="book block">
+            <img src={m.image} alt="" width={230} height={337} loading="lazy" decoding="async" class="cover w-full" />
+            <span class="name small mt-2.5 block text-[12.5px] leading-snug">{m.title}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <div class="mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+    <p class="text-[12.5px]" style="color: var(--faint);">
+      covers belong to their artists and publishers. each one links to the series.
+    </p>
+    <p class="flex items-center gap-2.5 select-none" aria-hidden="true">
+      <span class="font-hand text-[22px] leading-none" style="color: var(--sec);">to be continued...</span>
+      <span class="text-[14px] leading-none whitespace-nowrap" style="color: var(--accent);">(=^･ω･^=)</span>
+    </p>
+  </div>
+</Base>
+
+<script>
+  const LINES = [
+    'one chapter. just one.',
+    'see you on monday.',
+    'sorry about your sleep.',
+    'cancel your plans.',
+    'it gets good at chapter 1.',
+    "don't blame me at 4am.",
+  ];
+  const FACE = { idle: '( •_•)', rolling: '(⊙_⊙)', done: '(≧◡≦)' };
+
+  function setup(picker: HTMLElement) {
+    const el = <T extends HTMLElement>(name: string) => picker.querySelector<T>(`[data-pick${name}]`)!;
+    const button = el<HTMLButtonElement>('');
+    const result = el<HTMLAnchorElement>('-result');
+    const cover = el<HTMLImageElement>('-cover');
+    const books = [...document.querySelectorAll<HTMLAnchorElement>('[data-book]')].map((a) => ({
+      title: a.dataset.book!,
+      href: a.href,
+      image: a.querySelector('img')!.src,
+    }));
+    let last = -1;
+    let line = Math.floor(Math.random() * LINES.length);
+    let rolling = false;
+
+    const random = () => {
+      let i = last;
+      while (i === last) i = Math.floor(Math.random() * books.length);
+      return (last = i);
+    };
+    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+    button.addEventListener('click', async () => {
+      if (rolling) return;
+      rolling = true;
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const stops = Array.from({ length: calm ? 1 : 15 }, random).map((i) => books[i]);
+      // load the covers first, or the fast part would only show empty boxes
+      const loaded = Promise.all(stops.map((b) => Object.assign(new Image(), { src: b.image }).decode().catch(() => {})));
+      el('-face').textContent = FACE.rolling;
+      await Promise.race([loaded, wait(1200)]);
+
+      result.hidden = false;
+      result.removeAttribute('href');
+      result.removeAttribute('data-landed');
+      el('-line').textContent = 'hmm...';
+      for (const [i, book] of stops.entries()) {
+        cover.src = book.image;
+        el('-title').textContent = book.title;
+        if (i < stops.length - 1) await wait(55 + (i / stops.length) ** 3 * 330);
+      }
+
+      const picked = stops[stops.length - 1];
+      line = (line + 1) % LINES.length;
+      result.href = picked.href;
+      result.setAttribute('data-landed', '');
+      el('-line').textContent = LINES[line];
+      el('-face').textContent = FACE.done;
+      el('-label').textContent = 'pick another';
+      el('-status').textContent = `${picked.title}. ${LINES[line]}`;
+      rolling = false;
+    });
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    const picker = document.querySelector<HTMLElement>('[data-picker]');
+    if (picker) setup(picker);
+  });
+</script>
+
+<style>
+  .cover {
+    height: auto;
+    aspect-ratio: 230 / 337;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease;
+  }
+  .result[hidden] {
+    display: none;
+  }
+  .pick-cover {
+    width: 38px;
+    height: 56px;
+    object-fit: cover;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+  }
+  .result[data-landed] .pick-cover {
+    animation: land 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .result[data-landed]:hover [data-pick-title] {
+    color: var(--accent) !important;
+  }
+  @keyframes land {
+    from {
+      transform: scale(1.35) rotate(-7deg);
+    }
+  }
+  .name {
+    color: var(--ink);
+    transition: color 150ms ease;
+  }
+  .name.small {
+    color: var(--sec);
+  }
+  .book:hover .name,
+  .book:focus-visible .name {
+    color: var(--accent);
+  }
+  .book:hover .cover,
+  .book:focus-visible .cover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .result[data-landed] .pick-cover {
+      animation: none;
+    }
+    .cover {
+      transition: none;
+    }
+  }
+</style>

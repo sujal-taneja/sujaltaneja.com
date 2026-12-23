@@ -1,0 +1,24 @@
+{
+  "manhwas": [
+    { "title": "Legend of the Northern Blade", "image": "/library/northern-blade.webp", "href": "https://anilist.co/manga/119521", "about": "The last heir of a fallen sect trains in secret, then goes after the people who destroyed it.", "note": "favorite <3 completed as well" },
+    { "title": "Magic Emperor", "image": "/library/magic-emperor.webp", "href": "https://anilist.co/manga/116353", "about": "A betrayed demon emperor is reborn as the steward of a ruined clan.", "note": "my first light novel read" },
+    { "title": "The World After the Fall", "image": "/library/world-after-the-fall.webp", "href": "https://anilist.co/manga/144957", "about": "Everyone else in the tower goes back to the past. One man refuses and keeps climbing.", "note": "white blood" },
+    { "title": "Return of the Mount Hua Sect", "image": "/library/mount-hua-sect.webp", "href": "https://anilist.co/manga/132144", "about": "A legendary swordsman wakes up a hundred years later and finds his sect in ruins.", "note": "my fav ahjussi" },
+    { "title": "SSS-Class Revival Hunter", "image": "/library/revival-hunter.webp", "href": "https://anilist.co/manga/128067", "about": "He copies a skill from whoever kills him, then wakes up a day earlier.", "note": "got me emo" },
+    { "title": "Nano Machine", "image": "/library/nano-machine.webp", "href": "https://anilist.co/manga/120980", "about": "The least wanted prince of a demonic cult gets a nano machine from his descendant in the future.", "note": "solo levelling but murim and better" }
+  ],
+  "movies": [
+    { "title": "Good Will Hunting", "by": "Gus Van Sant", "year": "1997", "image": "/library/good-will-hunting.webp", "href": "https://www.imdb.com/title/tt0119217/" },
+    { "title": "Inception", "by": "Christopher Nolan", "year": "2010", "image": "/library/inception.webp", "href": "https://www.imdb.com/title/tt1375666/" },
+    { "title": "Dead Poets Society", "by": "Peter Weir", "year": "1989", "image": "/library/dead-poets-society.webp", "href": "https://www.imdb.com/title/tt0097165/" },
+    { "title": "Whiplash", "by": "Damien Chazelle", "year": "2014", "image": "/library/whiplash.webp", "href": "https://www.imdb.com/title/tt2582802/" }
+  ],
+  "music": [
+    { "title": "Lovers Rock", "by": "TV Girl", "image": "/library/lovers-rock.webp", "href": "https://open.spotify.com/track/6dBUzqjtbnIa1TwYbyw5CM" },
+    { "title": "What If I Call", "by": "Alex Crichton", "image": "/library/what-if-i-call.webp", "href": "https://open.spotify.com/track/3zBdVzYsuqVPyMk1YFiPcg" },
+    { "title": "Vienna", "by": "Billy Joel", "image": "/library/vienna.webp", "href": "https://open.spotify.com/track/4U45aEWtQhrm8A5mxPaFZ7" },
+    { "title": "Ghar", "by": "Bharat Chauhan", "image": "/library/ghar.webp", "href": "https://open.spotify.com/track/3zZ4VnqnGURgm5fYRLy4JV" },
+    { "title": "Admirin' You", "by": "Karan Aujla", "image": "/library/admirin-you.webp", "href": "https://open.spotify.com/track/6ygiy70ujkNOYXM1tQuMNe" },
+    { "title": "Akhar", "by": "Amrinder Gill", "image": "/library/akhar.webp", "href": "https://open.spotify.com/track/7EfhIpWoQQNBQ0xotGfi1s" }
+  ]
+}
