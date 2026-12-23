@@ -115,6 +115,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
           p: '/projects',
           n: '/notes',
           a: '/about',
+          l: '/library',
         };
         if (routes[key]) {
           e.preventDefault();

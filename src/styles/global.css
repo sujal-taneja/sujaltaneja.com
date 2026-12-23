@@ -901,7 +901,7 @@ html.theme-melting blockquote {
   animation: pikaHop 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Borderless frosted whisper tooltips (IST timezone + name pronunciation) */
+/* Borderless frosted whisper tooltips (footer + name pronunciation) */
 .whisper-tip {
   position: absolute;
   z-index: 30;
@@ -923,7 +923,8 @@ html.theme-melting blockquote {
   transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.group\/ist:hover .whisper-tip,
+.tip-host:hover .whisper-tip,
+.tip-host:has(:focus-visible) .whisper-tip,
 .group\/name:hover .whisper-tip {
   opacity: 1;
   transform: translateY(0);
