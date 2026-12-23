@@ -1,0 +1,130 @@
+---
+// A small scene shown in the empty space right of the about text while a link with data-peek is hovered.
+// Decorative only: hidden on touch and narrow screens, where the links just work as links.
+// Every shape's base style is its final state; animations only describe how it gets there.
+const PAW =
+  'M8.5 22C6.2 21 4.2 18.2 4.2 14.2C4.2 11.2 5.4 8.5 7.4 8.2C8.1 5.6 10.2 4.2 12.6 4.4C14.6 4.2 16.9 5.5 17.8 8.0C20.1 8.3 21.6 11.0 21.4 14.2C21.2 18.2 19.2 21 16.8 22Z';
+const PAD =
+  'M9.4 16.2C9.4 14.2 11.0 13.0 12.9 13.0C14.8 13.0 16.4 14.2 16.4 16.2C16.4 17.8 15.2 18.9 13.8 18.9C13.2 18.9 12.9 18.5 12.9 18.5C12.9 18.5 12.6 18.9 12.0 18.9C10.6 18.9 9.4 17.8 9.4 16.2Z';
+const TOES = [
+  [7.4, 11.8, 1.45, 2.0, -20],
+  [10.8, 8.4, 1.55, 2.2, -6],
+  [15.0, 8.4, 1.55, 2.2, 6],
+  [18.3, 11.8, 1.45, 2.0, 20],
+];
+// left and right feet of one straight walk towards the big paw
+const prints = [0, 1, 2, 3, 4].map((i) => [14 + i * 21, i % 2 ? 44 : 62]);
+---
+<div class="peeks" data-peeks aria-hidden="true">
+  <div class="peek" data-peek-card="cursors">
+    <svg viewBox="0 0 200 96">
+      {prints.map(([x, y], i) => (
+        <g class="print" style={`--i:${i};`} transform={`translate(${x} ${y}) rotate(82) scale(0.8) translate(-13 -13)`}>
+          <path d={PAD} />
+          {TOES.map(([cx, cy, rx, ry, a]) => <ellipse {cx} {cy} {rx} {ry} transform={`rotate(${a} ${cx} ${cy})`} />)}
+        </g>
+      ))}
+      <g transform="translate(118 14) scale(3)">
+        <g class="paw">
+          <path class="fur" d={PAW} />
+          <path d={PAD} />
+          {TOES.map(([cx, cy, rx, ry, a]) => <ellipse {cx} {cy} {rx} {ry} transform={`rotate(${a} ${cx} ${cy})`} />)}
+        </g>
+      </g>
+    </svg>
+    <p class="font-hand">you're holding one</p>
+  </div>
+</div>
+
+<style>
+  .peeks {
+    display: none;
+  }
+  @media (min-width: 1080px) {
+    .peeks {
+      display: block;
+      position: absolute;
+      left: calc(100% + 22px);
+      top: var(--y, 0px);
+      width: 248px;
+      pointer-events: none;
+    }
+  }
+  .peek {
+    position: absolute;
+    inset: 0 0 auto;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(-6px) rotate(0deg);
+    transition: opacity 120ms ease, visibility 0s 120ms;
+  }
+  .peek[data-on] {
+    visibility: visible;
+    opacity: 1;
+    transform: rotate(1.5deg);
+    transition: opacity 160ms ease, transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .peek p {
+    margin-top: 6px;
+    text-align: center;
+    font-size: 19px;
+    line-height: 1.2;
+    color: var(--sec);
+    transform: rotate(-3deg);
+  }
+  .print { fill: var(--accent); opacity: 0.4; }
+  .paw { fill: var(--accent); transform-box: fill-box; transform-origin: 50% 90%; transform: rotate(-14deg); }
+  .fur { fill: var(--bg); stroke: var(--accent); stroke-width: 1.4; stroke-linejoin: round; }
+  .peek[data-on] .print { animation: appear 120ms ease calc(var(--i) * 130ms + 80ms) both; }
+  .peek[data-on] .paw { animation: paw-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 760ms both, wave 520ms ease-in-out 1200ms 2; }
+  @keyframes appear { from { opacity: 0; } }
+  @keyframes paw-in { from { opacity: 0; transform: rotate(-14deg) scale(0.3); } }
+  @keyframes wave { 50% { transform: rotate(10deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .peek,
+    .peek[data-on],
+    .peek[data-on] :global(*) {
+      animation: none !important;
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const peeks = document.querySelector<HTMLElement>('[data-peeks]');
+    if (!peeks || peeks.dataset.ready) return;
+    peeks.dataset.ready = 'true';
+    const root = peeks.parentElement!;
+    const cards = [...peeks.querySelectorAll<HTMLElement>('[data-peek-card]')];
+    let timer = 0;
+
+    const show = (link?: HTMLElement) => {
+      clearTimeout(timer);
+      for (const card of cards) {
+        const on = card.dataset.peekCard === link?.dataset.peek;
+        card.toggleAttribute('data-on', on);
+        if (!on || !link) continue;
+        // start beside the link, but never hang below the text, where the next divider is
+        const beside = link.getBoundingClientRect().top - root.getBoundingClientRect().top - 24;
+        peeks.style.setProperty('--y', `${Math.min(beside, root.offsetHeight - card.offsetHeight)}px`);
+      }
+    };
+    for (const link of root.querySelectorAll<HTMLElement>('a[data-peek]')) {
+      link.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        clearTimeout(timer);
+        timer = window.setTimeout(() => show(link), 70);
+      });
+      link.addEventListener('pointerleave', () => show());
+      link.addEventListener('focus', () => link.matches(':focus-visible') && show(link));
+      link.addEventListener('blur', () => show());
+    }
+  });
+</script>
