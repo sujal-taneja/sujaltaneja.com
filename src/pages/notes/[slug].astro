@@ -19,7 +19,7 @@ const { Content, headings } = await render(note);
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 ---
 <Base title={note.data.title} description={note.data.summary}>
-  <a href="/notes" class="u-link inline-block text-[13px]" style="color: var(--faint);">
+  <a href="/notes" class="u-link tap inline-block text-[13px]" style="color: var(--faint);">
     ← all notes
   </a>
 

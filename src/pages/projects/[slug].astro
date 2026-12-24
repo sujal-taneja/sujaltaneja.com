@@ -34,12 +34,18 @@ const PREVIEW_IMAGES: Record<string, string> = {
   dendro: '/previews/dendro.png',
   xchat: '/previews/xchat.webp',
   meow: '/previews/meow-set.png',
-  isthatcat: '/previews/isthatcat.webp',
+  isthatcat: '/previews/isthatcat-game.webp',
 };
 const heroImg = PREVIEW_IMAGES[project.data.previewType];
+// the size keeps its room before it has loaded, or the page jumps as the thumbnail flies in. The small one is already
+// there from the list, and shows until the full one is in
+const HERO_SIZE: Record<string, [number, number]> = { tardi: [1600, 1000], dendro: [1600, 1000], xchat: [1578, 728], meow: [1012, 368] };
+const [heroW, heroH] = HERO_SIZE[project.data.previewType] ?? [];
+const heroSmall = ['tardi', 'dendro'].includes(project.data.previewType) && `/previews/${project.data.previewType}-small.webp`;
+const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat-game.mp4' : null;
 ---
 <Base title={project.data.title} description={project.data.summary}>
-  <a href="/projects" class="u-link inline-block text-[13px]" style="color: var(--faint);">
+  <a href="/projects" class="u-link tap inline-block text-[13px]" style="color: var(--faint);">
     ← all projects
   </a>
 
@@ -128,14 +134,33 @@ const heroImg = PREVIEW_IMAGES[project.data.previewType];
       class="mt-8 w-full overflow-hidden rounded-2xl border p-2"
       style="border-color: var(--line); background: var(--surface);"
     >
-      <img
-        src={heroImg}
-        alt={`${project.data.title} preview`}
-        class:list={[
-          'block h-auto w-full rounded-lg',
-          project.data.previewType === 'dendro' && 'brightness-95',
-        ]}
-      />
+      {heroClip ? (
+        <video
+          data-hero-clip
+          src={heroClip}
+          poster={heroImg}
+          width={1200}
+          height={548}
+          muted
+          loop
+          playsinline
+          preload="none"
+          aria-label={`${project.data.title} preview`}
+          class="block h-auto w-full rounded-lg"
+        />
+      ) : (
+        <img
+          src={heroImg}
+          width={heroW}
+          height={heroH}
+          style={heroSmall && `background: url(${heroSmall}) center / 100% 100%`}
+          alt={`${project.data.title} preview`}
+          class:list={[
+            'block h-auto w-full rounded-lg',
+            project.data.previewType === 'dendro' && 'brightness-95',
+          ]}
+        />
+      )}
     </div>
   )}
 
@@ -143,3 +168,13 @@ const heroImg = PREVIEW_IMAGES[project.data.previewType];
     <Content />
   </article>
 </Base>
+
+<script>
+  // Plays by itself. With reduced motion, or a phone that blocks it (low power mode), the still stays with a play button.
+  document.addEventListener('astro:page-load', () => {
+    const clip = document.querySelector<HTMLVideoElement>('[data-hero-clip]');
+    if (!clip) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) clip.controls = true;
+    else clip.play().catch(() => (clip.controls = true));
+  });
+</script>

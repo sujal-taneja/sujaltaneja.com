@@ -24,12 +24,13 @@ export interface ProjectCardData {
   };
 }
 
+// -small ones are 3x the size they show at here, the project pages use the full pictures
 const PREVIEW_IMAGES: Record<ProjectCardData['previewType'], string> = {
-  tardi: '/previews/tardi.png',
-  dendro: '/previews/dendro.png',
+  tardi: '/previews/tardi-small.webp',
+  dendro: '/previews/dendro-small.webp',
   xchat: '/previews/xchat.webp',
   meow: '/previews/meow.svg',
-  isthatcat: '/previews/isthatcat-thumb.webp',
+  isthatcat: '/previews/isthatcat-small.webp',
 };
 
 // ids in public/logos.svg (from simple-icons), drawn in the text's own grey

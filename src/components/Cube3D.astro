@@ -121,9 +121,15 @@
       .then((buf) => {
         if (disposed) return;
         const stage = cubeStage(logic, buf.slice(0));
+        // a new theme also announces its accent, one redraw is enough for both
+        let paletteFrame = 0;
         const onPalette = () => {
-          stage.update();
-          drawPaws();
+          cancelAnimationFrame(paletteFrame);
+          paletteFrame = requestAnimationFrame(() => {
+            if (disposed) return;
+            stage.update();
+            drawPaws();
+          });
         };
         const onScramble = () => stage.scramble(10);
         const onSolve = () => stage.solve();
@@ -188,7 +194,8 @@
     display: block;
     outline: none;
     cursor: var(--open-paw, grab);
-    touch-action: none;
+    /* a finger moving up or down scrolls the page, sideways spins the cube */
+    touch-action: pan-y;
     opacity: 0;
     transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
   }

@@ -9,6 +9,7 @@ const rest = read.map((m) => ({
   title: m.title,
   href: m.href ?? `https://anilist.co/manga/${m.anilist}`,
   image: m.image ?? `/library/shelf/${m.anilist}.webp`,
+  inHand: m.anilist === 105398, // the seventh cover in the fan on home, so it's already loaded when it flies here
 }));
 const total = top.length + rest.length;
 ---
@@ -68,7 +69,7 @@ const total = top.length + rest.length;
       {rest.map((m) => (
         <li>
           <a href={m.href} target="_blank" rel="noopener noreferrer" data-book={m.title} class="book block">
-            <img src={m.image} alt="" width={230} height={337} loading="lazy" decoding="async" class="cover w-full" />
+            <img src={m.image} alt="" width={230} height={337} loading={m.inHand ? 'eager' : 'lazy'} decoding="async" class="cover w-full" />
             <span class="name small mt-2.5 block text-[12.5px] leading-snug">{m.title}</span>
           </a>
         </li>

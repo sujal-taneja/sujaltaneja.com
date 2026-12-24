@@ -818,18 +818,21 @@ a:hover .arrow-right-nudge {
 }
 
 /* Smooth CSS color melt on theme switch */
-html.theme-melting,
-html.theme-melting body,
-html.theme-melting header,
-html.theme-melting footer,
-html.theme-melting a,
-html.theme-melting button,
-html.theme-melting div,
-html.theme-melting section,
-html.theme-melting pre,
-html.theme-melting code,
-html.theme-melting blockquote {
-  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease !important;
+/* only with a mouse: fading every colour on the page at once is what makes a phone pause */
+@media (hover: hover) {
+  html.theme-melting,
+  html.theme-melting body,
+  html.theme-melting header,
+  html.theme-melting footer,
+  html.theme-melting a,
+  html.theme-melting button,
+  html.theme-melting div,
+  html.theme-melting section,
+  html.theme-melting pre,
+  html.theme-melting code,
+  html.theme-melting blockquote {
+    transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease !important;
+  }
 }
 
 /* Prevent Chrome's full-root View Transition raster crossfade from flickering persisted navbar/fonts */
@@ -1023,5 +1026,17 @@ html.blueprint-mode :is([data-morph-image], main canvas, main figure img, .fan-c
   main {
     max-width: none !important;
     padding: 0 !important;
+  }
+}
+
+/* On touch screens, small text links take taps from a bit around them too */
+@media (pointer: coarse) {
+  .tap {
+    position: relative;
+  }
+  .tap::before {
+    content: '';
+    position: absolute;
+    inset: -11px -7px;
   }
 }

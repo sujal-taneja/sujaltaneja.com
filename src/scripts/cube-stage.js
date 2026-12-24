@@ -86,7 +86,7 @@ export function cubeStage(logic, bin) {
   var TILT = qa([1, 0, 0], -Math.PI / 2);          // Z-up model, Y-up screen
   var view = qm(qa([1, 0, 0], 0.5), qa([0, 1, 0], -0.62));
   var el, paint, buf, gl, prog, U = {}, raf = 0, last = 0, idle = !calm.matches, idleFrom = performance.now(), broken = false;
-  var queue = [], turning = null, drag = null;
+  var queue = [], turning = null, drag = null, inView = true;
 
   var VS = '#version 300 es\nin vec3 aPos; in vec3 aNrm; uniform mat3 uRot; uniform vec2 uProj; uniform float uDist;' +
     'out vec3 vN; out vec3 vV;' +
@@ -132,7 +132,7 @@ export function cubeStage(logic, bin) {
     var y = window.scrollY;
     var dy = y - lastScrollY;
     lastScrollY = y;
-    if (calm.matches || drag || !el) return;
+    if (calm.matches || drag || !el || !inView) return;
     scrollVel = Math.max(-0.08, Math.min(0.08, scrollVel + dy * 0.00045));
     if (Math.abs(scrollVel) > 0.0001) run();
   }
@@ -269,15 +269,15 @@ export function cubeStage(logic, bin) {
     try { draw(now); } catch (x) { broken = true; halt(); }
     if (!idle && !turning && !queue.length && !drag && Math.abs(scrollVel) <= 0.00005) halt();   // rest when nothing moves
   }
-  function run() { if (el && !raf && wake()) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function run() { if (el && inView && !raf && wake()) { last = performance.now(); raf = requestAnimationFrame(tick); } }
   function halt() { cancelAnimationFrame(raf); raf = 0; }
-  var seen = new IntersectionObserver(function (es) { if (es[es.length - 1].isIntersecting) run(); else halt(); });
+  var seen = new IntersectionObserver(function (es) { inView = es[es.length - 1].isIntersecting; if (inView) run(); else halt(); });
   function hold(c) {
     if (el) { for (var k in on) el.removeEventListener(k, on[k]); seen.unobserve(el); }
     el = c;
     if (!c) { halt(); return; }
     for (var k2 in on) c.addEventListener(k2, on[k2]);
-    c.tabIndex = 0; c.style.touchAction = 'none';
+    c.tabIndex = 0;
     paint = c.getContext('2d'); seen.observe(c);
     if (wake()) { last = performance.now(); draw(last); if (logic.cubeReady) logic.cubeReady(); }
     run();

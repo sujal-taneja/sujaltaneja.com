@@ -5,7 +5,7 @@ import library from '../content/library.json';
 const covers = [...library.manhwas.map((m) => m.image), '/library/shelf/105398.webp'];
 const middle = (covers.length - 1) / 2;
 ---
-<a href="/library" class="fan">
+<a href="/library" class="fan" data-astro-prefetch="load">
   <span class="fan-text">
     <span class="fan-title">check out my library</span>
     <span class="fan-more">my manhwa recommendations <span class="arrow" aria-hidden="true">→</span></span>
@@ -58,7 +58,7 @@ const middle = (covers.length - 1) / 2;
         for (const animation of document.getAnimations()) {
           const effect = animation.effect as KeyframeEffect;
           const card = effect.pseudoElement?.match(/^::view-transition-\w+(?:-\w+)?\(cover-(\d)\)$/);
-          if (card) effect.updateTiming({ duration: 480, delay: Number(card[1]) * 35, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          if (card) effect.updateTiming({ duration: 360, delay: Number(card[1]) * 12, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
         }
       })
       .catch(() => {});
@@ -93,7 +93,9 @@ const middle = (covers.length - 1) / 2;
       return { x: r.left + r.width / 2 + Math.sin(angle * DEG) * d, y: r.top + reach - Math.cos(angle * DEG) * d };
     };
 
-    const start = slot(22);
+    const finger = down.pointerType === 'touch';
+    const raised = finger ? 0 : 22; // hovering has already lifted it a little
+    const start = slot(raised);
     const grab = { x: down.clientX - start.x, y: down.clientY - start.y };
     const pointer = { x: down.clientX, y: down.clientY };
     const at = { ...start, turn: angle, vx: 0, vy: 0, vt: 0 };
@@ -133,7 +135,7 @@ const middle = (covers.length - 1) / 2;
       held.style.transform = `translate(${at.x - w / 2}px, ${at.y - h / 2}px) rotate(${at.turn}deg)`;
       // the part below the footer line comes into view as the card leaves the hand
       const line = hand.getBoundingClientRect().bottom;
-      const home = slot(22);
+      const home = slot(raised);
       const out = Math.hypot(at.x - home.x, at.y - home.y);
       layer!.style.clipPath = out > h ? 'none' : `inset(0 0 ${Math.max(0, innerHeight - line - out * 1.5)}px 0)`;
       return out;
@@ -143,16 +145,28 @@ const middle = (covers.length - 1) / 2;
       let time = Math.min(0.05, (now - last) / 1000);
       last = now;
       const goal = free ? slot(h * 0.95) : { x: pointer.x - grab.x, y: pointer.y - grab.y };
-      const [pullBack, drag] = free ? [170, 21] : [900, 52];
+      const [pullBack, drag] = free ? (finger ? [420, 33] : [170, 21]) : [900, 52];
+      // a finger is right on the cover, so it stays exactly under it. The speed is kept for the tilt and the way back
+      const held = finger && !free;
+      if (held && time > 0) {
+        at.vx += ((goal.x - at.x) / time - at.vx) * 0.35;
+        at.vy += ((goal.y - at.y) / time - at.vy) * 0.35;
+        at.x = goal.x;
+        at.y = goal.y;
+      }
       while (time > 0) {
         const dt = Math.min(time, 1 / 240);
         time -= dt;
         const turn = free ? angle : Math.max(-16, Math.min(16, at.vx * 0.012));
-        at.vx += ((goal.x - at.x) * pullBack - at.vx * drag) * dt;
-        at.vy += ((goal.y - at.y) * pullBack - at.vy * drag) * dt;
+        if (!held) {
+          at.vx += ((goal.x - at.x) * pullBack - at.vx * drag) * dt;
+          at.vy += ((goal.y - at.y) * pullBack - at.vy * drag) * dt;
+        }
         at.vt += ((turn - at.turn) * 190 - at.vt * 20) * dt;
-        at.x += at.vx * dt;
-        at.y += at.vy * dt;
+        if (!held) {
+          at.x += at.vx * dt;
+          at.y += at.vy * dt;
+        }
         at.turn += at.vt * dt;
       }
       const out = draw();
@@ -170,7 +184,7 @@ const middle = (covers.length - 1) / 2;
       const sin = Math.sin(angle * DEG);
       const from = `translate(${dx * cos + dy * sin}px, ${dy * cos - dx * sin}px) rotate(${at.turn - angle}deg)`;
       reset();
-      img.animate([{ transform: from }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(0.3, 0.5, 0.2, 1)' });
+      img.animate([{ transform: from }, { transform: 'none' }], { duration: finger ? 280 : 460, easing: 'cubic-bezier(0.3, 0.5, 0.2, 1)' });
     };
 
     const reset = () => {
@@ -223,6 +237,39 @@ const middle = (covers.length - 1) / 2;
     if (!card || e.button !== 0 || !e.isPrimary) return;
     drop?.();
     pull(card.closest<HTMLElement>('.fan')!, card, e);
+  });
+  // Fingers: pulling a cover up or sideways picks it up, moving down still scrolls the page. While the covers are only
+  // partly in view, up scrolls too, to get to the end of the page.
+  let touch: { x: number; y: number; ours: boolean | null } | null = null;
+  document.addEventListener('astro:page-load', () => {
+    const hand = document.querySelector<HTMLElement>('.fan-hand');
+    if (!hand) return;
+    hand.addEventListener(
+      'touchstart',
+      (e) => {
+        const onCard = e.touches.length === 1 && (e.target as Element).closest('.fan-card');
+        touch = onCard ? { x: e.touches[0].clientX, y: e.touches[0].clientY, ours: null } : null;
+      },
+      { passive: true }
+    );
+    hand.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!touch) return;
+        if (touch.ours === null) {
+          const dx = Math.abs(e.touches[0].clientX - touch.x);
+          const dy = e.touches[0].clientY - touch.y;
+          const allSeen = hand.getBoundingClientRect().bottom <= innerHeight;
+          touch.ours = dx > Math.abs(dy) || (dy < 0 && allSeen);
+        }
+        if (touch.ours && e.cancelable) e.preventDefault();
+      },
+      { passive: false }
+    );
+    // holding a cover for a moment before pulling would open the browser's link menu
+    hand.addEventListener('contextmenu', (e) => {
+      if (touch) e.preventDefault();
+    });
   });
   // the browser's own link dragging would take over
   document.addEventListener('dragstart', (e) => {
@@ -285,7 +332,8 @@ const middle = (covers.length - 1) / 2;
     transform-origin: 50% var(--reach);
     transform: rotate(calc((var(--k) + var(--shift, 0)) * var(--step)));
     transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-    /* a finger moving up or down still scrolls the page, sideways pulls the cover */
+    -webkit-touch-callout: none;
+    /* which way a finger pulls or scrolls is decided in the script */
     touch-action: pan-y;
   }
   :global(.fan-held) {
@@ -312,8 +360,10 @@ const middle = (covers.length - 1) / 2;
     box-shadow: 0 8px 22px -4px rgb(0 0 0 / 0.5);
     transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .fan-card:hover img {
-    transform: translateY(-22px);
+  @media (hover: hover) {
+    .fan-card:hover img {
+      transform: translateY(-22px);
+    }
   }
 
   /* tablets keep the row with a smaller hand, phones stack it and fill the width */

@@ -1,5 +1,6 @@
 ---
 import '@fontsource-variable/geist';
+import geistFile from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
 import '@fontsource/caveat/500.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
@@ -96,6 +97,8 @@ const cmdItems: CmdItem[] = [
   <link rel="canonical" href={canonical} />
   {noindex && <meta name="robots" content="noindex" />}
   <meta name="theme-color" content="#1e1e2e" />
+  <!-- fetched early, or the text re-wraps when it arrives and pushes the page down -->
+  <link rel="preload" href={geistFile} as="font" type="font/woff2" crossorigin />
   <link rel="icon" href="/favicon.png?v=3" type="image/png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
   <link rel="manifest" href="/site.webmanifest" />
@@ -130,7 +133,17 @@ const cmdItems: CmdItem[] = [
       function autoFlavor() {
         return matchMedia('(prefers-color-scheme: light)').matches ? 'latte' : 'mocha';
       }
-      function updateCustomCursors() {
+      // Setting these restyles the whole page once more, so a change of theme paints first and the cursor follows.
+      // Without a mouse there is no cursor to colour.
+      function updateCustomCursors(later) {
+        if (!matchMedia('(any-pointer: fine)').matches) return;
+        if (later) {
+          cancelAnimationFrame(window.__cursorFrame);
+          window.__cursorFrame = requestAnimationFrame(function () {
+            window.__cursorFrame = requestAnimationFrame(function () { updateCustomCursors(); });
+          });
+          return;
+        }
         var cs = getComputedStyle(document.documentElement);
         var base = cs.getPropertyValue('--base').trim() || '#1e1e2e';
         var accent = cs.getPropertyValue('--accent').trim() || '#cba6f7';
@@ -161,7 +174,7 @@ const cmdItems: CmdItem[] = [
             document.documentElement.dataset.accent = nextAccent;
           }
           updateMetaThemeColor();
-          updateCustomCursors();
+          updateCustomCursors(transition);
           document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: flavor } }));
           if (nextAccent) {
             document.dispatchEvent(new CustomEvent('accentchange', { detail: { accent: nextAccent } }));
@@ -187,7 +200,7 @@ const cmdItems: CmdItem[] = [
         var currentFlavor = document.documentElement.dataset.theme || 'mocha';
         if (ACCENTS.indexOf(accent) === -1) accent = defaultAccentFor(currentFlavor);
         document.documentElement.dataset.accent = accent;
-        updateCustomCursors();
+        updateCustomCursors(persist);
         if (persist) {
           try { localStorage.setItem('accent-override', accent); } catch (e) {}
         }
@@ -226,7 +239,7 @@ const cmdItems: CmdItem[] = [
           lightMq.addEventListener('change', onSchemeChange);
         }
       } catch (e) {}
-      document.addEventListener('DOMContentLoaded', updateCustomCursors);
+      document.addEventListener('DOMContentLoaded', function () { updateCustomCursors(); });
       if (!window.__consoleHello) {
         window.__consoleHello = true;
         console.log(
@@ -275,7 +288,7 @@ const cmdItems: CmdItem[] = [
           type="button"
           data-footer-cat
           aria-label="back to top"
-          class="cursor-pointer transition-colors hover:text-[var(--accent)]"
+          class="tap cursor-pointer transition-colors hover:text-[var(--accent)]"
           style="color: var(--faint);"
         >
           <span data-face>=^.^=</span><span class="zzz" data-zzz hidden> zzz</span>

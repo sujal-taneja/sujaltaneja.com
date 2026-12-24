@@ -7,7 +7,7 @@ const onNotes = /^\/notes(\/|$)/.test(Astro.url.pathname);
 <span class="clock"><span data-ist-clock></span> IST</span>
 <span class="dot">·</span>
 <span class="tip-host">
-  <button type="button" data-copy-text="curl -L sujaltaneja.com" aria-describedby="curl-tip" class="u-link cursor-pointer border-0 bg-transparent p-0" style="color: var(--faint);">
+  <button type="button" data-copy-text="curl -L sujaltaneja.com" aria-describedby="curl-tip" class="u-link tap cursor-pointer border-0 bg-transparent p-0" style="color: var(--faint);">
     curl
   </button>
   <span id="curl-tip" role="tooltip" data-copy-label class="whisper-tip">this site, in your terminal. click to copy</span>
@@ -15,11 +15,11 @@ const onNotes = /^\/notes(\/|$)/.test(Astro.url.pathname);
 <span class="dot">·</span>
 {onNotes && (
   <>
-    <a href="/rss.xml" class="u-link" style="color: var(--faint);">rss</a>
+    <a href="/rss.xml" class="u-link tap" style="color: var(--faint);">rss</a>
     <span class="dot">·</span>
   </>
 )}
-<a href="/llms.txt" data-astro-prefetch="false" class="u-link" style="color: var(--faint);">llms.txt</a>
+<a href="/llms.txt" data-astro-prefetch="false" class="u-link tap" style="color: var(--faint);">llms.txt</a>
 
 <script>
   function draw() {

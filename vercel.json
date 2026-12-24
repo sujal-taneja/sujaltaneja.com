@@ -12,9 +12,16 @@
       "dest": "/api/card"
     },
     {
-      "src": "^/(cube\\.bin|avatar\\.webp|emojis/.*|previews/.*)$",
+      "src": "^/(cube\\.bin|avatar\\.webp|emojis/.*|previews/.*|library/.*\\.webp)$",
       "headers": {
         "Cache-Control": "public, max-age=31536000, immutable"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/((work|projects|notes|about|library)(/[a-z0-9-]+)?/?)?$",
+      "headers": {
+        "Cache-Control": "public, max-age=300"
       },
       "continue": true
     },
