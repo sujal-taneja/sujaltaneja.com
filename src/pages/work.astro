@@ -71,10 +71,7 @@ import site from '../content/site.json';
 
         {job.quote && (
           <div class="mt-7 grid items-center gap-6 sm:grid-cols-[1fr_290px] sm:gap-8">
-            <blockquote
-              class="border-l-2 pl-5"
-              style="border-color: var(--accent);"
-            >
+            <blockquote>
               <p class="text-[12.5px]" style="color: var(--faint);">
                 {job.quote.meta}
               </p>
@@ -110,7 +107,7 @@ import site from '../content/site.json';
                 width={848}
                 height={550}
                 decoding="async"
-                class="block h-auto w-full brightness-90 transition-all hover:brightness-100"
+                class="block h-auto w-full brightness-90 in-data-[theme=latte]:brightness-100 transition-all hover:brightness-100"
               />
             </a>
           </div>
