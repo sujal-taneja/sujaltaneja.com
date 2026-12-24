@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import XChatSplit from '../components/XChatSplit';
 
 const allNotes = await getCollection('notes');
 const notes = allNotes
@@ -45,17 +46,24 @@ const notes = allNotes
 
         {note.data.cover && (
           <div
+            data-morph-image={note.id}
             class="w-full shrink-0 overflow-hidden rounded-lg border sm:w-44"
             style="border-color: var(--line); background: var(--surface);"
           >
-            <img
-              src={note.data.cover}
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-              class="block h-auto w-full transition-transform duration-200 group-hover:scale-[1.03]"
-            />
+            {note.data.cover === '/previews/xchat.webp' ? (
+              <div class="aspect-[16/10]" aria-hidden="true">
+                <XChatSplit size="thumb" />
+              </div>
+            ) : (
+              <img
+                src={note.data.cover}
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                class="block h-auto w-full transition-transform duration-200 group-hover:scale-[1.03]"
+              />
+            )}
           </div>
         )}
       </a>

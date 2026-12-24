@@ -11,9 +11,10 @@ const projects = defineCollection({
     category: z.enum(['systems', 'ai', 'product', 'oss']),
     year: z.string(),
     status: z.enum(['shipped', 'wip', 'upcoming']).default('shipped'),
-    featured: z.boolean().default(false),
+    featured: z.boolean().default(false), // on the homepage
+    side: z.boolean().default(false), // under "more" on the projects page
     stack: z.array(z.string()),
-    previewType: z.enum(['tardi', 'dendro', 'xchat', 'meow', 'isthatcat', 'tifo']),
+    previewType: z.enum(['tardi', 'dendro', 'xchat', 'meow', 'isthatcat']),
     accent: z.string().default('#cba6f7'),
     links: z.object({
       live: z.string().optional(),

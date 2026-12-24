@@ -42,7 +42,7 @@ export function cubeStage(logic, bin) {
     var map = {
       U: dark ? '--text' : '--base',
       D: downColor,
-      F: '--accent',
+      F: accentName === 'gray' ? '--accent' : '--' + accentName, // the palette's own colour, --accent can be darkened for text
       B: backColor,
       R: rightColor,
       L: dark ? '--surface1' : '--subtext1',
@@ -260,7 +260,7 @@ export function cubeStage(logic, bin) {
     pointerup: function (e) { if (drag && drag.moved < 6) { var f = pick(e); if (f) turn(f, e.shiftKey); if (e.pointerType === 'touch' && logic.cubeTapped) logic.cubeTapped(); } drag = null; if (!calm.matches) { idle = true; run(); } },
     pointercancel: function () { drag = null; if (!calm.matches) { idle = true; run(); } },
     dblclick: function () { if (history.length >= 4) solve(); else scramble(10); },
-    keydown: function (e) { var f = e.key.toUpperCase(); if (AX[f]) { e.preventDefault(); idle = false; turn(f, e.shiftKey); } }
+    keydown: function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return; var f = e.key.toUpperCase(); if (AX[f]) { e.preventDefault(); idle = false; turn(f, e.shiftKey); } }
   };
 
   function tick(now) {

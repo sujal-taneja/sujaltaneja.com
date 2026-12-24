@@ -108,7 +108,9 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPickerOpen(false);
+      if (e.key !== 'Escape') return;
+      setPickerOpen(false);
+      if (pickerRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
     };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);

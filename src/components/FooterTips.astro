@@ -1,13 +1,10 @@
 ---
-// The clock, curl, rss and llms.txt in the footer, each with a small tooltip.
-// Tooltips use .whisper-tip from global.css and open on hover or keyboard focus.
+// The clock, curl, rss and llms.txt in the footer. Only curl has a tooltip, since the word alone doesn't say what it does.
+// It uses .whisper-tip from global.css and opens on hover or keyboard focus.
+// The feed only has notes in it, so rss only shows on the notes pages.
+const onNotes = /^\/notes(\/|$)/.test(Astro.url.pathname);
 ---
-<span class="tip-host" data-clock>
-  <button type="button" class="clock" aria-describedby="clock-tip"><span data-ist-clock></span> IST</button>
-  <span id="clock-tip" role="tooltip" class="whisper-tip clock-tip">
-    <span class="face" data-clock-face></span> <span data-clock-status></span><span class="away" data-clock-away></span>
-  </span>
-</span>
+<span class="clock"><span data-ist-clock></span> IST</span>
 <span class="dot">·</span>
 <span class="tip-host">
   <button type="button" data-copy-text="curl -L sujaltaneja.com" aria-describedby="curl-tip" class="u-link cursor-pointer border-0 bg-transparent p-0" style="color: var(--faint);">
@@ -16,72 +13,24 @@
   <span id="curl-tip" role="tooltip" data-copy-label class="whisper-tip">this site, in your terminal. click to copy</span>
 </span>
 <span class="dot">·</span>
-<span class="tip-host">
-  <a href="/rss.xml" class="u-link" style="color: var(--faint);" aria-describedby="rss-tip">rss</a>
-  <span id="rss-tip" role="tooltip" class="whisper-tip rss-tip">for people who still read blogs <span style="color: var(--accent);">&lt;3</span></span>
-</span>
-<span class="dot">·</span>
-<span class="tip-host">
-  <a href="/llms.txt" data-astro-prefetch="false" class="u-link" style="color: var(--faint);" aria-describedby="llms-tip">llms.txt</a>
-  <span id="llms-tip" role="tooltip" class="whisper-tip at-end">psst, this one&apos;s for the robots <span class="whitespace-nowrap" style="color: var(--accent);">[¬º-°]¬</span></span>
-</span>
+{onNotes && (
+  <>
+    <a href="/rss.xml" class="u-link" style="color: var(--faint);">rss</a>
+    <span class="dot">·</span>
+  </>
+)}
+<a href="/llms.txt" data-astro-prefetch="false" class="u-link" style="color: var(--faint);">llms.txt</a>
 
 <script>
-  let music = false;
-  let checked = 0;
-
-  /** hours in India as a decimal, 18.5 is half past six in the evening */
-  function istHours(now: Date) {
-    return ((now.getUTCHours() + now.getUTCMinutes() / 60 + 5.5) % 24 + 24) % 24;
-  }
-
-  function status(h: number): [face: string, text: string] {
-    // spotify often stays on overnight, so music does not mean awake
-    if (h >= 2 && h < 8) return ['(－_－) zzZ', music ? 'probably asleep, music still on' : 'probably asleep'];
-    const [face, text] =
-      h >= 8 && h < 10 ? ['(˘ω˘)', 'starting the day'] : h >= 10 && h < 23 ? ['( •_•)', 'probably coding'] : ['(⊙_⊙)', 'late-night coding'];
-    return music ? ['(˘▽˘)♪', `${text}, music on`] : [face, text];
-  }
-
-  function away(now: Date) {
-    const diff = 330 + now.getTimezoneOffset();
-    if (diff === 0) return '';
-    return ` · ${Number((Math.abs(diff) / 60).toFixed(1))}h ${diff > 0 ? 'ahead of' : 'behind'} you`;
-  }
-
   function draw() {
-    const root = document.querySelector<HTMLElement>('[data-clock]');
-    if (!root) return;
-    const now = new Date();
-    const h = istHours(now);
-    root.querySelector('[data-ist-clock]')!.textContent = now
+    const clock = document.querySelector('[data-ist-clock]');
+    if (!clock) return;
+    clock.textContent = new Date()
       .toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })
       .toLowerCase();
-
-    const [face, text] = status(h);
-    root.querySelector('[data-clock-face]')!.textContent = face;
-    root.querySelector('[data-clock-status]')!.textContent = text;
-    root.querySelector('[data-clock-away]')!.textContent = away(now);
   }
 
-  async function checkMusic() {
-    if (Date.now() - checked < 60_000) return;
-    checked = Date.now();
-    try {
-      const { track } = await (await fetch('/api/now-playing')).json();
-      music = Boolean(track?.playing);
-      draw();
-    } catch {
-      // the guess is fine without it
-    }
-  }
-
-  document.addEventListener('astro:page-load', () => {
-    draw();
-    const clock = document.querySelector('[data-clock]');
-    clock?.addEventListener('pointerenter', checkMusic);
-    clock?.addEventListener('focusin', checkMusic);
-  });
+  document.addEventListener('astro:page-load', draw);
   setInterval(draw, 20_000);
 </script>
 
@@ -89,56 +38,18 @@
   .dot {
     color: var(--line-strong);
   }
+  .clock {
+    white-space: nowrap;
+  }
   .tip-host {
     position: relative;
     display: inline-flex;
     align-items: center;
   }
-  .clock {
-    border: 0;
-    padding: 0;
-    background: none;
-    font: inherit;
-    color: inherit;
-    white-space: nowrap;
-    transition: color 150ms ease;
-  }
-  .tip-host:hover .clock,
-  .clock:focus-visible {
-    color: var(--ink);
-  }
   .whisper-tip {
     bottom: 100%;
-    left: 50%;
+    /* sticks out no further than llms.txt does, or the page would scroll sideways */
+    right: -56px;
     margin-bottom: 10px;
-    translate: -50% 0;
-  }
-  .whisper-tip.at-end {
-    right: 0;
-    left: auto;
-    translate: none;
-  }
-  .face {
-    color: var(--accent);
-  }
-  .away {
-    color: var(--faint);
-  }
-  /* keep the pills on screen, a hidden one that sticks out still makes the page scroll sideways */
-  @media (max-width: 639px) {
-    .rss-tip {
-      right: -60px;
-      left: auto;
-      translate: none;
-    }
-    .away {
-      display: none;
-    }
-  }
-  @media (max-width: 479px) {
-    .clock-tip {
-      left: -40px;
-      translate: none;
-    }
   }
 </style>

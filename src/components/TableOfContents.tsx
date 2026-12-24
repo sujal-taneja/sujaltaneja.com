@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 export interface TocHeading {
   depth: number;
@@ -89,10 +90,12 @@ export default function TableOfContents({ headings, variant }: TableOfContentsPr
     const el = document.getElementById(slug);
     if (!el) return;
     e.preventDefault();
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // the phone menu pushes the text down while it's open, so it has to be gone before measuring where to scroll
+    flushSync(() => setOpen(false));
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     window.history.replaceState(null, '', `#${slug}`);
     setActiveSlug(slug);
-    setOpen(false);
   };
 
   if (variant === 'desktop') {

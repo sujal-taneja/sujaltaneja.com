@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import LibraryShelf from '../components/LibraryShelf.astro';
 import LinkPeeks from '../components/LinkPeeks.astro';
 import NowPlaying from '../components/NowPlaying.astro';
+import PawPrints from '../components/PawPrints.astro';
 import site from '../content/site.json';
 ---
 <Base title="about" description={site.description}>
@@ -35,7 +36,7 @@ import site from '../content/site.json';
     </p>
     <LibraryShelf>
       <p>
-        Outside of code, I spend time reading <button type="button" data-shelf="manhwas">manhwas</button>, watching <button type="button" data-shelf="movies">movies</button>, listening to <button type="button" data-shelf="music">music</button>, playing with my nephews, tweaking my Linux setup (down to <a href="https://github.com/sujal-taneja/meow-cursors" target="_blank" rel="noopener noreferrer" data-peek="cursors" class="u-link" style="color: var(--accent);">the cursors</a>), and fiddling with a Rubik&apos;s cube. The manhwas I&apos;d recommend are in my <a href="/library" class="u-link" style="color: var(--accent);">library</a>.
+        Outside of code, I spend time reading <button type="button" data-shelf="manhwas">manhwas</button>, watching <button type="button" data-shelf="movies">movies</button>, listening to <button type="button" data-shelf="music">music</button>, playing with my nephews, tweaking my Linux setup (down to <a href="https://github.com/sujal-taneja/meow-cursors" target="_blank" rel="noopener noreferrer" data-peek="cursors" class="u-link" style="color: var(--accent);">the cursors</a>), and fiddling with a Rubik&apos;s cube.
       </p>
     </LibraryShelf>
   </div>
@@ -46,7 +47,7 @@ import site from '../content/site.json';
       <span>currently</span>
       <img src="/emojis/typingcat.webp" alt="" aria-hidden="true" width={26} height={26} loading="lazy" decoding="async" class="h-[26px] w-[26px] rounded select-none" />
     </div>
-    <div class="mt-5 grid items-start gap-x-10 gap-y-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+    <div class="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
       <ul class="space-y-3 text-[15px] leading-relaxed" style="color: var(--sec);">
         <li class="flex items-baseline gap-3">
           <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
@@ -94,4 +95,5 @@ import site from '../content/site.json';
   <p class="font-hand mt-10 inline-block text-[22px] select-none" style="color: var(--sec);">
     thanks for stopping by <span class="inline-block transition-transform duration-150 hover:scale-125" style="color: var(--accent);">&lt;3</span>
   </p>
+  <PawPrints />
 </Base>

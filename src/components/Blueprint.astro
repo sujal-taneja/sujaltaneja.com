@@ -1,0 +1,136 @@
+---
+// Blueprint mode (press x, or ⌘K): the page as a CAD drawing. Whatever is under the pointer gets its width and height
+// drawn as dimension lines. The dashed outlines are in global.css.
+---
+<div class="bp" data-bp aria-hidden="true">
+  <span class="edge start"></span>
+  <span class="edge end"></span>
+  <span class="part" data-part hidden>
+    <span class="dim w"><b data-w></b></span>
+    <span class="dim h"><b data-h></b></span>
+  </span>
+</div>
+
+<script>
+  let pointer: { x: number; y: number } | null = null;
+  const on = () => document.documentElement.classList.contains('blueprint-mode');
+
+  function measure() {
+    const root = document.querySelector<HTMLElement>('[data-bp]');
+    if (!root || !on()) return;
+    const set = (name: string, text: string) => (root.querySelector(`[data-${name}]`)!.textContent = text);
+
+    const part = root.querySelector<HTMLElement>('[data-part]')!;
+    let el = pointer && document.elementFromPoint(pointer.x, pointer.y);
+    if (el instanceof SVGElement) el = el.ownerSVGElement ?? el;
+    // the page itself is not a part
+    part.hidden = !el || el.matches('html, body, main, main > div');
+    if (!el || part.hidden) return;
+
+    const r = el.getBoundingClientRect();
+    Object.assign(part.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    // the lines move to the other side where there is no room
+    part.classList.toggle('below', r.top < 90);
+    part.classList.toggle('before', r.right > innerWidth - 56);
+    set('w', String(Math.round(r.width)));
+    set('h', String(Math.round(r.height)));
+  }
+
+  document.addEventListener('pointermove', (e) => {
+    pointer = { x: e.clientX, y: e.clientY };
+    measure();
+  });
+  addEventListener('scroll', measure, { passive: true });
+  addEventListener('resize', measure);
+  document.addEventListener('astro:page-load', measure);
+  new MutationObserver(measure).observe(document.documentElement, { attributeFilter: ['class'] });
+</script>
+
+<style>
+  .bp {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: none;
+    pointer-events: none;
+    font: 11px/1 'JetBrains Mono', monospace;
+    color: var(--accent);
+  }
+  :global(html.blueprint-mode) .bp {
+    display: block;
+  }
+  /* the two edges of the column, down the whole page */
+  .edge {
+    --edge: calc(max(50% - 410px, 0px) + 16px);
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px dashed color-mix(in srgb, var(--accent) 34%, transparent);
+  }
+  .start {
+    left: var(--edge);
+  }
+  .end {
+    right: var(--edge);
+  }
+  .part {
+    position: absolute;
+    outline: 1px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+  .part[hidden] {
+    display: none;
+  }
+  .dim {
+    position: absolute;
+    display: grid;
+    place-items: center;
+  }
+  .dim b {
+    position: relative;
+    z-index: 1;
+    padding: 2px 5px;
+    font-weight: 500;
+    background: var(--base);
+  }
+  /* the line between two ticks */
+  .dim::before {
+    content: '';
+    position: absolute;
+  }
+  .w {
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 8px);
+    height: 15px;
+    border-inline: 1px solid var(--accent);
+  }
+  .w::before {
+    inset: 7px 0 auto;
+    border-top: 1px solid var(--accent);
+  }
+  .h {
+    top: 0;
+    bottom: 0;
+    left: calc(100% + 8px);
+    width: 15px;
+    border-block: 1px solid var(--accent);
+  }
+  .h::before {
+    inset: 0 auto 0 7px;
+    border-left: 1px solid var(--accent);
+  }
+  .below .w {
+    top: calc(100% + 8px);
+    bottom: auto;
+  }
+  .before .h {
+    right: calc(100% + 8px);
+    left: auto;
+  }
+  @media (min-width: 640px) {
+    .edge {
+      --edge: calc(max(50% - 410px, 0px) + 24px);
+    }
+  }
+</style>

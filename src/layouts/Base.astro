@@ -9,6 +9,10 @@ import { ClientRouter } from 'astro:transitions';
 import { getCollection } from 'astro:content';
 import Analytics from '@vercel/analytics/astro';
 import Navbar from '../components/Navbar';
+import Blueprint from '../components/Blueprint.astro';
+import CopyPaw from '../components/CopyPaw.astro';
+import PageMorph from '../components/PageMorph.astro';
+import PrintSheet from '../components/PrintSheet.astro';
 import FooterTips from '../components/FooterTips.astro';
 import CommandPalette, { type CmdItem } from '../components/CommandPalette';
 import site from '../content/site.json';
@@ -73,7 +77,7 @@ const cmdItems: CmdItem[] = [
   { id: 'act-curl', label: 'copy terminal card command', sublabel: 'curl -L sujaltaneja.com', group: 'actions', action: 'copy-curl', shortcut: ['c'] },
   { id: 'act-cube-scramble', label: 'scramble cube', sublabel: 'double-click the fusion cube', group: 'actions', action: 'cube-scramble' },
   { id: 'act-cube-solve', label: 'solve cube', sublabel: 'unwind back to solved', group: 'actions', action: 'cube-solve' },
-  { id: 'act-blueprint', label: 'toggle blueprint grid', sublabel: 'CAD grid & layout guides', group: 'actions', action: 'toggle-blueprint', shortcut: ['x'] },
+  { id: 'act-blueprint', label: 'toggle blueprint', sublabel: 'grid, outlines, and the size of what you hover', group: 'actions', action: 'toggle-blueprint', shortcut: ['x'] },
   { id: 'act-cursors', label: 'get this cursor', sublabel: 'meow-cursors', group: 'actions', href: 'https://github.com/sujal-taneja/meow-cursors', external: true },
   { id: 'act-theme-cycle', label: 'cycle catppuccin flavor', sublabel: 'mocha → macchiato → frappé → latte', group: 'actions', action: 'cycle-theme', shortcut: ['t'] },
   { id: 'act-theme-mocha', label: 'theme: catppuccin mocha', sublabel: 'darkest flavor', group: 'actions', action: 'set-theme', themeValue: 'mocha' },
@@ -274,7 +278,7 @@ const cmdItems: CmdItem[] = [
           class="cursor-pointer transition-colors hover:text-[var(--accent)]"
           style="color: var(--faint);"
         >
-          =^.^=
+          <span data-face>=^.^=</span><span class="zzz" data-zzz hidden> zzz</span>
         </button>
         <span style="color: var(--line-strong);">·</span>
         <FooterTips />
@@ -282,6 +286,10 @@ const cmdItems: CmdItem[] = [
     </footer>
   </main>
 
+  {!path.startsWith('/notes/') && <PrintSheet />}
+  <Blueprint />
+  <CopyPaw />
+  <PageMorph />
   <Analytics />
 
   <script>
@@ -289,12 +297,21 @@ const cmdItems: CmdItem[] = [
       const cat = document.querySelector<HTMLButtonElement>('[data-footer-cat]');
       if (!cat || cat.dataset.wired) return;
       cat.dataset.wired = '1';
-      cat.addEventListener('pointerenter', () => {
-        cat.textContent = '=^.~=';
-      });
-      cat.addEventListener('pointerleave', () => {
-        cat.textContent = '=^.^=';
-      });
+      const face = cat.querySelector<HTMLElement>('[data-face]')!;
+      const zzz = cat.querySelector<HTMLElement>('[data-zzz]')!;
+      // asleep from midnight to 7 on the clock beside it, and awake while hovered
+      const draw = (hovered: boolean) => {
+        const hour = Number(new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }));
+        const night = hour % 24 < 7;
+        face.textContent = night ? (hovered ? '=o.o=' : '=-.-=') : hovered ? '=^.~=' : '=^.^=';
+        zzz.hidden = !night;
+        // keeps its room, or the cat would slip out from under the pointer
+        zzz.style.visibility = hovered ? 'hidden' : '';
+      };
+      draw(false);
+      const timer = setInterval(() => (cat.isConnected ? draw(cat.matches(':hover')) : clearInterval(timer)), 20_000);
+      cat.addEventListener('pointerenter', () => draw(true));
+      cat.addEventListener('pointerleave', () => draw(false));
       cat.addEventListener('click', () => {
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });

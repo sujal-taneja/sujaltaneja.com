@@ -1,0 +1,65 @@
+---
+// Opening a project or note grows its thumbnail into the big image on its page, and going back shrinks it again.
+// Only the clicked one gets a transition name, and only while the page changes.
+---
+<script>
+  const NAME = 'morph-image';
+  const path = (url: URL) => url.pathname.replace(/\/$/, '') || '/';
+
+  /** the slug of `page` if its thumbnail is on `list` */
+  function slugOn(list: string, page: string) {
+    const [, section, slug] = page.match(/^\/(projects|notes)\/([^/]+)$/) ?? [];
+    return list === `/${section}` || (list === '/' && section === 'projects') ? slug : undefined;
+  }
+
+  function morphing(from: string, to: string, type: string) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // a normal link home lands at the top of the page, far from the list
+    if (to === '/' && type !== 'traverse') return;
+    return slugOn(from, to) ?? slugOn(to, from);
+  }
+
+  const find = (doc: Document, slug: string) => [...doc.querySelectorAll<HTMLElement>(`[data-morph-image="${slug}"]`)];
+  const clear = () =>
+    document
+      .querySelectorAll<HTMLElement>('[data-morph-image]')
+      .forEach((el) => el.style.removeProperty('view-transition-name'));
+
+  let active: string | undefined;
+
+  document.addEventListener('astro:before-preparation', (e) => {
+    clear();
+    active = undefined;
+    const slug = morphing(path(e.from), path(e.to), e.navigationType);
+    // must be on screen, or the image would fly in from nowhere
+    const image = slug && find(document, slug).findLast((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.bottom > 60 && r.top < innerHeight;
+    });
+    if (!image) return;
+    active = slug;
+    image.style.setProperty('view-transition-name', NAME);
+  });
+
+  document.addEventListener('astro:before-swap', (e) => {
+    if (!active) return;
+    find(e.newDocument, active)[0]?.style.setProperty('view-transition-name', NAME);
+    e.viewTransition.finished.finally(clear);
+  });
+</script>
+
+<style is:global>
+  ::view-transition-group(morph-image) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: clip;
+    border-radius: 14px;
+  }
+  ::view-transition-old(morph-image),
+  ::view-transition-new(morph-image) {
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    animation-duration: 260ms;
+  }
+</style>

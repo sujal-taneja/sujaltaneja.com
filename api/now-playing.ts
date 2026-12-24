@@ -8,6 +8,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 type Track = {
   name: string;
   type?: string;
+  explicit?: boolean;
   duration_ms: number;
   external_urls?: { spotify?: string };
   artists: { name: string }[];
@@ -91,8 +92,8 @@ async function nowPlaying(id: string, secret: string, refresh: string) {
     'currently-playing',
     token
   );
-  // podcasts and local files without a Spotify page fall through to the last song
-  if (now?.is_playing && now.item?.type === 'track' && now.item.external_urls?.spotify) {
+  // podcasts, local files without a Spotify page and explicit songs fall through to the last clean song
+  if (now?.is_playing && now.item?.type === 'track' && !now.item.explicit && now.item.external_urls?.spotify) {
     return {
       playing: true,
       ...card(now.item),
@@ -101,8 +102,8 @@ async function nowPlaying(id: string, secret: string, refresh: string) {
       at: Date.now(),
     };
   }
-  const recent = await spotify<{ items: { track: Track; played_at: string }[] }>('recently-played?limit=1', token);
-  const last = recent?.items[0];
+  const recent = await spotify<{ items: { track: Track; played_at: string }[] }>('recently-played?limit=20', token);
+  const last = recent?.items.find((i) => !i.track.explicit);
   return last ? { playing: false, ...card(last.track), playedAt: Date.parse(last.played_at) } : null;
 }
 

@@ -1,0 +1,85 @@
+---
+// Paw prints wandering across the end of /about, in the theme's own colours. Clicking beside them leaves one more, in the accent
+// you have picked. Nothing is saved, it is gone on the next visit.
+const COLORS = ['mauve', 'teal', 'peach', 'pink', 'blue', 'green', 'mauve', 'yellow', 'lavender', 'red', 'sapphire'];
+const STEP = 43;
+
+// wandering along a slow curve, every paw turned its own way
+const TURNS = [-24, 38, -62, 12, 74, -40, 20, -84, 48, -10, 32];
+const paws = TURNS.map((turn, i) => ({
+  color: `var(--${COLORS[(i * 4) % COLORS.length]})`,
+  left: 14 + i * STEP + (i % 3) * 4,
+  top: 41 + 16 * Math.sin((i * STEP) / 74 + 0.5) + (i % 2 ? 11 : -11),
+  turn,
+  opacity: 0.4 + (0.5 * i) / (TURNS.length - 1),
+}));
+---
+<div class="paws" data-paws aria-hidden="true">
+  {paws.map(({ color, left, top, turn, opacity }) => (
+    <svg viewBox="4 5 18 15" style={`fill:${color};opacity:${opacity.toFixed(2)};left:${left}px;top:${top.toFixed(1)}px;rotate:${turn}deg;`}>
+      <ellipse cx="7.4" cy="11.8" rx="1.45" ry="2" transform="rotate(-20 7.4 11.8)" />
+      <ellipse cx="10.8" cy="8.4" rx="1.55" ry="2.2" transform="rotate(-6 10.8 8.4)" />
+      <ellipse cx="15" cy="8.4" rx="1.55" ry="2.2" transform="rotate(6 15 8.4)" />
+      <ellipse cx="18.3" cy="11.8" rx="1.45" ry="2" transform="rotate(20 18.3 11.8)" />
+      <path d="M9.4 16.2C9.4 14.2 11 13 12.9 13C14.8 13 16.4 14.2 16.4 16.2C16.4 17.8 15.2 18.9 13.8 18.9C13.2 18.9 12.9 18.5 12.9 18.5C12.9 18.5 12.6 18.9 12 18.9C10.6 18.9 9.4 17.8 9.4 16.2Z" />
+    </svg>
+  ))}
+</div>
+
+<script>
+  const MOST = 40;
+
+  document.addEventListener('click', (e) => {
+    const area = (e.target as Element).closest<HTMLElement>('[data-paws]');
+    if (!area) return;
+    const box = area.getBoundingClientRect();
+    const paw = area.querySelector('svg')!.cloneNode(true) as SVGElement;
+    const accent = document.documentElement.dataset.accent;
+    paw.setAttribute('class', 'left');
+    paw.setAttribute(
+      'style',
+      `fill:var(--${!accent || accent === 'gray' ? 'accent' : accent});` +
+        `left:${e.clientX - box.left}px;top:${e.clientY - box.top}px;rotate:${Math.round(Math.random() * 60 - 30)}deg`
+    );
+    area.append(paw);
+    const mine = area.querySelectorAll('.left');
+    if (mine.length > MOST) mine[0].remove();
+  });
+</script>
+
+<style>
+  .paws {
+    position: relative;
+    height: 84px;
+    margin-top: 14px;
+    cursor: var(--cursor-pointer, pointer);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .paws :global(svg) {
+    position: absolute;
+    width: 25px;
+    height: auto;
+    translate: -50% -50%;
+  }
+  .paws :global(.left) {
+    animation: stamp 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      scale: 2;
+    }
+  }
+  /* leaves some room to click on phones */
+  @media (max-width: 559px) {
+    svg:nth-child(n + 8):not(.left) {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .paws :global(.left) {
+      animation: none;
+    }
+  }
+</style>

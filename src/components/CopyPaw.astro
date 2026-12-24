@@ -1,0 +1,61 @@
+---
+// Copy any text on the site and a paw print lands where the selection ends, then fades.
+---
+<template id="copy-paw">
+  <svg class="copy-paw" viewBox="4 5 18 15" aria-hidden="true">
+    <ellipse cx="7.4" cy="11.8" rx="1.45" ry="2" transform="rotate(-20 7.4 11.8)"></ellipse>
+    <ellipse cx="10.8" cy="8.4" rx="1.55" ry="2.2" transform="rotate(-6 10.8 8.4)"></ellipse>
+    <ellipse cx="15" cy="8.4" rx="1.55" ry="2.2" transform="rotate(6 15 8.4)"></ellipse>
+    <ellipse cx="18.3" cy="11.8" rx="1.45" ry="2" transform="rotate(20 18.3 11.8)"></ellipse>
+    <path d="M9.4 16.2C9.4 14.2 11 13 12.9 13C14.8 13 16.4 14.2 16.4 16.2C16.4 17.8 15.2 18.9 13.8 18.9C13.2 18.9 12.9 18.5 12.9 18.5C12.9 18.5 12.6 18.9 12 18.9C10.6 18.9 9.4 17.8 9.4 16.2Z"></path>
+  </svg>
+</template>
+
+<script>
+  document.addEventListener('copy', () => {
+    const selection = getSelection();
+    const template = document.querySelector<HTMLTemplateElement>('#copy-paw');
+    if (!template || !selection?.rangeCount || !selection.toString().trim()) return;
+    const end = [...selection.getRangeAt(0).getClientRects()].filter((r) => r.width > 1).at(-1);
+    if (!end) return;
+
+    document.querySelector('body > .copy-paw')?.remove();
+    const paw = template.content.firstElementChild!.cloneNode(true) as SVGElement;
+    const clamp = (n: number, max: number) => Math.min(Math.max(n, 8), max - 34);
+    paw.style.left = `${clamp(end.right + 4, document.documentElement.clientWidth)}px`;
+    paw.style.top = `${clamp(end.top - 16, innerHeight)}px`;
+    paw.addEventListener('animationend', () => paw.remove());
+    document.body.append(paw);
+  });
+</script>
+
+<style is:global>
+  .copy-paw {
+    position: fixed;
+    z-index: 50;
+    width: 26px;
+    fill: var(--accent);
+    pointer-events: none;
+    animation: copy-paw 1100ms ease both;
+  }
+  @keyframes copy-paw {
+    0% {
+      opacity: 0;
+      transform: rotate(14deg) scale(1.5);
+    }
+    14%,
+    55% {
+      opacity: 1;
+      transform: rotate(14deg) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(14deg) scale(1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .copy-paw {
+      animation-timing-function: step-end;
+    }
+  }
+</style>

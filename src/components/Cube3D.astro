@@ -57,6 +57,9 @@
 
 <script>
   import { cubeStage } from '../scripts/cube-stage.js';
+  import { pawCursor } from '../scripts/paw-cursor';
+  import openPaw from '../assets/cursors/grab.svg?raw';
+  import closedPaw from '../assets/cursors/grabbing.svg?raw';
 
   declare global {
     interface Window {
@@ -75,6 +78,13 @@
     const box = document.querySelector<HTMLElement>('[data-cube-root]');
     const canvas = box?.querySelector<HTMLCanvasElement>('canvas');
     if (!box || !canvas) return;
+
+    // an open paw over the cube, closed while holding it
+    const drawPaws = () => {
+      canvas.style.setProperty('--open-paw', pawCursor(openPaw, 0.5, 0.5, 'grab'));
+      canvas.style.setProperty('--closed-paw', pawCursor(closedPaw, 0.5, 0.5385, 'grabbing'));
+    };
+    drawPaws();
 
     let disposed = false;
     cleanup = () => {
@@ -111,7 +121,10 @@
       .then((buf) => {
         if (disposed) return;
         const stage = cubeStage(logic, buf.slice(0));
-        const onPalette = () => stage.update();
+        const onPalette = () => {
+          stage.update();
+          drawPaws();
+        };
         const onScramble = () => stage.scramble(10);
         const onSolve = () => stage.solve();
         document.addEventListener('themechange', onPalette);
@@ -174,7 +187,7 @@
     height: 100%;
     display: block;
     outline: none;
-    cursor: var(--cursor-pointer, pointer);
+    cursor: var(--open-paw, grab);
     touch-action: none;
     opacity: 0;
     transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
@@ -187,7 +200,7 @@
     filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--accent) 18%, transparent));
   }
   canvas:active {
-    cursor: var(--cursor-pointer, grabbing);
+    cursor: var(--closed-paw, grabbing);
     transform: scale(0.995);
   }
   .hand-note {

@@ -1,0 +1,349 @@
+---
+// A hand of manhwa covers standing on the footer line, at the end of the homepage. All of it links to /library.
+import library from '../content/library.json';
+
+const covers = [...library.manhwas.map((m) => m.image), '/library/shelf/105398.webp'];
+const middle = (covers.length - 1) / 2;
+---
+<a href="/library" class="fan">
+  <span class="fan-text">
+    <span class="fan-title">check out my library</span>
+    <span class="fan-more">my manhwa recommendations <span class="arrow" aria-hidden="true">→</span></span>
+  </span>
+  <span class="fan-hand" aria-hidden="true">
+    {covers.map((src, i) => (
+      <span class="fan-card" style={`--k:${i - middle};`}>
+        <img src={src} alt="" width={184} height={270} loading="lazy" decoding="async" />
+      </span>
+    ))}
+  </span>
+</a>
+
+<script>
+  // Opening the library from here deals the covers to their places on that page. Going back is a plain page change:
+  // the fan is cut off at the footer line, and covers flying in would land on top of it.
+  const onScreen = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return r.bottom > 60 && r.top < innerHeight;
+  };
+  const inFan = (doc: Document) => [...doc.querySelectorAll<HTMLImageElement>('.fan-card img')];
+  const inLibrary = (doc: Document) => [...doc.querySelectorAll<HTMLImageElement>('[data-book] img')];
+
+  let covers: string[] = [];
+
+  function name(images: HTMLImageElement[]) {
+    for (const img of images) {
+      const i = covers.indexOf(img.getAttribute('src')!);
+      if (i >= 0) img.style.setProperty('view-transition-name', `cover-${i}`);
+    }
+  }
+  const clear = () =>
+    [...inFan(document), ...inLibrary(document)].forEach((img) => img.style.removeProperty('view-transition-name'));
+
+  document.addEventListener('astro:before-preparation', (e) => {
+    clear();
+    covers = [];
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (e.from.pathname !== '/' || !/^\/library\/?$/.test(e.to.pathname)) return;
+    const images = inFan(document).filter(onScreen);
+    covers = images.map((img) => img.getAttribute('src')!);
+    name(images);
+  });
+
+  document.addEventListener('astro:before-swap', (e) => {
+    if (!covers.length) return;
+    name(inLibrary(e.newDocument));
+    e.viewTransition.ready
+      .then(() => {
+        for (const animation of document.getAnimations()) {
+          const effect = animation.effect as KeyframeEffect;
+          const card = effect.pseudoElement?.match(/^::view-transition-\w+(?:-\w+)?\(cover-(\d)\)$/);
+          if (card) effect.updateTiming({ duration: 480, delay: Number(card[1]) * 35, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        }
+      })
+      .catch(() => {});
+    e.viewTransition.finished.finally(clear);
+  });
+</script>
+
+<script>
+  // Drag a cover out of the hand: it follows the pointer while the others close the gap, and springs back when let go.
+  // A plain click still opens the library.
+  import closedPaw from '../assets/cursors/grabbing.svg?raw';
+  import { pawCursor } from '../scripts/paw-cursor';
+
+  const DEG = Math.PI / 180;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let drop: (() => void) | null = null; // puts everything back at once, for when the page changes mid-drag
+
+  function pull(fan: HTMLElement, card: HTMLElement, down: PointerEvent) {
+    const hand = fan.querySelector<HTMLElement>('.fan-hand')!;
+    const cards = [...hand.querySelectorAll<HTMLElement>('.fan-card')];
+    const img = card.querySelector('img')!;
+    const w = card.offsetWidth;
+    const h = card.offsetHeight;
+    const reach = parseFloat(getComputedStyle(card).transformOrigin.split(' ')[1]);
+    const index = cards.indexOf(card);
+    const angle = (index - (cards.length - 1) / 2) * parseFloat(getComputedStyle(fan).getPropertyValue('--step'));
+
+    // where the middle of the card is when it's lifted this far out of the hand
+    const slot = (lift: number) => {
+      const r = hand.getBoundingClientRect();
+      const d = reach - h / 2 + lift;
+      return { x: r.left + r.width / 2 + Math.sin(angle * DEG) * d, y: r.top + reach - Math.cos(angle * DEG) * d };
+    };
+
+    const start = slot(22);
+    const grab = { x: down.clientX - start.x, y: down.clientY - start.y };
+    const pointer = { x: down.clientX, y: down.clientY };
+    const at = { ...start, turn: angle, vx: 0, vy: 0, vt: 0 };
+    let layer: HTMLElement | null = null;
+    let held: HTMLElement;
+    let raf = 0;
+    let last = 0;
+    let free = false;
+
+    const gap = (closed: boolean) =>
+      cards.forEach((c, i) => {
+        if (closed && c !== card) c.style.setProperty('--shift', i < index ? '0.5' : '-0.5');
+        else c.style.removeProperty('--shift');
+      });
+
+    const lift = () => {
+      // drawn above the page, since the hand itself is cut off at the footer line
+      layer = document.createElement('div');
+      layer.className = 'fan-held';
+      layer.setAttribute('aria-hidden', 'true');
+      held = document.createElement('span');
+      held.style.cssText = `width:${w}px;height:${h}px`;
+      const copy = img.cloneNode() as HTMLImageElement;
+      copy.removeAttribute('loading');
+      held.append(copy);
+      layer.append(held);
+      document.body.append(layer);
+      card.style.opacity = '0';
+      card.setPointerCapture(down.pointerId);
+      card.style.cursor = pawCursor(closedPaw, 0.5, 0.5385, 'grabbing');
+      last = performance.now();
+      draw();
+      raf = requestAnimationFrame(step);
+    };
+
+    const draw = () => {
+      held.style.transform = `translate(${at.x - w / 2}px, ${at.y - h / 2}px) rotate(${at.turn}deg)`;
+      // the part below the footer line comes into view as the card leaves the hand
+      const line = hand.getBoundingClientRect().bottom;
+      const home = slot(22);
+      const out = Math.hypot(at.x - home.x, at.y - home.y);
+      layer!.style.clipPath = out > h ? 'none' : `inset(0 0 ${Math.max(0, innerHeight - line - out * 1.5)}px 0)`;
+      return out;
+    };
+
+    const step = (now: number) => {
+      let time = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const goal = free ? slot(h * 0.95) : { x: pointer.x - grab.x, y: pointer.y - grab.y };
+      const [pullBack, drag] = free ? [170, 21] : [900, 52];
+      while (time > 0) {
+        const dt = Math.min(time, 1 / 240);
+        time -= dt;
+        const turn = free ? angle : Math.max(-16, Math.min(16, at.vx * 0.012));
+        at.vx += ((goal.x - at.x) * pullBack - at.vx * drag) * dt;
+        at.vy += ((goal.y - at.y) * pullBack - at.vy * drag) * dt;
+        at.vt += ((turn - at.turn) * 190 - at.vt * 20) * dt;
+        at.x += at.vx * dt;
+        at.y += at.vy * dt;
+        at.turn += at.vt * dt;
+      }
+      const out = draw();
+      if (!free) gap(out > w * 0.45);
+      else if (Math.hypot(goal.x - at.x, goal.y - at.y) < 26) return slideIn();
+      raf = requestAnimationFrame(step);
+    };
+
+    // the last bit happens inside the hand, so the card goes in behind its neighbours
+    const slideIn = () => {
+      const home = slot(0);
+      const dx = at.x - home.x;
+      const dy = at.y - home.y;
+      const cos = Math.cos(angle * DEG);
+      const sin = Math.sin(angle * DEG);
+      const from = `translate(${dx * cos + dy * sin}px, ${dy * cos - dx * sin}px) rotate(${at.turn - angle}deg)`;
+      reset();
+      img.animate([{ transform: from }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(0.3, 0.5, 0.2, 1)' });
+    };
+
+    const reset = () => {
+      cancelAnimationFrame(raf);
+      layer?.remove();
+      gap(false);
+      card.style.removeProperty('opacity');
+      card.style.removeProperty('cursor');
+      stop();
+      drop = null;
+    };
+
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      if (!layer && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > 6) lift();
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      if (!layer) return reset();
+      stop();
+      // the click that follows a drag shouldn't open the library
+      if (e.type === 'pointerup') {
+        const swallow = (c: Event) => {
+          c.preventDefault();
+          c.stopPropagation();
+        };
+        fan.addEventListener('click', swallow, { capture: true, once: true });
+        setTimeout(() => fan.removeEventListener('click', swallow, true));
+      }
+      if (calm.matches) return reset();
+      free = true;
+      gap(false);
+      card.style.removeProperty('cursor');
+    };
+    const stop = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', up);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+    drop = reset;
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    const card = (e.target as Element).closest<HTMLElement>('.fan-card');
+    if (!card || e.button !== 0 || !e.isPrimary) return;
+    drop?.();
+    pull(card.closest<HTMLElement>('.fan')!, card, e);
+  });
+  // the browser's own link dragging would take over
+  document.addEventListener('dragstart', (e) => {
+    if ((e.target as Element).closest?.('.fan')) e.preventDefault();
+  });
+  document.addEventListener('astro:before-preparation', () => drop?.());
+</script>
+
+<style>
+  .fan {
+    --w: 148px;
+    --reach: calc(var(--w) * 4.32);
+    --step: 5.4deg;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-top: 56px;
+    /* cancels the footer's top margin, so the covers stand on its line */
+    margin-bottom: -48px;
+    text-decoration: none;
+  }
+  .fan-text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 54px;
+  }
+  .fan-title {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+  .fan-more {
+    font-size: 14px;
+    color: var(--accent);
+  }
+  .arrow {
+    display: inline-block;
+    transition: transform 200ms ease;
+  }
+  .fan:hover .arrow {
+    transform: translateX(3px);
+  }
+  .fan-hand {
+    position: relative;
+    flex-shrink: 0;
+    width: calc(var(--w) * 3.38);
+    height: calc(var(--w) * 1.3);
+    /* cut at the footer line only, with room above for a cover going back in */
+    clip-path: inset(-400px -400px 0 -400px);
+    user-select: none;
+  }
+  .fan-card {
+    position: absolute;
+    top: 0;
+    left: calc(50% - var(--w) / 2);
+    width: var(--w);
+    /* every card turns around the same point far below, like a hand of cards */
+    transform-origin: 50% var(--reach);
+    transform: rotate(calc((var(--k) + var(--shift, 0)) * var(--step)));
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    /* a finger moving up or down still scrolls the page, sideways pulls the cover */
+    touch-action: pan-y;
+  }
+  :global(.fan-held) {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  :global(.fan-held span) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+  }
+  .fan-card img,
+  :global(.fan-held img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 184 / 270;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow: 0 8px 22px -4px rgb(0 0 0 / 0.5);
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fan-card:hover img {
+    transform: translateY(-22px);
+  }
+
+  /* tablets keep the row with a smaller hand, phones stack it and fill the width */
+  @media (max-width: 819px) {
+    .fan {
+      --w: clamp(92px, 16.5vw, 134px);
+    }
+    .fan-text {
+      margin-top: calc(var(--w) * 0.36);
+    }
+  }
+  @media (max-width: 559px) {
+    .fan {
+      --w: min(27vw, 126px);
+      flex-direction: column;
+      gap: 44px;
+      margin-top: 64px;
+    }
+    .fan-text {
+      margin-top: 0;
+    }
+    .fan-hand {
+      align-self: center;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fan-card,
+    .fan-card img,
+    .arrow {
+      transition: none;
+    }
+  }
+</style>

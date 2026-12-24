@@ -1,0 +1,68 @@
+---
+// The three paws from meow-cursors in the visitor's theme and accent. Hovering one turns the real cursor into it.
+// The files are copied from github.com/sujal-taneja/meow-cursors, with its click points.
+interface Props {
+  href: string;
+  slug: string;
+}
+const { href, slug } = Astro.props;
+
+const files = import.meta.glob<string>('../assets/cursors/*.svg', { query: '?raw', import: 'default', eager: true });
+// sizes and offsets are in % of the card's height, so it looks the same at any width
+const paws: [name: string, x: number, y: number, style: string][] = [
+  ['grab', 0.5, 0.5, 'width: 72cqh; left: calc(50% - 36cqh); top: 14cqh; rotate: -10deg;'],
+  ['pointer', 0.3654, 0.1731, 'width: 26cqh; left: -6cqh; top: -3cqh; rotate: -24deg;'],
+  ['grab', 0.5, 0.5, 'width: 17cqh; right: 4cqh; top: 11cqh; rotate: 18deg;'],
+  ['grabbing', 0.5, 0.5385, 'width: 19cqh; left: 6cqh; bottom: 5cqh; rotate: 14deg;'],
+  ['grabbing', 0.5, 0.5385, 'width: 36cqh; right: -7cqh; bottom: -10cqh; rotate: -16deg;'],
+];
+const themed = (name: string) =>
+  files[`../assets/cursors/${name}.svg`].replaceAll('{{base}}', 'var(--base)').replaceAll('{{accent}}', 'var(--paw, var(--accent))');
+---
+<a href={href} class="paw-card" data-paw-card data-morph-image={slug} tabindex="-1" aria-hidden="true">
+  {paws.map(([name, x, y, style]) => <span class="paw" style={style} data-cursor={name} data-x={x} data-y={y} set:html={themed(name)} />)}
+</a>
+
+<script>
+  import { pawCursor } from '../scripts/paw-cursor';
+
+  const files = import.meta.glob<string>('../assets/cursors/*.svg', { query: '?raw', import: 'default', eager: true });
+
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const paw = (e.target as Element).closest<HTMLElement>('[data-paw-card] [data-cursor]');
+    if (!paw) return;
+    const { cursor, x, y } = paw.dataset;
+    paw.style.cursor = pawCursor(files[`../assets/cursors/${cursor}.svg`], Number(x), Number(y), cursor!);
+  });
+</script>
+
+<style>
+  .paw-card {
+    position: relative;
+    display: block;
+    aspect-ratio: 1.95;
+    /* the full accent is too loud at this size */
+    --paw: color-mix(in srgb, var(--accent) 45%, var(--surface));
+    container-type: size;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .paw {
+    position: absolute;
+    aspect-ratio: 1;
+  }
+  .paw :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* beside the wider x chat card, both the same height */
+  @media (min-width: 640px) {
+    .paw-card {
+      aspect-ratio: 1.21875;
+    }
+  }
+</style>

@@ -39,6 +39,12 @@
       }
     }
   ],
+  "education": {
+    "school": "Chitkara University",
+    "degree": "B.E. Computer Science and Engineering",
+    "graduating": "2027",
+    "grade": "9.7 CGPA"
+  },
   "about": {
     "intro": "Hey, I'm Sujal Taneja. CS student graduating in 2027, working across products, backends, and AI.",
     "paragraphs": [

@@ -35,7 +35,6 @@ const PREVIEW_IMAGES: Record<string, string> = {
   xchat: '/previews/xchat.webp',
   meow: '/previews/meow-set.png',
   isthatcat: '/previews/isthatcat.webp',
-  tifo: '/previews/tifo.webp',
 };
 const heroImg = PREVIEW_IMAGES[project.data.previewType];
 ---
@@ -116,7 +115,7 @@ const heroImg = PREVIEW_IMAGES[project.data.previewType];
           loading="lazy"
           decoding="async"
           class="shrink-0 select-none"
-          style="width: 30px; height: 30px; max-width: none; transform: translateY(-2px);"
+          style="width: 30px; height: 30px; max-width: none; transform: translate(2px, -7px);"
         />
       </span>
       <span>design doc ready, queued up next.</span>
@@ -125,6 +124,7 @@ const heroImg = PREVIEW_IMAGES[project.data.previewType];
 
   {heroImg && (
     <div
+      data-morph-image={project.id}
       class="mt-8 w-full overflow-hidden rounded-2xl border p-2"
       style="border-color: var(--line); background: var(--surface);"
     >
