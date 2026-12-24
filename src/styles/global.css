@@ -655,6 +655,10 @@ a[aria-current="page"] > .nav-link-inner {
   }
 }
 
+.code-box {
+  position: relative;
+}
+
 .code-copy-btn {
   position: absolute;
   top: 0.6rem;
@@ -662,7 +666,7 @@ a[aria-current="page"] > .nav-link-inner {
   padding: 0.2rem 0.5rem;
   border-radius: 6px;
   border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: var(--surface);
   color: var(--faint);
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   font-size: 11px;
@@ -672,8 +676,8 @@ a[aria-current="page"] > .nav-link-inner {
   transition: opacity 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
-.prose-body pre:hover .code-copy-btn,
-.prose-body pre:focus-within .code-copy-btn,
+.code-box:hover .code-copy-btn,
+.code-box:focus-within .code-copy-btn,
 .code-copy-btn[data-copied="true"] {
   opacity: 1;
 }

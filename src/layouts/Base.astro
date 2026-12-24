@@ -330,7 +330,7 @@ const cmdItems: CmdItem[] = [
 
     function attachCodeCopyButtons() {
       document.querySelectorAll<HTMLElement>('.prose-body pre').forEach((pre) => {
-        if (pre.querySelector('.code-copy-btn')) return;
+        if (pre.parentElement?.classList.contains('code-box')) return;
         const code = pre.querySelector('code');
         if (!code) return;
         const btn = document.createElement('button');
@@ -353,7 +353,11 @@ const cmdItems: CmdItem[] = [
             }, 1500);
           } catch {}
         });
-        pre.appendChild(btn);
+        // next to the scrolling code and not in it, or it would slide away with the lines
+        const box = document.createElement('div');
+        box.className = 'code-box';
+        pre.replaceWith(box);
+        box.append(pre, btn);
 
         const syncScrollFade = () => {
           const canScrollRight = pre.scrollWidth - pre.clientWidth - pre.scrollLeft > 4;
