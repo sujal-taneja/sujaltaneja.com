@@ -71,27 +71,21 @@ import site from '../content/site.json';
 
         {job.quote && (
           <div class="mt-7 grid items-center gap-6 sm:grid-cols-[1fr_290px] sm:gap-8">
-            <blockquote>
-              <p class="text-[12.5px]" style="color: var(--faint);">
+            <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="group block w-fit">
+              <span class="block text-[12.5px]" style="color: var(--faint);">
                 {job.quote.meta}
-              </p>
-              <a
-                href={job.linkHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="u-link mt-1.5 inline-flex items-center gap-2 text-[17px] font-semibold"
-                style="color: var(--ink);"
-              >
-                <span>Introducing Task Management for Fusion <span class="arrow-nudge">↗</span></span>
+              </span>
+              <span class="mt-1.5 flex items-center gap-2 text-[17px] font-semibold" style="color: var(--ink);">
+                <span class="u-link u-title">Introducing Task Management for Fusion <span class="arrow-nudge">↗</span></span>
                 <img src="/emojis/party-parrot.gif" alt="" aria-hidden="true" width={24} height={18} class="inline-block h-[18px] w-[24px] select-none" />
-              </a>
-              <p class="mt-2 text-[14px] italic leading-relaxed" style="color: var(--sec);">
+              </span>
+              <span class="mt-2 block text-[14px] italic leading-relaxed" style="color: var(--sec);">
                 &ldquo;{job.quote.text}&rdquo;
-                <span class="mt-1 block not-italic text-[12.5px]" style="color: var(--faint);">
-                  {job.quote.source}
-                </span>
-              </p>
-            </blockquote>
+              </span>
+              <span class="mt-1 block text-[12.5px]" style="color: var(--faint);">
+                {job.quote.source}
+              </span>
+            </a>
             <a
               href="/previews/fusion-kanban.webp"
               target="_blank"
