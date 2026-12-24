@@ -1,5 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
+import LibraryShelf from '../components/LibraryShelf.astro';
+import LinkPeeks from '../components/LinkPeeks.astro';
+import NowPlaying from '../components/NowPlaying.astro';
+import PawPrints from '../components/PawPrints.astro';
 import site from '../content/site.json';
 ---
 <Base title="about" description={site.description}>
@@ -22,16 +26,19 @@ import site from '../content/site.json';
     />
   </header>
 
-  <div class="mt-8 max-w-[64ch] space-y-5 text-[15px] leading-relaxed" style="color: var(--sec);">
+  <div class="relative mt-8 max-w-[64ch] space-y-5 text-[15px] leading-relaxed" style="color: var(--sec);">
+    <LinkPeeks />
     <p>
       Most recently, I wrapped up a six-month <a href="/work" class="u-link" style="color: var(--accent);">internship at Autodesk on Fusion</a>, working across React, TypeScript, Node.js GraphQL, and the C++ desktop client to help take Task Management from early MVP to launch.
     </p>
     <p>
       Most of my side time goes into building <a href="/projects/tardi" class="u-link" style="color: var(--accent);">tardi</a> (a durable workflow engine on Postgres), reading DDIA, and shipping occasional <a href="/projects/catppuccin-x-chat" class="u-link" style="color: var(--accent);">Catppuccin</a> and open-source fixes for tools I use every day.
     </p>
-    <p>
-      Outside of code, I spend time reading manhwas, watching movies, playing with my nephews, tweaking my Linux setup (down to <a href="https://github.com/sujal-taneja/meow-cursors" target="_blank" rel="noopener noreferrer" class="u-link" style="color: var(--accent);">the cursors</a>), and fiddling with a Rubik&apos;s cube.
-    </p>
+    <LibraryShelf>
+      <p>
+        Outside of code, I spend time reading <button type="button" data-shelf="manhwas">manhwas</button>, watching <button type="button" data-shelf="movies">movies</button>, listening to <button type="button" data-shelf="music">music</button>, playing with my nephews, tweaking my Linux setup (down to <a href="https://github.com/sujal-taneja/meow-cursors" target="_blank" rel="noopener noreferrer" data-peek="cursors" class="u-link" style="color: var(--accent);">the cursors</a>), and fiddling with a Rubik&apos;s cube.
+      </p>
+    </LibraryShelf>
   </div>
 
   <!-- Clean hairline section instead of a boxed card -->
@@ -40,20 +47,23 @@ import site from '../content/site.json';
       <span>currently</span>
       <img src="/emojis/typingcat.webp" alt="" aria-hidden="true" width={26} height={26} loading="lazy" decoding="async" class="h-[26px] w-[26px] rounded select-none" />
     </div>
-    <ul class="mt-5 space-y-3 text-[15px] leading-relaxed" style="color: var(--sec);">
-      <li class="flex items-baseline gap-3">
-        <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
-        <span>building <a href="/projects/tardi" class="u-link" style="color: var(--accent);">tardi</a></span>
-      </li>
-      <li class="flex items-baseline gap-3">
-        <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
-        <span>writing <a href="/notes" class="u-link" style="color: var(--accent);">notes</a> when debugging something interesting</span>
-      </li>
-      <li class="flex items-baseline gap-3">
-        <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
-        <span>looking for new-grad swe roles</span>
-      </li>
-    </ul>
+    <div class="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+      <ul class="space-y-3 text-[15px] leading-relaxed" style="color: var(--sec);">
+        <li class="flex items-baseline gap-3">
+          <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
+          <span>building <a href="/projects/tardi" class="u-link" style="color: var(--accent);">tardi</a></span>
+        </li>
+        <li class="flex items-baseline gap-3">
+          <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
+          <span>writing <a href="/notes" class="u-link" style="color: var(--accent);">notes</a> when debugging something interesting</span>
+        </li>
+        <li class="flex items-baseline gap-3">
+          <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
+          <span>looking for new-grad swe roles</span>
+        </li>
+      </ul>
+      <NowPlaying />
+    </div>
   </section>
 
   <section class="mt-12 flex flex-wrap items-center gap-1.5 text-[13px] sm:gap-2.5">
@@ -85,4 +95,5 @@ import site from '../content/site.json';
   <p class="font-hand mt-10 inline-block text-[22px] select-none" style="color: var(--sec);">
     thanks for stopping by <span class="inline-block transition-transform duration-150 hover:scale-125" style="color: var(--accent);">&lt;3</span>
   </p>
+  <PawPrints />
 </Base>

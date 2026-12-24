@@ -22,9 +22,59 @@ interface CommandPaletteProps {
 // Already shown in the hint row under the input, so only listed when searching.
 const HINT_ROW_ACTIONS: CmdItem['action'][] = ['cycle-theme', 'toggle-blueprint', 'copy-curl'];
 
+type Shortcut = { label: string; keys: string; run: string };
+
+// `run` is what Enter or a click does: a path, or one of the names in runShortcut
+const SHORTCUTS: { group: string; rows: Shortcut[] }[] = [
+  {
+    group: 'go to',
+    rows: [
+      { label: 'home', keys: 'g h', run: '/' },
+      { label: 'work', keys: 'g w', run: '/work' },
+      { label: 'projects', keys: 'g p', run: '/projects' },
+      { label: 'notes', keys: 'g n', run: '/notes' },
+      { label: 'about', keys: 'g a', run: '/about' },
+      { label: 'library', keys: 'g l', run: '/library' },
+    ],
+  },
+  {
+    group: 'actions',
+    rows: [
+      { label: 'search', keys: '⌘ k', run: 'search' },
+      { label: 'cycle flavor', keys: 't', run: 'theme' },
+      { label: 'blueprint', keys: 'x', run: 'blueprint' },
+      { label: 'copy curl', keys: 'c', run: 'curl' },
+    ],
+  },
+  {
+    group: 'cube on home, click it first',
+    rows: [
+      { label: 'turn a face', keys: 'u d l r f b', run: 'cube' },
+      { label: 'turn it the other way', keys: 'shift + face', run: 'cube' },
+    ],
+  },
+];
+const SHORTCUT_ROWS = SHORTCUTS.flatMap((g) => g.rows);
+
+/** The line beside the picked row, sliding between rows */
+function Rail({ id, still }: { id: string; still: boolean | null }) {
+  return (
+    <motion.span
+      layoutId={id}
+      aria-hidden="true"
+      transition={still ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 36 }}
+      className="pointer-events-none absolute top-1 bottom-1 -left-[15px] w-[1.5px] rounded-full"
+      style={{ backgroundColor: 'var(--accent)' }}
+    />
+  );
+}
+
 export default function CommandPalette({ items, email }: CommandPaletteProps) {
   const reducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [helpRow, setHelpRow] = useState(0);
+  const helpRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
@@ -32,6 +82,9 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const activeBtnRef = useRef<HTMLButtonElement>(null);
   const usingKeyboardRef = useRef(false);
+  // the panel stays in the page while it fades out, so ask this instead of looking for it
+  const openRef = useRef(open);
+  openRef.current = open;
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -46,7 +99,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
 
   const toggleBlueprint = () => {
     const on = document.documentElement.classList.toggle('blueprint-mode');
-    showToast(on ? 'blueprint grid on · press x to exit' : 'blueprint grid off');
+    showToast(on ? 'blueprint on · press x to exit' : 'blueprint off');
   };
 
   const cycleTheme = () => {
@@ -93,19 +146,30 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         resetChord();
+        if (document.querySelector('dialog[open]')) return; // an enlarged picture covers everything
+        setHelp(false);
         setOpen((v) => !v);
         return;
       }
       if (e.key === 'Escape') {
         resetChord();
         setOpen(false);
+        setHelp(false);
         return;
       }
 
       if (e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target)) return;
-      if (document.querySelector('[role="dialog"]')) return;
+      // the shortcuts still work while their list is open
+      if (openRef.current || document.querySelector('[role="dialog"]:not([data-panel]), dialog[open]')) return;
 
       const key = e.key.toLowerCase();
+
+      if (key === '?') {
+        e.preventDefault();
+        resetChord();
+        setHelp((v) => !v);
+        return;
+      }
 
       if (chordPrefix === 'g') {
         resetChord();
@@ -115,9 +179,11 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
           p: '/projects',
           n: '/notes',
           a: '/about',
+          l: '/library',
         };
         if (routes[key]) {
           e.preventDefault();
+          setHelp(false);
           navigate(routes[key]);
         }
         return;
@@ -131,18 +197,21 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
 
       if (key === 't') {
         e.preventDefault();
+        setHelp(false);
         cycleTheme();
         return;
       }
 
       if (key === 'c') {
         e.preventDefault();
+        setHelp(false);
         copyCurl();
         return;
       }
 
       if (key === 'x') {
         e.preventDefault();
+        setHelp(false);
         toggleBlueprint();
       }
     };
@@ -162,6 +231,39 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
     };
   }, []);
 
+  // While either panel is open: Tab stays inside, the page behind doesn't scroll, and closing gives the focus back
+  const modal = open || help;
+  useEffect(() => {
+    if (!modal) return;
+    const before = document.activeElement as HTMLElement | null;
+    const root = document.documentElement;
+    root.style.overflow = 'hidden';
+    root.style.scrollbarGutter = 'stable';
+
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const panel = openRef.current ? inputRef.current?.closest('[role="dialog"]') : helpRef.current;
+      if (!panel) return;
+      e.preventDefault();
+      const stops = [...panel.querySelectorAll<HTMLElement>('input, button')];
+      const at = stops.indexOf(document.activeElement as HTMLElement);
+      const next = at < 0 ? (e.shiftKey ? stops.length - 1 : 0) : (at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length;
+      stops[next]?.focus();
+    };
+    window.addEventListener('keydown', onTab);
+
+    return () => {
+      window.removeEventListener('keydown', onTab);
+      root.style.removeProperty('overflow');
+      root.style.removeProperty('scrollbar-gutter');
+      const now = document.activeElement as HTMLElement | null;
+      // a shortcut may have moved it on purpose, like the one that focuses the cube
+      if (now && now !== document.body && !now.closest('[role="dialog"]')) return;
+      now?.blur();
+      if (before?.isConnected && before !== document.body) before.focus({ preventScroll: true });
+    };
+  }, [modal]);
+
   useEffect(() => {
     if (open) {
       setQuery('');
@@ -169,6 +271,31 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
       setTimeout(() => inputRef.current?.focus(), 20);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!help) return;
+    setHelpRow(0);
+    helpRef.current?.focus();
+  }, [help]);
+
+  useEffect(() => {
+    if (!help) return;
+    const onHelpKey = (e: KeyboardEvent) => {
+      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      if (step) {
+        e.preventDefault();
+        usingKeyboardRef.current = true;
+        const next = (helpRow + step + SHORTCUT_ROWS.length) % SHORTCUT_ROWS.length;
+        setHelpRow(next);
+        helpRef.current?.querySelectorAll('[data-row]')[next]?.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter' && document.activeElement === helpRef.current) {
+        e.preventDefault();
+        runShortcut(SHORTCUT_ROWS[helpRow]);
+      }
+    };
+    window.addEventListener('keydown', onHelpKey);
+    return () => window.removeEventListener('keydown', onHelpKey);
+  }, [help, helpRow]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -237,6 +364,26 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
     window.addEventListener('keydown', onDialogKey);
     return () => window.removeEventListener('keydown', onDialogKey);
   }, [open, ordered, selected]);
+
+  const runShortcut = ({ run }: Shortcut) => {
+    setHelp(false);
+    if (run === 'search') setOpen(true);
+    else if (run === 'theme') cycleTheme();
+    else if (run === 'blueprint') toggleBlueprint();
+    else if (run === 'curl') copyCurl();
+    else if (run === 'cube') {
+      // focused, so its keys work right away
+      const focusCube = () => {
+        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+        document.querySelector<HTMLElement>('[data-cube-root] canvas')?.focus({ preventScroll: true });
+      };
+      if (window.location.pathname === '/') focusCube();
+      else {
+        document.addEventListener('astro:page-load', () => setTimeout(focusCube, 450), { once: true });
+        navigate('/');
+      }
+    } else navigate(run);
+  };
 
   const runItem = (item: CmdItem) => {
     setOpen(false);
@@ -317,6 +464,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
               role="dialog"
               aria-modal="true"
               aria-label="Command palette"
+              data-panel
               initial={reducedMotion ? false : { opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
@@ -333,6 +481,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="where to?"
+                  aria-label="search pages, projects, notes and actions"
                   className="w-full bg-transparent text-[19px] font-medium tracking-[-0.02em] outline-none placeholder:font-normal placeholder:opacity-45"
                   style={{ color: 'var(--ink)' }}
                 />
@@ -371,7 +520,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                     className="cursor-pointer border-0 bg-transparent p-0 transition-colors hover:text-[var(--ink)]"
                   >
                     <span className="font-mono-code mr-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>x</span>
-                    blueprint grid
+                    blueprint
                   </button>
                   <button
                     type="button"
@@ -383,6 +532,17 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                   >
                     <span className="font-mono-code mr-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>c</span>
                     copy curl
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      setHelp(true);
+                    }}
+                    className="cursor-pointer border-0 bg-transparent p-0 transition-colors hover:text-[var(--ink)]"
+                  >
+                    <span className="font-mono-code mr-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>?</span>
+                    shortcuts
                   </button>
                 </div>
               )}
@@ -432,17 +592,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                               style={{ color: active ? 'var(--ink)' : 'var(--sec)' }}
                             >
                               {active && (
-                                <motion.span
-                                  layoutId="cmdk-rail"
-                                  aria-hidden="true"
-                                  transition={
-                                    reducedMotion
-                                      ? { duration: 0 }
-                                      : { type: 'spring', stiffness: 500, damping: 36 }
-                                  }
-                                  className="pointer-events-none absolute top-1 bottom-1 -left-[15px] w-[1.5px] rounded-full"
-                                  style={{ backgroundColor: 'var(--accent)' }}
-                                />
+                                <Rail id="cmdk-rail" still={reducedMotion} />
                               )}
                               <span
                                 className="truncate text-[14.5px]"
@@ -476,6 +626,98 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                     </div>
                   ))
                 )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {help && (
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-6 pt-[15vh] pb-10"
+            style={{ backgroundColor: 'var(--bg)' }}
+            onClick={() => setHelp(false)}
+          >
+            <motion.div
+              ref={helpRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Shortcuts"
+              data-shortcuts
+              data-panel
+              initial={reducedMotion ? false : { opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={reducedMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-[520px] outline-none"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                className="flex items-baseline justify-between gap-4 border-b pb-3.5"
+                style={{ borderColor: 'var(--line-strong)' }}
+              >
+                <h2 className="text-[19px] font-medium tracking-[-0.02em]" style={{ color: 'var(--ink)' }}>
+                  shortcuts
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setHelp(false)}
+                  className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[12px] transition-colors hover:text-[var(--ink)]"
+                  style={{ color: 'var(--faint)' }}
+                >
+                  esc
+                </button>
+              </div>
+              <div
+                className="mt-6"
+                onMouseMove={() => {
+                  usingKeyboardRef.current = false;
+                }}
+              >
+                {SHORTCUTS.map(({ group, rows }) => (
+                  <div key={group} className="mb-5 last:mb-0">
+                    <div className="mb-1.5 text-[11.5px]" style={{ color: 'var(--faint)' }}>
+                      {group}
+                    </div>
+                    <div className="border-l pl-3.5" style={{ borderColor: 'var(--line)' }}>
+                      {rows.map((row) => {
+                        const idx = SHORTCUT_ROWS.indexOf(row);
+                        const active = idx === helpRow;
+                        return (
+                          <button
+                            key={row.label}
+                            type="button"
+                            data-row
+                            onMouseEnter={() => {
+                              if (!usingKeyboardRef.current) setHelpRow(idx);
+                            }}
+                            onFocus={() => setHelpRow(idx)}
+                            onClick={() => runShortcut(row)}
+                            className="relative flex w-full cursor-pointer items-baseline justify-between gap-4 py-1.5 text-left transition-colors"
+                            style={{ color: active ? 'var(--ink)' : 'var(--sec)' }}
+                          >
+                            {active && <Rail id="shortcuts-rail" still={reducedMotion} />}
+                            <span className="text-[14.5px]" style={{ fontWeight: active ? 500 : 400 }}>
+                              {row.label}
+                            </span>
+                            <span
+                              className="font-mono-code shrink-0 text-[11px] tracking-wider"
+                              style={{ color: active ? 'var(--accent)' : 'var(--faint)' }}
+                            >
+                              {row.keys}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             </motion.div>
           </motion.div>

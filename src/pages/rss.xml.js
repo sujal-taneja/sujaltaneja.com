@@ -11,6 +11,7 @@ export async function GET(context) {
     title: `${site.name}: notes`,
     description: 'Write-ups on systems, browser internals, and shipping software.',
     site: context.site,
+    trailingSlash: false,
     items: notes.map((note) => ({
       title: note.data.title,
       description: note.data.summary,

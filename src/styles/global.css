@@ -275,6 +275,8 @@ a[aria-current="page"] > .nav-link-inner {
 [data-accent="blue"] { --accent: var(--blue); }
 [data-accent="lavender"] { --accent: var(--lavender); }
 [data-accent="gray"] { --accent: var(--subtext0); }
+/* the light theme's default: its own teal is too pale to read as link text or behind the white on a button */
+[data-theme="latte"][data-accent="teal"] { --accent: #127277; }
 
 .cta-primary {
   background: var(--accent);
@@ -491,6 +493,14 @@ a[aria-current="page"] > .nav-link-inner {
   background: var(--surface);
 }
 
+/* clears the navbar and the menu bar under it */
+@media (max-width: 1179.98px) {
+  .prose-body h2,
+  .prose-body h3 {
+    scroll-margin-top: 8.75rem;
+  }
+}
+
 @media (min-width: 1180px) {
   .toc-mobile {
     display: none;
@@ -569,6 +579,7 @@ a[aria-current="page"] > .nav-link-inner {
 }
 
 .prose-body :not(pre) > code {
+  overflow-wrap: anywhere;
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.84em;
   padding: 0.08rem 0.3rem;
@@ -585,6 +596,15 @@ a[aria-current="page"] > .nav-link-inner {
   column-gap: 0.45rem;
   row-gap: 0.2rem;
   align-items: center;
+}
+
+.stack-logo {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 0.4rem;
+  fill: currentColor;
+  vertical-align: -2px;
 }
 
 .stack-list > span:not(:last-child)::after {
@@ -624,19 +644,19 @@ a[aria-current="page"] > .nav-link-inner {
   mask-image: linear-gradient(to left, transparent, #000 32px);
 }
 
-.home-wide-link {
-  display: none;
+/* Hovering a project on home fades the others */
+.home-projects > li {
+  transition: opacity 200ms ease;
 }
 
-@media (min-width: 1240px) {
-  .home-inline-thumb,
-  .home-inline-link {
-    display: none;
+@media (hover: hover) {
+  .home-projects:has(> li:hover) > li:not(:hover) {
+    opacity: 0.5;
   }
+}
 
-  .home-wide-link {
-    display: block;
-  }
+.code-box {
+  position: relative;
 }
 
 .code-copy-btn {
@@ -646,7 +666,7 @@ a[aria-current="page"] > .nav-link-inner {
   padding: 0.2rem 0.5rem;
   border-radius: 6px;
   border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: var(--surface);
   color: var(--faint);
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   font-size: 11px;
@@ -656,8 +676,8 @@ a[aria-current="page"] > .nav-link-inner {
   transition: opacity 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
-.prose-body pre:hover .code-copy-btn,
-.prose-body pre:focus-within .code-copy-btn,
+.code-box:hover .code-copy-btn,
+.code-box:focus-within .code-copy-btn,
 .code-copy-btn[data-copied="true"] {
   opacity: 1;
 }
@@ -901,7 +921,7 @@ html.theme-melting blockquote {
   animation: pikaHop 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Borderless frosted whisper tooltips (IST timezone + name pronunciation) */
+/* Borderless frosted whisper tooltips (footer + name pronunciation) */
 .whisper-tip {
   position: absolute;
   z-index: 30;
@@ -923,7 +943,8 @@ html.theme-melting blockquote {
   transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.group\/ist:hover .whisper-tip,
+.tip-host:hover .whisper-tip,
+.tip-host:has(:focus-visible) .whisper-tip,
 .group\/name:hover .whisper-tip {
   opacity: 1;
   transform: translateY(0);
@@ -937,7 +958,7 @@ html.theme-melting blockquote {
   display: none;
 }
 
-/* CAD blueprint grid mode (press x or toggle via ⌘K) */
+/* Blueprint mode, press x or ⌘K. The dimension lines are in Blueprint.astro */
 html.blueprint-mode body {
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px),
@@ -945,9 +966,62 @@ html.blueprint-mode body {
   background-size: 24px 24px;
 }
 
-html.blueprint-mode main,
-html.blueprint-mode main section,
-html.blueprint-mode footer {
-  outline: 1px dashed color-mix(in srgb, var(--accent) 28%, transparent);
-  outline-offset: 4px;
+html.blueprint-mode :is(main header, main section, main article, main li, main p, main figure, .fan, [data-paws], footer) {
+  outline: 1px dashed color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+html.blueprint-mode :is([data-morph-image], main canvas, main figure img, .fan-card, .cta-primary, .cta-secondary) {
+  outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* A printed note: black on white, without the parts that only work on screen. Other pages print PrintSheet.astro */
+@media print {
+  @page {
+    margin: 18mm 16mm;
+  }
+
+  html[data-theme][data-accent] {
+    --base: #fff;
+    --mantle: #f6f6f6;
+    --crust: #fff;
+    --surface0: #ddd;
+    --surface1: #ccc;
+    --text: #111;
+    --subtext1: #333;
+    --subtext0: #333;
+    --overlay2: #666;
+    --accent: #111;
+    color-scheme: light;
+  }
+
+  html[data-theme] .astro-code,
+  html[data-theme] .astro-code span {
+    color: var(--shiki-latte) !important;
+  }
+
+  .prose-body :is(pre, figure, blockquote, img) {
+    break-inside: avoid;
+  }
+
+  .prose-body pre {
+    white-space: pre-wrap;
+  }
+
+  .prose-body :is(h2, h3) {
+    break-after: avoid;
+  }
+
+  body > :not(main, .sheet),
+  main > footer,
+  .code-copy-btn,
+  a[href="/notes"],
+  .prose-body ~ *,
+  main astro-island {
+    display: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
 }

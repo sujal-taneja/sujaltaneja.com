@@ -34,6 +34,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 
   {note.data.cover && (
     <div
+      data-morph-image={note.id}
       class="mt-7 max-w-[68ch] overflow-hidden rounded-2xl border p-2"
       style="border-color: var(--line); background: var(--surface);"
     >

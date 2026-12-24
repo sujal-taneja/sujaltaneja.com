@@ -1,0 +1,140 @@
+---
+// Clicking an <a data-zoom> grows its image over the page from where it sits. A click, Esc or scrolling puts it back.
+// The link still opens the plain file without JS, or with ctrl/cmd click.
+---
+<dialog class="zoom" data-zoom-dialog aria-label="Enlarged screenshot">
+  <figure>
+    <img data-zoom-image alt="" />
+    <figcaption data-zoom-caption></figcaption>
+  </figure>
+</dialog>
+
+<script>
+  const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  let thumb: HTMLImageElement | null = null;
+  let closing = false;
+
+  const duration = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320);
+
+  /** where the picture itself is, without the empty bars object-fit leaves around it */
+  function pictureRect(img: HTMLImageElement) {
+    const r = img.getBoundingClientRect();
+    const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+    const [w, h] = [img.naturalWidth * scale, img.naturalHeight * scale];
+    return { x: r.x + (r.width - w) / 2, y: r.y + (r.height - h) / 2, w };
+  }
+
+  function fromThumb(big: HTMLImageElement) {
+    const a = pictureRect(thumb!);
+    const b = big.getBoundingClientRect();
+    return `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${a.w / b.width})`;
+  }
+
+  async function open(link: HTMLAnchorElement) {
+    const dialog = document.querySelector<HTMLDialogElement>('[data-zoom-dialog]')!;
+    const big = dialog.querySelector<HTMLImageElement>('[data-zoom-image]')!;
+    thumb = link.querySelector('img')!;
+    big.src = thumb.src;
+    big.alt = thumb.alt;
+    await Promise.all([big.decode(), thumb.decode()]).catch(() => {});
+    // a little above its real size is still sharp enough
+    big.style.setProperty('--w', `${big.naturalWidth * 1.1}px`);
+    big.style.setProperty('--ratio', String(big.naturalWidth / big.naturalHeight));
+    dialog.querySelector('[data-zoom-caption]')!.textContent = link.closest('figure')?.querySelector('figcaption')?.textContent ?? '';
+    dialog.showModal();
+    dialog.dataset.shown = '';
+    big.animate([{ transform: fromThumb(big) }, { transform: 'none' }], { duration: duration(), easing: EASE });
+    thumb.style.visibility = 'hidden';
+  }
+
+  async function close(dialog: HTMLDialogElement) {
+    if (closing || !dialog.open) return;
+    closing = true;
+    delete dialog.dataset.shown;
+    const big = dialog.querySelector<HTMLImageElement>('[data-zoom-image]')!;
+    await big.animate([{ transform: 'none' }, { transform: fromThumb(big) }], { duration: duration(), easing: EASE }).finished.catch(() => {});
+    thumb!.style.visibility = '';
+    dialog.close();
+    closing = false;
+  }
+
+  document.addEventListener('click', (e) => {
+    const dialog = document.querySelector<HTMLDialogElement>('[data-zoom-dialog]');
+    if (!dialog) return;
+    if (dialog.open) return void close(dialog);
+    const link = (e.target as Element).closest<HTMLAnchorElement>('a[data-zoom]');
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    open(link);
+  });
+
+  // Esc, which would close it without the animation
+  document.addEventListener(
+    'cancel',
+    (e) => {
+      if (!(e.target instanceof HTMLDialogElement) || !e.target.matches('[data-zoom-dialog]')) return;
+      e.preventDefault();
+      close(e.target);
+    },
+    true
+  );
+
+  addEventListener(
+    'scroll',
+    () => {
+      const dialog = document.querySelector<HTMLDialogElement>('[data-zoom-dialog][open]');
+      if (dialog) close(dialog);
+    },
+    { passive: true }
+  );
+</script>
+
+<style>
+  .zoom {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: hidden;
+    cursor: zoom-out;
+    outline: none;
+  }
+  .zoom[open] {
+    display: grid;
+    place-items: center;
+  }
+  .zoom::backdrop {
+    background: color-mix(in srgb, var(--base) 88%, transparent);
+    opacity: 0;
+    transition: opacity 260ms ease;
+  }
+  .zoom[data-shown]::backdrop {
+    opacity: 1;
+  }
+  img {
+    display: block;
+    width: min(var(--w), 92vw, 82vh * var(--ratio));
+    height: auto;
+    max-width: none;
+    border-radius: 12px;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 0.4);
+    transform-origin: 0 0;
+  }
+  figcaption {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--sec);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  .zoom[data-shown] figcaption {
+    opacity: 1;
+  }
+</style>

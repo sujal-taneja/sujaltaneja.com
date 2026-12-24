@@ -1,0 +1,250 @@
+---
+// The whole site on one A4 page: what prints from any page except a note.
+// `npm run resume` saves it as sheet.pdf, with the dev server on. /resume.pdf is a separate file.
+import { getCollection } from 'astro:content';
+import XChatSplit from './XChatSplit';
+import site from '../content/site.json';
+
+const job = site.experience[0];
+// College and CGPA are for the PDF only, which is printed from the dev server, so the built site never contains them.
+const school = import.meta.env.DEV ? site.education : null;
+const projects = (await getCollection('projects', (p) => p.data.featured)).sort((a, b) => a.data.order - b.data.order);
+const [note] = (await getCollection('notes', (n) => !n.data.draft && n.data.featured)).sort((a, b) =>
+  b.data.date.localeCompare(a.data.date)
+);
+
+const IMAGES: Record<string, string> = {
+  tardi: '/previews/tardi.png',
+  dendro: '/previews/dendro.png',
+  isthatcat: '/previews/isthatcat-thumb.webp',
+};
+// where the summary on the site is too much for a quick read
+const PLAIN: Record<string, string> = {
+  'catppuccin-x-chat': "Makes X's new chat follow your Catppuccin theme, which normal themes can't reach.",
+};
+const STATUS: Record<string, string> = { wip: 'building', upcoming: 'up next' };
+
+const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '');
+const contact = [
+  { href: `mailto:${site.email}`, text: site.email },
+  ...[site.url, site.github, site.linkedin].map((href) => ({ href, text: bare(href) })),
+];
+---
+<div class="sheet">
+  <header>
+    <div>
+      <h1>{site.name}</h1>
+      <p class="lead">{site.headline}</p>
+      {school ? (
+        <>
+          <p>{school.degree} at {school.school}, graduating in {school.graduating}, {school.grade}</p>
+          <p>Looking for new-grad software roles.</p>
+        </>
+      ) : (
+        <p>CS student graduating in 2027, looking for new-grad software roles.</p>
+      )}
+      <p class="contact">{contact.map(({ href, text }) => <a href={href}>{text}</a>)}</p>
+    </div>
+    <img class="avatar" src="/avatar.webp" alt="" loading="lazy" />
+  </header>
+
+  <section>
+    <h2>experience</h2>
+    <div>
+      <div class="top">
+        <h3>{job.company}, {job.team}</h3>
+        <span>{job.period}</span>
+      </div>
+      <p>{job.role}</p>
+      <ul>{job.highlights.map((line) => <li>{line}</li>)}</ul>
+      <p class="launch">
+        <a href={job.linkHref}>Introducing Task Management for Fusion ↗</a>
+        <small>{job.quote.meta.replace(/^L/, 'l')}</small>
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>projects</h2>
+    <div class="projects">
+      {projects.map(({ id, data }) => (
+        <a href={data.links.github ?? `${site.url}/projects/${id}`}>
+          <div class="picture">
+            {data.previewType === 'xchat' ? <XChatSplit size="thumb" /> : <img src={IMAGES[data.previewType]} alt="" loading="lazy" />}
+          </div>
+          <div>
+            <h3>{data.title} <small>{STATUS[data.status] ?? (data.links.github && bare(data.links.github))}</small></h3>
+            <p>{PLAIN[id] ?? data.summary}</p>
+            <small>{data.stack.join(', ')}</small>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  {note && (
+    <section>
+      <h2>writing</h2>
+      <a href={`${site.url}/notes/${note.id}`}>
+        <h3>{note.data.title}</h3>
+        <p>{note.data.summary}</p>
+      </a>
+    </section>
+  )}
+
+  <footer><a href={site.url}>the rest is at {bare(site.url)}</a></footer>
+</div>
+
+<style>
+  .sheet {
+    display: none;
+  }
+
+  @page sheet {
+    size: A4;
+    margin: 0;
+  }
+
+  @media print {
+    :global(body:has(> .sheet) > :not(.sheet)) {
+      display: none !important;
+    }
+    :global(html:has(.sheet)),
+    :global(body:has(> .sheet)) {
+      min-height: 0;
+      background: #fff !important;
+    }
+    .sheet {
+      --accent: #fff; /* the cut in the x chat picture */
+      page: sheet;
+      display: flex;
+      flex-direction: column;
+      width: 210mm;
+      height: 296.5mm;
+      padding: 15mm 15mm 11mm;
+      overflow: hidden;
+      font-size: 9.6pt;
+      line-height: 1.5;
+      color: #444;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    h1,
+    h3,
+    .lead,
+    .launch a {
+      color: #111;
+    }
+    h1 {
+      font-size: 29pt;
+      font-weight: 650;
+      line-height: 1;
+      letter-spacing: -0.035em;
+    }
+    h2,
+    small,
+    .top span {
+      font-size: 8.8pt;
+      font-weight: 400;
+      letter-spacing: 0;
+      color: #777;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 620;
+      line-height: 1.35;
+      letter-spacing: -0.015em;
+    }
+    h3 small {
+      margin-left: 1mm;
+    }
+    header,
+    .top,
+    footer {
+      display: flex;
+      justify-content: space-between;
+    }
+    header {
+      padding-bottom: 6mm;
+    }
+    .lead {
+      margin: 3.4mm 0 1mm;
+      font-size: 12pt;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .contact {
+      margin-top: 2.6mm;
+      font-size: 9pt;
+    }
+    .contact a + a::before {
+      content: '·';
+      margin: 0 2mm;
+      color: #aaa;
+    }
+    .avatar {
+      width: 21mm;
+      height: 21mm;
+      border-radius: 5mm;
+    }
+    section {
+      display: grid;
+      grid-template-columns: 25mm 1fr;
+      padding: 5.2mm 0 5.8mm;
+      border-top: 0.25mm solid #ddd;
+    }
+    h2 {
+      line-height: 1.8;
+    }
+    .top {
+      align-items: baseline;
+    }
+    ul {
+      margin: 2mm 0 0 3.6mm;
+      list-style: disc;
+    }
+    li {
+      margin-top: 1.1mm;
+      padding-left: 0.6mm;
+    }
+    li::marker {
+      color: #999;
+    }
+    .launch {
+      margin-top: 2.8mm;
+    }
+    .launch a {
+      margin-right: 1mm;
+      font-weight: 550;
+    }
+    .projects {
+      display: grid;
+      gap: 4mm;
+    }
+    .projects > a {
+      display: grid;
+      grid-template-columns: 33mm 1fr;
+      gap: 5mm;
+      align-items: center;
+    }
+    .picture {
+      aspect-ratio: 1.6;
+      overflow: hidden;
+      border: 0.25mm solid #ddd;
+      border-radius: 1.8mm;
+    }
+    .picture > img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+    }
+    footer {
+      margin-top: auto;
+      padding-top: 3.5mm;
+      border-top: 0.25mm solid #ddd;
+      font-size: 9pt;
+      color: #777;
+    }
+  }
+</style>

@@ -1,15 +1,25 @@
 ---
+import PawCard from '../components/PawCard.astro';
+import XChatSplit from '../components/XChatSplit';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ProjectsShowcase, { type ProjectCardData } from '../components/ProjectsShowcase';
 
 const allProjects = await getCollection('projects');
-const projects: ProjectCardData[] = allProjects
-  .sort((a, b) => a.data.order - b.data.order)
+const sorted = allProjects.sort((a, b) => a.data.order - b.data.order);
+const mainProjects: ProjectCardData[] = sorted.filter((p) => !p.data.side).map((p) => ({ slug: p.id, ...p.data }));
+
+// Picture cards under the main list.
+const moreProjects = sorted
+  .filter((p) => p.data.side)
   .map((p) => ({
-    slug: p.id,
-    ...p.data,
+    id: p.id,
+    title: p.data.title,
+    href: `/projects/${p.id}`,
+    summary: p.data.summary,
+    links: Object.entries(p.data.links).map(([label, href]) => ({ label: label === 'note' ? 'write-up' : label, href })),
   }));
+const linkAttrs = (href: string) => (href.startsWith('/') ? { href } : { href, target: '_blank', rel: 'noopener noreferrer' });
 ---
 <Base title="projects" description="Systems, developer tools, AI apps, and open-source utilities built by Sujal Taneja.">
   <header class="mb-4 border-b pb-8" style="border-color: var(--line);">
@@ -21,5 +31,29 @@ const projects: ProjectCardData[] = allProjects
     </p>
   </header>
 
-  <ProjectsShowcase client:load projects={projects} mode="explorer" />
+  <ProjectsShowcase client:load projects={mainProjects} mode="explorer" />
+
+  <h2 class="border-t pt-9 text-[17px] font-semibold tracking-tight" style="border-color: var(--line); color: var(--ink);">more</h2>
+  <ul class="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-[1.6fr_1fr]">
+    {/* the title link stretches over its whole card; the other links sit above it */}
+    {moreProjects.map((p) => (
+      <li class="group relative">
+        {p.id === 'catppuccin-x-chat' && (
+          <div data-morph-image={p.id} class="aspect-[1.95] overflow-hidden rounded-xl border" style="border-color: var(--line);">
+            <XChatSplit size="card" />
+          </div>
+        )}
+        {p.id === 'meow-cursors' && <div class="relative z-10"><PawCard href={p.href} slug={p.id} /></div>}
+        <a href={p.href} class="u-link u-title mt-4 inline-block text-[15px] font-medium after:absolute after:inset-0" style="color: var(--ink);">{p.title}</a>
+        <p class="mt-1 text-[14px] leading-relaxed" style="color: var(--sec);">{p.summary}</p>
+        <div class="relative z-10 mt-2.5 flex w-fit flex-wrap gap-x-4 gap-y-1 text-[13px]">
+          {p.links.map((l) => (
+            <a {...linkAttrs(l.href)} class="u-link inline-flex items-center gap-1" style="color: var(--faint);">
+              {l.label} <span class={l.href.startsWith('/') ? 'arrow-right-nudge' : 'arrow-nudge'}>{l.href.startsWith('/') ? '→' : '↗'}</span>
+            </a>
+          ))}
+        </div>
+      </li>
+    ))}
+  </ul>
 </Base>

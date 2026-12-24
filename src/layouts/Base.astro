@@ -9,6 +9,11 @@ import { ClientRouter } from 'astro:transitions';
 import { getCollection } from 'astro:content';
 import Analytics from '@vercel/analytics/astro';
 import Navbar from '../components/Navbar';
+import Blueprint from '../components/Blueprint.astro';
+import CopyPaw from '../components/CopyPaw.astro';
+import PageMorph from '../components/PageMorph.astro';
+import PrintSheet from '../components/PrintSheet.astro';
+import FooterTips from '../components/FooterTips.astro';
 import CommandPalette, { type CmdItem } from '../components/CommandPalette';
 import site from '../content/site.json';
 
@@ -46,6 +51,7 @@ const cmdItems: CmdItem[] = [
     href: n.href,
     shortcut: NAV_SHORTCUTS[n.href],
   })),
+  { id: 'page-library', label: 'library', sublabel: 'manhwas i recommend', group: 'pages', href: '/library', shortcut: ['g', 'l'] },
   ...projects
     .sort((a, b) => a.data.order - b.data.order)
     .map((p) => ({
@@ -71,7 +77,7 @@ const cmdItems: CmdItem[] = [
   { id: 'act-curl', label: 'copy terminal card command', sublabel: 'curl -L sujaltaneja.com', group: 'actions', action: 'copy-curl', shortcut: ['c'] },
   { id: 'act-cube-scramble', label: 'scramble cube', sublabel: 'double-click the fusion cube', group: 'actions', action: 'cube-scramble' },
   { id: 'act-cube-solve', label: 'solve cube', sublabel: 'unwind back to solved', group: 'actions', action: 'cube-solve' },
-  { id: 'act-blueprint', label: 'toggle blueprint grid', sublabel: 'CAD grid & layout guides', group: 'actions', action: 'toggle-blueprint', shortcut: ['x'] },
+  { id: 'act-blueprint', label: 'toggle blueprint', sublabel: 'grid, outlines, and the size of what you hover', group: 'actions', action: 'toggle-blueprint', shortcut: ['x'] },
   { id: 'act-cursors', label: 'get this cursor', sublabel: 'meow-cursors', group: 'actions', href: 'https://github.com/sujal-taneja/meow-cursors', external: true },
   { id: 'act-theme-cycle', label: 'cycle catppuccin flavor', sublabel: 'mocha → macchiato → frappé → latte', group: 'actions', action: 'cycle-theme', shortcut: ['t'] },
   { id: 'act-theme-mocha', label: 'theme: catppuccin mocha', sublabel: 'darkest flavor', group: 'actions', action: 'set-theme', themeValue: 'mocha' },
@@ -272,96 +278,40 @@ const cmdItems: CmdItem[] = [
           class="cursor-pointer transition-colors hover:text-[var(--accent)]"
           style="color: var(--faint);"
         >
-          =^.^=
+          <span data-face>=^.^=</span><span class="zzz" data-zzz hidden> zzz</span>
         </button>
         <span style="color: var(--line-strong);">·</span>
-        <span class="group/ist relative inline-flex items-center">
-          <span class="transition-colors group-hover/ist:text-[var(--ink)]"><span data-ist-clock></span> IST</span>
-          <span
-            data-ist-tip
-            role="tooltip"
-            class="whisper-tip right-0 bottom-full mb-2.5 sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
-          ></span>
-        </span>
-        <span style="color: var(--line-strong);">·</span>
-        <button
-          type="button"
-          data-copy-text="curl -L sujaltaneja.com"
-          title="Copy: curl -L sujaltaneja.com"
-          class="u-link cursor-pointer border-0 bg-transparent p-0"
-          style="color: var(--faint);"
-        >
-          <span data-copy-label>curl</span>
-        </button>
-        <span style="color: var(--line-strong);">·</span>
-        <a href="/rss.xml" class="u-link" style="color: var(--faint);">rss</a>
-        <span style="color: var(--line-strong);">·</span>
-        <a href="/llms.txt" data-astro-prefetch="false" class="u-link" style="color: var(--faint);">llms.txt</a>
+        <FooterTips />
       </div>
     </footer>
   </main>
 
+  {!path.startsWith('/notes/') && <PrintSheet />}
+  <Blueprint />
+  <CopyPaw />
+  <PageMorph />
   <Analytics />
 
   <script>
-    function updateClock() {
-      const els = document.querySelectorAll('[data-ist-clock]');
-      if (!els.length) return;
-      try {
-        const now = new Date();
-        const str = now
-          .toLocaleTimeString('en-IN', {
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true,
-            timeZone: 'Asia/Kolkata',
-          })
-          .toLowerCase();
-        els.forEach((el) => (el.textContent = str));
-
-        const diffMin = 330 + now.getTimezoneOffset();
-        let tip: string;
-        if (diffMin === 0) {
-          const istHour = Number(
-            new Intl.DateTimeFormat('en-US', {
-              hour: 'numeric',
-              hourCycle: 'h23',
-              timeZone: 'Asia/Kolkata',
-            }).format(now)
-          );
-          tip =
-            istHour >= 2 && istHour < 8
-              ? 'probably asleep'
-              : istHour >= 8 && istHour < 10
-                ? 'starting the day'
-                : istHour >= 10 && istHour < 23
-                  ? 'probably coding'
-                  : 'late-night coding';
-        } else {
-          const hrs = Math.abs(diffMin) / 60;
-          const hrsStr = Number.isInteger(hrs) ? `${hrs}h` : `${hrs.toFixed(1)}h`;
-          tip = `${hrsStr} ${diffMin > 0 ? 'ahead of you' : 'behind you'}`;
-        }
-
-        document.querySelectorAll('[data-ist-tip]').forEach((el) => {
-          el.textContent = tip;
-        });
-      } catch {}
-    }
-    updateClock();
-    setInterval(updateClock, 20000);
-    document.addEventListener('astro:page-load', updateClock);
-
     function wireFooterCat() {
       const cat = document.querySelector<HTMLButtonElement>('[data-footer-cat]');
       if (!cat || cat.dataset.wired) return;
       cat.dataset.wired = '1';
-      cat.addEventListener('pointerenter', () => {
-        cat.textContent = '=^.~=';
-      });
-      cat.addEventListener('pointerleave', () => {
-        cat.textContent = '=^.^=';
-      });
+      const face = cat.querySelector<HTMLElement>('[data-face]')!;
+      const zzz = cat.querySelector<HTMLElement>('[data-zzz]')!;
+      // asleep from midnight to 7 on the clock beside it, and awake while hovered
+      const draw = (hovered: boolean) => {
+        const hour = Number(new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }));
+        const night = hour % 24 < 7;
+        face.textContent = night ? (hovered ? '=o.o=' : '=-.-=') : hovered ? '=^.~=' : '=^.^=';
+        zzz.hidden = !night;
+        // keeps its room, or the cat would slip out from under the pointer
+        zzz.style.visibility = hovered ? 'hidden' : '';
+      };
+      draw(false);
+      const timer = setInterval(() => (cat.isConnected ? draw(cat.matches(':hover')) : clearInterval(timer)), 20_000);
+      cat.addEventListener('pointerenter', () => draw(true));
+      cat.addEventListener('pointerleave', () => draw(false));
       cat.addEventListener('click', () => {
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
@@ -380,7 +330,7 @@ const cmdItems: CmdItem[] = [
 
     function attachCodeCopyButtons() {
       document.querySelectorAll<HTMLElement>('.prose-body pre').forEach((pre) => {
-        if (pre.querySelector('.code-copy-btn')) return;
+        if (pre.parentElement?.classList.contains('code-box')) return;
         const code = pre.querySelector('code');
         if (!code) return;
         const btn = document.createElement('button');
@@ -403,7 +353,11 @@ const cmdItems: CmdItem[] = [
             }, 1500);
           } catch {}
         });
-        pre.appendChild(btn);
+        // next to the scrolling code and not in it, or it would slide away with the lines
+        const box = document.createElement('div');
+        box.className = 'code-box';
+        pre.replaceWith(box);
+        box.append(pre, btn);
 
         const syncScrollFade = () => {
           const canScrollRight = pre.scrollWidth - pre.clientWidth - pre.scrollLeft > 4;
@@ -422,7 +376,11 @@ const cmdItems: CmdItem[] = [
         btn.dataset.copyWired = '1';
         const isEmail = typeof btn.dataset.copyEmail === 'string';
         const value = (isEmail ? btn.dataset.copyEmail : btn.dataset.copyText) || '';
-        const label = btn.querySelector<HTMLElement>('[data-copy-label]') || btn;
+        // the label can also be a tooltip right next to the button
+        const label =
+          btn.querySelector<HTMLElement>('[data-copy-label]') ||
+          btn.parentElement?.querySelector<HTMLElement>(':scope > [role="tooltip"][data-copy-label]') ||
+          btn;
         label.setAttribute('aria-live', 'polite');
         const original = label.textContent || 'copy';
         let timer: ReturnType<typeof setTimeout> | null = null;

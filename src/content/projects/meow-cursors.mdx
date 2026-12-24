@@ -1,0 +1,24 @@
+---
+title: "meow-cursors"
+order: 6
+summary: "The cat paw cursors from this site, packaged as a full set for Linux, Windows and CSS."
+category: "oss"
+year: "2026"
+status: "shipped"
+featured: false
+side: true
+stack: ["SVG", "Python", "XCursor", "GitHub Actions"]
+previewType: "meow"
+accent: "#cba6f7"
+links:
+  github: "https://github.com/sujal-taneja/meow-cursors"
+  download: "https://github.com/sujal-taneja/meow-cursors/releases/latest"
+---
+
+## overview
+
+These started as two inline SVG cursors on this site: a rounded arrow, and a cat paw for anything clickable. I wanted them on my actual desktop too, so they turned into a full set of 22.
+
+Every cursor is a small SVG template with placeholder colors. One Python script fills in the palette and builds all 60 combinations (4 Catppuccin flavors × 15 accents), as XCursor themes for Linux and `.cur`/`.ani` files for Windows. GitHub Actions runs it on every tagged release.
+
+On GNOME, there's an optional watcher that swaps the cursor when you switch between light and dark mode.

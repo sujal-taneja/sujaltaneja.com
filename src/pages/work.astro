@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import ImageZoom from '../components/ImageZoom.astro';
 import site from '../content/site.json';
 ---
 <Base title="work" description="Where Sujal Taneja works, and what he has shipped there: Task Management in Autodesk Fusion.">
@@ -68,92 +69,49 @@ import site from '../content/site.json';
           {job.summary}
         </p>
 
-        <ul class="mt-5 max-w-[64ch] list-disc space-y-2.5 pl-5 text-[14px] leading-relaxed" style="color: var(--sec);">
-          {job.highlights.map((h) => (
-            <li>{h}</li>
-          ))}
-        </ul>
-
         {job.quote && (
-          <blockquote
-            class="mt-7 max-w-[64ch] border-l-2 pl-5"
-            style="border-color: var(--accent);"
-          >
-            <p class="text-[12.5px]" style="color: var(--faint);">
-              {job.quote.meta}
-            </p>
-            <a
-              href={job.linkHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="u-link mt-1.5 inline-flex items-center gap-2 text-[17px] font-semibold"
-              style="color: var(--ink);"
-            >
-              <span>Introducing Task Management for Fusion <span class="arrow-nudge">↗</span></span>
-              <img src="/emojis/party-parrot.gif" alt="" aria-hidden="true" width={24} height={18} class="inline-block h-[18px] w-[24px] select-none" />
-            </a>
-            <p class="mt-2 text-[14px] italic leading-relaxed" style="color: var(--sec);">
-              &ldquo;{job.quote.text}&rdquo;
-              <span class="ml-2 not-italic text-[12.5px]" style="color: var(--faint);">
+          <div class="mt-7 grid items-center gap-6 sm:grid-cols-[1fr_290px] sm:gap-8">
+            <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="group block w-fit">
+              <span class="block text-[12.5px]" style="color: var(--faint);">
+                {job.quote.meta}
+              </span>
+              <span class="mt-1.5 flex items-center gap-2 text-[17px] font-semibold" style="color: var(--ink);">
+                <span class="u-link u-title">Introducing Task Management for Fusion <span class="arrow-nudge">↗</span></span>
+                <img src="/emojis/party-parrot.gif" alt="" aria-hidden="true" width={24} height={18} class="inline-block h-[18px] w-[24px] select-none" />
+              </span>
+              <span class="mt-2 block text-[14px] italic leading-relaxed" style="color: var(--sec);">
+                &ldquo;{job.quote.text}&rdquo;
+              </span>
+              <span class="mt-1 block text-[12.5px]" style="color: var(--faint);">
                 {job.quote.source}
               </span>
-            </p>
-          </blockquote>
-        )}
-
-        <div class="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <figure>
+            </a>
             <a
               href="/previews/fusion-kanban.webp"
               target="_blank"
               rel="noopener noreferrer"
               data-astro-prefetch="false"
-              class="block cursor-zoom-in rounded-2xl border p-2 transition-colors hover:border-[var(--line-strong)]"
-              style="border-color: var(--line); background: var(--surface);"
+              data-zoom
+              class="block cursor-zoom-in overflow-hidden rounded-xl border transition-colors hover:border-[var(--line-strong)]"
+              style="border-color: var(--line);"
             >
-              <div class="overflow-hidden rounded-lg border" style="background: #f5f5f5; border-color: var(--line);">
-                <img
-                  src="/previews/fusion-kanban.webp"
-                  alt="Autodesk Fusion Task Management Kanban board with Backlog, To do, In progress, and Done columns"
-                  width={848}
-                  height={550}
-                  loading="lazy"
-                  decoding="async"
-                  class="block aspect-[11/8] w-full object-contain brightness-90 transition-all hover:brightness-100"
-                />
-              </div>
+              <img
+                src="/previews/fusion-kanban.webp"
+                alt="Autodesk Fusion Task Management Kanban board with Backlog, To do, In progress, and Done columns"
+                width={848}
+                height={550}
+                decoding="async"
+                class="block h-auto w-full brightness-90 in-data-[theme=latte]:brightness-100 transition-all hover:brightness-100"
+              />
             </a>
-            <figcaption class="mt-2 text-[12px]" style="color: var(--faint);">
-              kanban board
-            </figcaption>
-          </figure>
+          </div>
+        )}
 
-          <figure>
-            <a
-              href="/previews/fusion-related-tasks.webp"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-astro-prefetch="false"
-              class="block cursor-zoom-in rounded-2xl border p-2 transition-colors hover:border-[var(--line-strong)]"
-              style="border-color: var(--line); background: var(--surface);"
-            >
-              <div class="overflow-hidden rounded-lg border" style="background: #f5f5f5; border-color: var(--line);">
-                <img
-                  src="/previews/fusion-related-tasks.webp"
-                  alt="Autodesk Fusion design page showing the Tasks tab linked to the CrankCase design"
-                  width={685}
-                  height={564}
-                  loading="lazy"
-                  decoding="async"
-                  class="block aspect-[11/8] w-full object-contain brightness-90 transition-all hover:brightness-100"
-                />
-              </div>
-            </a>
-            <figcaption class="mt-2 text-[12px]" style="color: var(--faint);">
-              design-linked tasks
-            </figcaption>
-          </figure>
-        </div>
+        <ul class="mt-8 max-w-[64ch] list-disc space-y-2.5 pl-5 text-[14px] leading-relaxed" style="color: var(--sec);">
+          {job.highlights.map((h) => (
+            <li>{h}</li>
+          ))}
+        </ul>
 
         <div class="stack-list mt-6 text-[13px]" style="color: var(--faint);">
           {job.stack.map((tech) => (
@@ -163,4 +121,6 @@ import site from '../content/site.json';
       </section>
     ))}
   </div>
+
+  <ImageZoom />
 </Base>
