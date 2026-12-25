@@ -17,18 +17,21 @@ import PrintSheet from '../components/PrintSheet.astro';
 import FooterTips from '../components/FooterTips.astro';
 import CommandPalette, { type CmdItem } from '../components/CommandPalette';
 import site from '../content/site.json';
+import { BUILD } from '../scripts/build';
 
 interface Props {
   title?: string;
   description?: string;
+  /** What a shared link shows, 1200 by 630. Pages without their own show the one with the name and the cat */
+  image?: string;
   noindex?: boolean;
 }
 
-const { title, description = site.description, noindex = false } = Astro.props;
+const { title, description = site.description, image = '/og.png', noindex = false } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const fullTitle = title ? `${title} · ${site.name}` : site.name;
 const canonical = new URL(path, site.url).href;
-const og = new URL('/og.png', site.url).href;
+const og = new URL(image, site.url).href;
 
 const [projects, notes] = await Promise.all([
   getCollection('projects'),
@@ -111,10 +114,13 @@ const cmdItems: CmdItem[] = [
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonical} />
   <meta property="og:image" content={og} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={fullTitle} />
   <meta name="twitter:description" content={description} />
   <meta name="twitter:image" content={og} />
+  <meta name="build" content={BUILD} />
   <ClientRouter />
   <script is:inline>
     (function () {
@@ -284,17 +290,17 @@ const cmdItems: CmdItem[] = [
       style="border-color: var(--line); color: var(--faint);"
     >
       <span>© {new Date().getFullYear()} {site.name}</span>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:gap-x-3.5">
         <button
           type="button"
           data-footer-cat
           aria-label="back to top"
-          class="tap cursor-pointer transition-colors hover:text-[var(--accent)]"
+          class="tap cursor-pointer whitespace-nowrap transition-colors hover:text-[var(--accent)]"
           style="color: var(--faint);"
         >
           <span data-face>=^.^=</span><span class="zzz" data-zzz hidden> zzz</span>
         </button>
-        <span style="color: var(--line-strong);">·</span>
+        <span class="max-sm:hidden" style="color: var(--line-strong);">·</span>
         <FooterTips />
       </div>
     </footer>
@@ -306,6 +312,31 @@ const cmdItems: CmdItem[] = [
   <PageMorph />
   <Analytics />
 
+  <script>
+    // Both of these would run every script on a page twice, and on the radio that is two songs at the same time.
+
+    // Leaving a page before it has finished loading: Astro says "loaded" for the new page, and then once more
+    const loaded = new WeakSet<HTMLElement>();
+    addEventListener(
+      'astro:page-load',
+      (e) => {
+        if (loaded.has(document.body)) e.stopImmediatePropagation();
+        loaded.add(document.body);
+      },
+      { capture: true }
+    );
+
+    // A new version of the site while someone has it open: its scripts would join the old ones. So the next page
+    // gets loaded from scratch
+    const build = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name="build"]')?.content;
+    document.addEventListener('astro:before-preparation', (e) => {
+      const load = e.loader;
+      e.loader = async () => {
+        await load();
+        if (!e.defaultPrevented && build(e.newDocument) !== build(document)) e.preventDefault();
+      };
+    });
+  </script>
   <script>
     function wireFooterCat() {
       const cat = document.querySelector<HTMLButtonElement>('[data-footer-cat]');

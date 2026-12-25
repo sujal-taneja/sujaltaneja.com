@@ -26,7 +26,7 @@ function card(track: Track) {
 
 async function nowPlaying() {
   const now = await spotify<{ is_playing: boolean; progress_ms: number | null; item: Track | null }>(
-    'player/currently-playing'
+    'me/player/currently-playing'
   );
   // podcasts, local files without a Spotify page and explicit songs fall through to the last clean song
   if (now?.is_playing && now.item?.type === 'track' && !now.item.explicit && now.item.external_urls?.spotify) {
@@ -38,7 +38,7 @@ async function nowPlaying() {
       at: Date.now(),
     };
   }
-  const recent = await spotify<{ items: { track: Track; played_at: string }[] }>('player/recently-played?limit=20');
+  const recent = await spotify<{ items: { track: Track; played_at: string }[] }>('me/player/recently-played?limit=20');
   const last = recent?.items.find((i) => !i.track.explicit);
   return last ? { playing: false, ...card(last.track), playedAt: Date.parse(last.played_at) } : null;
 }

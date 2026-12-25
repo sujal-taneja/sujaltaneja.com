@@ -1,56 +1,262 @@
 ---
 // A piece of the radio's song bar at the end of the homepage. All of it links to /radio.
-// It shows the songs around the first one, the way the radio looks when it opens.
-const SONGS = 7;
+// It shows the songs around the first one, the way the radio looks when it opens. It slowly turns, and can be pulled.
+// The song in the middle is the big one.
+// The covers are put in when the site gets built, so they load with the page. If the songs have changed since,
+// the script below swaps them.
+import { around, SONGS, type Song } from '../scripts/suzie-radio';
+
+// the number gets past the cached list
+const songs = await fetch(new URL(`/api/radio?build=${Date.now()}`, Astro.site), { signal: AbortSignal.timeout(8000) })
+  .then((res) => res.json())
+  .then((data: { months: { songs: Song[] }[] }) => around(data.months[0].songs))
+  .catch(() => []);
+const half = Math.floor(SONGS / 2);
 const ticks = Array.from({ length: SONGS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10 === 5 ? 20 : i % 5 ? 8 : 12}`).join('');
 ---
-<a href="/radio" class="strip" data-strip>
+<link rel="preconnect" href="https://i.scdn.co" crossorigin="anonymous" />
+<a href="/radio" class="strip" data-strip draggable="false">
   <span class="text">
-    <span class="title">listen to suzie radio</span>
+    <span class="title">suzie radio</span>
     <span class="more">songs i play too much <span class="arrow" aria-hidden="true">→</span></span>
   </span>
-  <span class="dial" aria-hidden="true">
-    <span class="row">
-      <span class="covers">{Array.from({ length: SONGS }, () => <span class="slot" />)}</span>
-      <svg class="ticks" viewBox={`0 0 ${SONGS * 10} 20`} preserveAspectRatio="none"><path d={ticks} /></svg>
+  <span class="dial" data-dial aria-hidden="true">
+    <span class="covers" data-row-covers>
+      {Array.from({ length: SONGS }, (_, i) => (
+        <span class="slot" data-song={songs[i]?.id} style={`--away: ${i - half}; --big: ${+(i === half)}; --aside: ${Math.abs(i - half) === 1 ? i - half : 0};`}>
+          {songs[i] && <img src={songs[i].image} alt="" crossorigin="anonymous" fetchpriority="low" draggable="false" />}
+        </span>
+      ))}
     </span>
+    <svg class="ticks" data-ticks viewBox={`0 0 ${SONGS * 10} 20`} preserveAspectRatio="none"><path d={ticks} /></svg>
     <span class="needle"></span>
   </span>
 </a>
 
 <script>
+  import closedPaw from '../assets/cursors/grabbing.svg?raw';
+  import { pawCursor } from '../scripts/paw-cursor';
+  import { around, SONGS, visit, warm, type Song } from '../scripts/suzie-radio';
+
+  const PAUSE = 2600; // between two songs
+  const SPAN = 4.73; // how many songs wide the dial is, the same as in the styles
+
   document.addEventListener('astro:page-load', () => {
     const strip = document.querySelector<HTMLElement>('[data-strip]');
     if (!strip) return;
-    const seen = new IntersectionObserver(
-      async ([entry]) => {
-        if (!entry.isIntersecting) return;
-        seen.disconnect();
-        const songs = await fetch('/api/radio')
-          .then((res) => res.json())
-          .then((data: { months: { songs: { image: string }[] }[] }) => data.months[0].songs)
-          .catch(() => []);
-        const slots = [...strip.querySelectorAll('.slot')];
-        const middle = Math.floor(slots.length / 2);
-        if (songs.length < slots.length) return;
-        for (const [i, slot] of slots.entries()) {
-          const img = document.createElement('img');
-          Object.assign(img, { alt: '', decoding: 'async', onload: () => img.toggleAttribute('data-in', true) });
-          img.src = songs.at((i - middle) % songs.length)!.image;
-          slot.append(img);
+    const dial = strip.querySelector<HTMLElement>('[data-dial]')!;
+    const ticks = strip.querySelector<SVGElement>('[data-ticks]')!;
+    const covers = strip.querySelector<HTMLElement>('[data-row-covers]')!;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const mouse = matchMedia('(hover: hover)');
+    const half = Math.floor(SONGS / 2);
+    const gone = new AbortController();
+    const { signal } = gone;
+    let songs: Song[] = [];
+
+    function fill(slot: Element, song: Song) {
+      if ((slot as HTMLElement).dataset.song === song.id) return;
+      (slot as HTMLElement).dataset.song = song.id;
+      // the same way the radio asks for them, so they are there already on the next page
+      slot.replaceChildren(Object.assign(document.createElement('img'), { alt: '', crossOrigin: 'anonymous', draggable: false, src: song.image }));
+    }
+    const fresh = fetch('/api/radio', { priority: 'low', signal })
+      .then((res) => res.json())
+      .then((data: { months: { songs: Song[] }[] }) => {
+        if (moved || data.months[0].songs.length < SONGS) return;
+        songs = data.months[0].songs;
+        around(songs).forEach((song, i) => fill(covers.children[i], song));
+      })
+      .catch(() => {}); // the ones from the last build stay, and go round
+
+    // ---- turning ----
+
+    let at = 0; // the song under the needle, counted from the first one
+    let goal = 0;
+    let moved = 0; // the row starts over after every song, and the cover that went out comes in on the other side
+    let pace = 95;
+    let frame = 0;
+    let last = 0;
+    let drag: { id: number; x: number; from: number; far: boolean; way: number; time: number; speed: number } | null = null;
+
+    function draw(now: number) {
+      frame = 0;
+      if (!drag) at += (goal - at) * (calm.matches ? 1 : 1 - Math.exp(-Math.min(now - last, 50) / pace));
+      last = now;
+      if (!drag && Math.abs(goal - at) < 0.003) at = goal;
+      for (; at - moved > 0.5; moved++) {
+        covers.append(covers.firstElementChild!);
+        if (songs.length) fill(covers.lastElementChild!, songs.at((moved + 1 + half) % songs.length)!);
+      }
+      for (; at - moved < -0.5; moved--) {
+        covers.prepend(covers.lastElementChild!);
+        if (songs.length) fill(covers.firstElementChild!, songs.at((moved - 1 - half) % songs.length)!);
+      }
+      for (const [i, slot] of [...covers.children].entries()) {
+        const away = i - half + moved - at;
+        const { style } = slot as HTMLElement;
+        style.setProperty('--away', away.toFixed(4));
+        // it grows on the way to the middle, and its neighbours make room
+        style.setProperty('--big', Math.max(0, 1 - Math.abs(away)).toFixed(4));
+        style.setProperty('--aside', (Math.sign(away) * Math.max(0, 1 - Math.abs(Math.abs(away) - 1))).toFixed(4));
+      }
+      ticks.style.setProperty('--away', (moved - at).toFixed(4));
+      if (!drag && at !== goal) move();
+    }
+    function move() {
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(draw);
+    }
+
+    let timer = 0;
+    let seen = false;
+    function next() {
+      clearTimeout(timer);
+      if (!seen || calm.matches || signal.aborted) return;
+      timer = window.setTimeout(() => {
+        // it holds still while someone is on it
+        if (!drag && !rolling && !document.hidden && !strip!.matches(mouse.matches ? ':hover, :focus-visible' : ':focus-visible')) {
+          pace = 190;
+          goal = Math.round(goal) + 1;
+          move();
         }
+        next();
+      }, PAUSE);
+    }
+
+    // ---- by hand ----
+
+    /** Stops at a song. The smallest pull is good for one, or nothing would seem to happen */
+    function stop(from: number) {
+      let to = Math.round(goal);
+      if (to === Math.round(from) && Math.abs(goal - from) > 0.12) to += Math.sign(goal - from);
+      goal = to;
+      pace = 95;
+      move();
+      next();
+    }
+
+    let pulled = false;
+    // the other covers should be there when they come in
+    const load = () => songs.forEach((song) => Object.assign(new Image(), { crossOrigin: 'anonymous', src: song.image }));
+    strip.addEventListener('pointerenter', load, { once: true });
+    dial.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      drag = { id: e.pointerId, x: e.clientX, from: at, far: false, way: 0, time: e.timeStamp, speed: 0 };
+    });
+    addEventListener(
+      'pointermove',
+      (e) => {
+        if (drag?.id !== e.pointerId) return;
+        const way = ((drag.x - e.clientX) * SPAN) / dial.offsetWidth;
+        if (!drag.far) {
+          if (Math.abs(drag.x - e.clientX) < 6) return;
+          drag.far = pulled = true;
+          strip.style.cursor = pawCursor(closedPaw, 0.5, 0.5385, 'grabbing');
+        }
+        const passed = e.timeStamp - drag.time;
+        if (passed > 0) drag.speed = 0.6 * drag.speed + (0.4 * (way - drag.way)) / passed;
+        drag.way = way;
+        drag.time = e.timeStamp;
+        at = goal = drag.from + way;
+        move();
       },
-      { rootMargin: '300px' }
+      { signal }
     );
-    seen.observe(strip);
-    document.addEventListener('astro:before-swap', () => seen.disconnect(), { once: true });
+    const drop = (e: PointerEvent) => {
+      if (drag?.id !== e.pointerId) return;
+      const { far, speed, time, from } = drag;
+      drag = null;
+      strip.style.cursor = '';
+      if (!far) return;
+      // a flick keeps going a little
+      if (e.timeStamp - time < 80) goal += speed * 200;
+      stop(from);
+      setTimeout(() => (pulled = false), 0);
+    };
+    addEventListener('pointerup', drop, { signal });
+    addEventListener('pointercancel', drop, { signal });
+
+    // two fingers sideways, or the wheel with shift. Up and down scrolls the page
+    let rolling = 0;
+    let start = 0;
+    strip.addEventListener(
+      'wheel',
+      (e) => {
+        const way = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+        if (e.ctrlKey || (!e.shiftKey && Math.abs(way) <= Math.abs(e.deltaY))) return;
+        e.preventDefault(); // or the browser goes back a page
+        if (!rolling) start = Math.round(goal);
+        goal += (way * SPAN) / dial.offsetWidth;
+        pace = 95;
+        move();
+        clearTimeout(rolling);
+        rolling = window.setTimeout(() => {
+          rolling = 0;
+          stop(start);
+        }, 160);
+      },
+      { passive: false }
+    );
+
+    strip.addEventListener(
+      'click',
+      (e) => {
+        if (pulled) {
+          e.preventDefault();
+          return e.stopImmediatePropagation();
+        }
+        // the song they clicked on, or the one at the needle
+        const box = dial.getBoundingClientRect();
+        const x = dial.contains(e.target as Node) ? ((e.clientX - box.left - box.width / 2) * SPAN) / box.width : 0;
+        const away = Math.abs(x) < 0.6 ? 0 : Math.sign(x) * Math.max(1, Math.round(Math.abs(x)));
+        visit.song = (covers.children[half + away] as HTMLElement | undefined)?.dataset.song ?? '';
+        visit.still = false;
+      },
+      { capture: true }
+    );
+
+    // ---- on screen or not ----
+
+    const sight = new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      fresh.then(next);
+    });
+    sight.observe(strip);
+    // someone who gets this far may well open the radio, and its player takes a while
+    const close = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        close.disconnect();
+        const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+        if (!connection?.saveData) warm();
+      },
+      { rootMargin: '200px' }
+    );
+    close.observe(strip);
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        gone.abort();
+        clearTimeout(timer);
+        clearTimeout(rolling);
+        cancelAnimationFrame(frame);
+        sight.disconnect();
+        close.disconnect();
+      },
+      { once: true }
+    );
   });
 </script>
 
 <style>
   .strip {
     --step: clamp(66px, 10.6vw, 88px);
-    --art: calc(var(--step) * 0.73);
+    /* the big cover, and how much smaller the others are */
+    --art: calc(var(--step) * 1.18);
+    --small: 0.619;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -62,17 +268,18 @@ const ticks = Array.from({ length: SONGS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     display: flex;
     flex-shrink: 0;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
   }
   .title {
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
     color: var(--ink);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.035em;
   }
   .more {
-    font-size: 14px;
     color: var(--accent);
+    font-size: 15px;
   }
   .arrow {
     display: inline-block;
@@ -83,45 +290,46 @@ const ticks = Array.from({ length: SONGS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   }
   .dial {
     position: relative;
-    display: flex;
     flex-shrink: 0;
-    justify-content: center;
     /* five whole covers without the space around them, they aren't allowed to be cut or faded */
     width: calc(var(--step) * 4.73);
     overflow: hidden;
-  }
-  .row {
-    flex-shrink: 0;
-    width: calc(var(--step) * 7);
-    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    /* sideways turns it, up and down still scrolls the page */
+    touch-action: pan-y;
+    user-select: none;
   }
   .covers {
-    display: flex;
-    justify-content: space-around;
+    display: block;
+    position: relative;
+    height: var(--art);
+    pointer-events: none;
   }
   .slot {
+    position: absolute;
+    left: calc(50% - var(--art) / 2);
     width: var(--art);
     height: var(--art);
-    border-radius: 4px;
+    border-radius: 7px;
     background: var(--surface-2);
+    transform: translateX(calc((var(--away) + var(--aside) * 0.114) * var(--step))) scale(calc(var(--small) + (1 - var(--small)) * var(--big)));
+    transform-origin: 50% 100%;
   }
   .slot :global(img) {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
-    border-radius: 4px;
-    opacity: 0;
-    transition: opacity 300ms ease;
-  }
-  .slot :global(img[data-in]) {
-    opacity: 1;
+    border-radius: 7px;
   }
   .ticks {
+    --away: 0;
     display: block;
-    width: 100%;
+    width: calc(var(--step) * 7);
+    max-width: none;
     height: 20px;
-    margin: 14px 0 6px;
+    margin: 14px 0 6px calc(var(--step) * -1.135);
+    pointer-events: none;
+    transform: translateX(calc(var(--away) * var(--step)));
   }
   .ticks path {
     stroke: var(--line-strong);
@@ -137,24 +345,16 @@ const ticks = Array.from({ length: SONGS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     border-radius: 3px;
     background: var(--accent);
   }
-  /* one song further */
-  @media (hover: hover) {
-    .strip:hover .row {
-      transform: translateX(calc(var(--step) * -1));
-    }
-  }
-  @media (max-width: 559px) {
+  @media (max-width: 639px) {
     .strip {
       --step: calc((100vw - 32px) / 4.73);
       flex-direction: column;
       align-items: stretch;
-      gap: 24px;
+      gap: 22px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .row,
-    .arrow,
-    .slot :global(img) {
+    .arrow {
       transition: none;
     }
   }

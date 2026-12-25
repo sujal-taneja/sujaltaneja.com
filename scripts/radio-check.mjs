@@ -1,12 +1,12 @@
-// Songs for /radio only show up after someone looked at them.
+// The songs that are on now come from the playlist on Spotify, the one in src/content/site.json. Change them there.
+// The months before that only show songs someone looked at:
 //   node scripts/radio-check.mjs               lists the new ones, with their covers
 //   node scripts/radio-check.mjs ok <id> ...   shows these
 //   node scripts/radio-check.mjs no <id> ...   never shows these
-//   node scripts/radio-check.mjs lineup             lists what's on now, in order
-//   node scripts/radio-check.mjs lineup <id> ...    puts these on, in this order
-// A changed lineup also goes into the playlist on Spotify, the one in src/content/site.json.
+//   node scripts/radio-check.mjs lineup             lists what's in the playlist, in order
+//   node scripts/radio-check.mjs lineup <id> ...    puts these in, in this order, and takes out all others
 // Needs UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN, from the environment or .env.local.
-// Changing the lineup also needs the three SPOTIFY_ values that scripts/spotify-login.mjs uses and saves.
+// The playlist also needs the three SPOTIFY_ values that scripts/spotify-login.mjs uses and saves.
 import fs from 'node:fs';
 import { accessToken } from '../api/_spotify.ts';
 
@@ -29,33 +29,26 @@ async function kv(...cmd) {
   return data.result;
 }
 
-// the same shape api/radio.ts saves
-async function details(ids) {
-  const access = await accessToken();
-  return Promise.all(
-    ids.map(async (id) => {
-      const res = await fetch(`https://api.spotify.com/v1/tracks/${id}`, { headers: { Authorization: `Bearer ${access}` } });
-      if (!res.ok) throw new Error(`spotify says ${res.status} for ${id}`);
-      const track = await res.json();
-      const [large, image = large] = track.album.images;
-      return { id, title: track.name, artist: track.artists.map((a) => a.name).join(', '), image: image.url, large: large.url, url: track.external_urls.spotify };
-    })
-  );
+const { playlist } = JSON.parse(fs.readFileSync(new URL('../src/content/site.json', import.meta.url), 'utf8'));
+const items = `https://api.spotify.com/v1/playlists/${playlist.split('/').pop()}/items`;
+
+/** What's in the playlist right now */
+async function lineup() {
+  const res = await fetch(`${items}?limit=100`, { headers: { Authorization: `Bearer ${await accessToken()}` } });
+  if (!res.ok) throw new Error(`spotify says ${res.status} for the playlist`);
+  return (await res.json()).items.flatMap(({ item }) => (item ? [{ id: item.id, title: item.name, artist: item.artists?.map((a) => a.name).join(', ') }] : []));
 }
 
-/** Saves the songs for the radio and puts the same ones into the playlist */
-async function air(songs) {
-  await kv('SET', 'radio:lineup', JSON.stringify(songs));
-  const { playlist } = JSON.parse(fs.readFileSync(new URL('../src/content/site.json', import.meta.url), 'utf8'));
-  const res = await fetch(`https://api.spotify.com/v1/playlists/${playlist.split('/').pop()}/items`, {
+/** Puts exactly these songs into the playlist */
+async function air(ids) {
+  const res = await fetch(items, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ uris: songs.map((s) => `spotify:track:${s.id}`) }),
+    body: JSON.stringify({ uris: ids.map((id) => `spotify:track:${id}`) }),
   });
-  if (!res.ok) throw new Error(`the radio is up to date, but the playlist isn't: spotify says ${res.status}`);
+  if (!res.ok) throw new Error(`the playlist didn't change: spotify says ${res.status}`);
 }
 
-const lineup = async () => JSON.parse((await kv('GET', 'radio:lineup')) ?? '[]');
 const [answer, ...ids] = process.argv.slice(2);
 if (answer === 'lineup' && !ids.length) {
   for (const s of await lineup()) console.log(`${s.id}  ${s.title} · ${s.artist}`);
@@ -67,9 +60,9 @@ if (answer === 'lineup' && !ids.length) {
   const no = answer === 'no';
   await kv('SREM', no ? 'radio:ok' : 'radio:no', ...ids);
   await kv('SADD', no ? 'radio:no' : 'radio:ok', ...ids);
-  if (answer === 'lineup') await air(await details(ids));
-  const now = no ? await lineup() : [];
-  if (now.some((s) => ids.includes(s.id))) await air(now.filter((s) => !ids.includes(s.id)));
+  if (answer === 'lineup') await air(ids);
+  const now = no ? (await lineup()).map((s) => s.id) : [];
+  if (now.some((id) => ids.includes(id))) await air(now.filter((id) => !ids.includes(id)));
   console.log(`${answer}: ${ids.length}`);
 } else {
   const seen = new Set([...(await kv('SMEMBERS', 'radio:ok')), ...(await kv('SMEMBERS', 'radio:no'))]);

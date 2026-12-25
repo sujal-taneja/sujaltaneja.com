@@ -6,10 +6,13 @@ import site from '../content/site.json';
 const SPANS = 40;
 const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10 ? (i % 5 ? 10 : 15) : 24}`).join('');
 ---
-<Base title="suzie radio" description="The songs Sujal Taneja plays too much. Scroll through them and press space.">
+<Base title="suzie radio" description="The songs Sujal Taneja plays too much." image="/og-radio.jpg">
   <!-- the list and the first cover are the first things to see here -->
   <link rel="preload" href="/api/radio" as="fetch" crossorigin="anonymous" />
   <link rel="preconnect" href="https://i.scdn.co" crossorigin="anonymous" />
+  <!-- the player takes the longest, on a slow line up to 20 seconds -->
+  <link rel="preload" href="https://open.spotify.com/embed/iframe-api/v1" as="script" />
+  <link rel="preconnect" href="https://embed-cdn.spotifycdn.com" />
   <div class="radio" data-radio>
     <section class="stage" data-stage aria-label="suzie radio">
       <header class="head">
@@ -61,6 +64,8 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
               hearing short clips? <a class="full" href={site.playlist} target="_blank" rel="noopener noreferrer">full songs on spotify <span class="arrow-nudge">↗</span></a>
             </span>
           )}
+          <button type="button" class="mute" data-mute><span class="full">no sound?</span></button>
+          <template data-muted><svg viewBox="0 0 24 24" role="img" aria-label="the crossed out speaker"><path d="M4 9.5v5h3.2L12 19V5L7.2 9.5zM15.5 9.5l5 5M20.5 9.5l-5 5" /></svg></template>
           <button type="button" data-down aria-label="spotify player, at the end of the page"><span class="full"><span class="there">spotify<span class="wide"> player</span></span><span class="back">radio</span></span> <span class="way" aria-hidden="true">↓</span></button>
         </p>
       </div>
@@ -82,42 +87,10 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
 </Base>
 
 <script>
-  type Song = { id: string; title: string; artist: string; image: string; large: string; url: string };
+  import { loadApi, visit, type Playback, type Player, type Song, type SpotifyApi } from '../scripts/suzie-radio';
+
   type Month = { id: string; songs: Song[] };
-  type Playback = { playingURI?: string; isPaused: boolean; duration: number; position: number };
-  type Player = {
-    addListener(name: 'playback_update', run: (e: { data: Playback }) => void): void;
-    addListener(name: 'ready', run: () => void): void;
-    loadEntity(uri: string): void;
-    play(): void;
-    pause(): void;
-    resume(): void;
-    destroy(): void;
-  };
   type Deck = { player: Player; box: HTMLElement; song: string; ready: boolean };
-  type SpotifyApi = {
-    createController(el: HTMLElement, options: Record<string, unknown>, ready: (player: Player) => void): void;
-  };
-
-  // Spotify calls this once per visit, and people can leave the page and come back
-  let api: Promise<SpotifyApi> | null = null;
-  const loadApi = () =>
-    (api ??= new Promise((done, fail) => {
-      Object.assign(window, { onSpotifyIframeApiReady: done });
-      const script = document.createElement('script');
-      script.src = 'https://open.spotify.com/embed/iframe-api/v1';
-      script.async = true;
-      script.onerror = () => {
-        api = null;
-        script.remove();
-        fail(new Error('spotify player did not load'));
-      };
-      document.head.append(script);
-    }));
-
-  // when someone goes to another page and comes back, it goes on from there
-  let left = '';
-  let still = false; // it was paused
 
   const FIRST = 88;
   const WIDTH = 20; // the scale goes from 88 to 108
@@ -187,6 +160,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     let spotify: SpotifyApi | null = null;
     let deck: Deck | null = null; // the one you see and hear
     let spare: Deck | null = null;
+    let proved = false; // a player here was allowed to make a sound
     let single = false; // true while the second one is on its way, or if the browser won't let it play
     let rescue = 0;
     let loaded = ''; // the song on the deck
@@ -200,12 +174,14 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     let quiet = 0; // until when a player that starts late gets paused again
     // It's a radio, so it's on when you walk in. Browsers keep a page silent until someone clicks on it,
     // so that only works coming from another page here. Otherwise the first click anywhere does it.
-    let on = false; // someone wants to hear it, looking around isn't enough
-    const touched = () => navigator.userActivation?.hasBeenActive ?? false;
+    let on = false; // someone wants to hear it, and the browser allows it
+    const touched = () => navigator.userActivation?.hasBeenActive ?? true;
     const free = touched();
     const clock = { at: 0, position: 0, duration: 0 };
 
     const busy = () => playing || (on && waiting);
+    // the first scroll or swipe switches it on too, but once it's paused looking around stays silent
+    const eager = () => busy() || (!on && !visit.still);
     function keys() {
       const play = el('play');
       play.toggleAttribute('data-on', busy());
@@ -215,7 +191,10 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     }
 
     /** The handwriting next to the buttons. On a phone the playlist takes its place when there's nothing to say */
+    let tip = 0;
     function say(text: string) {
+      clearTimeout(tip);
+      tip = 0;
       const hint = el('hint');
       hint.hidden = !text;
       hint.innerHTML = text;
@@ -223,12 +202,36 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     }
     const invite = () => say(`${matchMedia('(hover: none)').matches ? 'tap' : 'click'} anywhere <br />to switch it on`);
 
+    /** Points at "click anywhere", for someone who scrolls and hears nothing */
+    function nudge() {
+      if (!playing) invite();
+      if (!calm.matches) el('hint').animate({ scale: [1, 1.16, 1] }, { duration: 420, easing: 'ease-out' });
+    }
+
+    // A browser can mute a whole site, and the page can't find out. So it says where to look: by itself with the
+    // first song someone ever plays here, and later with the button next to the playlist
+    const MUTED = 'suzie-radio-sound';
+    function tell() {
+      say(`no sound? look for ${el('muted').innerHTML} <br />in the address bar`);
+      tip = window.setTimeout(() => say(''), 9000);
+    }
+    function tellOnce() {
+      try {
+        if (localStorage.getItem(MUTED) || matchMedia('(hover: none)').matches) return;
+        localStorage.setItem(MUTED, 'told');
+        tell();
+      } catch {
+        // no storage, then not at all, or it would come up every time
+      }
+    }
+
     function rest() {
       waiting = false;
       clearTimeout(patience);
     }
 
-    function begin(asked = true) {
+    // Scrolling with a mouse doesn't count as a click for browsers. Then this is only a try, and the invitation stays
+    function begin(asked = on || touched()) {
       quiet = 0;
       if (asked && !on) {
         on = true;
@@ -240,18 +243,24 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       else if (deck.ready) deck.player.play();
       waiting = true;
       clearTimeout(patience);
-      patience = deck?.ready ? window.setTimeout(refused, on ? 8000 : 4000) : window.setTimeout(lost, 20000);
+      patience = deck?.ready ? window.setTimeout(refused, proved ? 8000 : on ? 6000 : 4000) : window.setTimeout(slowly, 5000);
       keys();
     }
 
     /** Some browsers don't allow it, then the next song shouldn't start by surprise either */
     function refused() {
       waiting = false;
+      if (!proved) on = false; // so the next click tries it again
       if (!on) invite();
       keys();
     }
 
-    /** Spotify is blocked here, or very slow. Pressing play tries it again */
+    function slowly() {
+      if (on) say('spotify is slow, <br />one moment');
+      patience = window.setTimeout(lost, 35000);
+    }
+
+    /** Spotify is blocked here. Pressing play tries it again */
     function lost() {
       waiting = false;
       if (!on) return invite();
@@ -284,7 +293,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
         made.box.inert = false;
         const moved = songs[current].id !== loaded;
         if (moved) load(songs[current], busy());
-        else if (on ? waiting : !still && free === touched()) begin(on);
+        else if (on ? waiting : !visit.still && free === touched()) begin(on);
       });
     }
 
@@ -292,6 +301,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       if (!busy()) return begin();
       deck?.player.pause();
       quiet = performance.now() + 3000;
+      say('');
       rest();
       clearTimeout(rescue);
       playing = false;
@@ -323,7 +333,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
         deck.player.pause();
         trade();
         // the first one was allowed to play, so if this one isn't, go back to that one and stay there
-        if (play) rescue = window.setTimeout(() => {
+        if (play && proved) rescue = window.setTimeout(() => {
           const quiet = deck;
           trade();
           single = true;
@@ -338,10 +348,23 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       clock.position = 0;
       clock.duration = 0;
       if (play) begin();
-      else keys();
+      else {
+        keys();
+        ahead();
+      }
     }
 
     const after = (steps = 1, from = songs.findIndex((song) => song.id === loaded)) => songs[wrap(from + steps, songs.length)];
+
+    /** The same, but not while someone turns the dial or waits for a song */
+    let later = 0;
+    function ahead() {
+      clearTimeout(later);
+      later = window.setTimeout(() => {
+        if (drag || rolling || busy()) return;
+        if (deck?.ready && deck.song === loaded) cue();
+      }, 700);
+    }
 
     /** Gets the next song ready on the other deck */
     function cue() {
@@ -376,6 +399,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
         const made: Deck = { player, box, song: song.id, ready: false };
         player.addListener('ready', () => {
           made.ready = true;
+          if (made === deck) ahead();
           if (made !== deck || !waiting || started === loaded) return;
           // it tried by itself, and meanwhile someone clicked on something else. That doesn't mean they want music
           if (on || free === touched()) begin(on);
@@ -398,12 +422,14 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       playing = !data.isPaused;
       Object.assign(clock, { at: performance.now(), position: data.position, duration: data.duration });
       if (playing) {
+        if (!tip) say('');
+        if (!proved) tellOnce();
         on = true;
+        proved = true;
         started = loaded;
-        say('');
         rest();
         clearTimeout(rescue);
-        if (data.position > 1000) cue();
+        if (data.position > 400) cue();
       }
       if (data.position < data.duration - 300) over = '';
       else if (over !== loaded) {
@@ -486,9 +512,8 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       while ((title.scrollWidth > title.clientWidth || title.offsetHeight > tall) && (size -= 2) > 24);
     }
 
-    /** Loads the small covers around a song, the ones far off the screen can wait */
-    function near(i: number) {
-      const reach = Math.ceil(innerWidth / step / 2) + 3;
+    /** Loads the small covers around a song first. The ones far off the screen come when the big cover is there */
+    function near(i: number, reach = Math.ceil(innerWidth / step / 2) + 3) {
       for (const [n, slot] of [...covers.children].entries()) {
         const img = slot.firstChild as HTMLImageElement;
         if (!img.src && Math.min(wrap(n - i, songs.length), wrap(i - n, songs.length)) <= reach) img.src = songs[n].image;
@@ -511,7 +536,13 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       const sharp = new Image();
       sharp.crossOrigin = 'anonymous';
       sharp.fetchPriority = 'high';
-      sharp.onload = () => songs[current]?.id === song.id && (cover.src = song.large);
+      sharp.onload = () => {
+        if (songs[current]?.id !== song.id) return;
+        cover.src = song.large;
+        near(i, songs.length);
+        // the songs next to it are the likely ones
+        for (const steps of [1, -1, 2]) Object.assign(new Image(), { crossOrigin: 'anonymous', fetchPriority: 'low', src: after(steps, i).large });
+      };
       sharp.src = song.large;
       radio.style.setProperty('--song', colors.get(song.id) ?? GRAY);
       bar.setAttribute('aria-valuenow', String(i + 1));
@@ -568,8 +599,8 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     /** Lets go of the dial, it stops at a song. The smallest pull is good for one, or nothing would seem to happen */
     function stop(from: number, to = Math.round(target)) {
       if (to === from && Math.abs(target - from) > 0.12) to += Math.sign(target - from);
-      // looking around doesn't switch the radio on
-      tune(to, { play: busy() });
+      if (!on && !visit.still && !touched()) nudge();
+      tune(to, { play: eager() });
     }
 
     let rolling = 0;
@@ -677,6 +708,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     click('prev', () => skip(-1));
     click('next', () => skip(1));
     click('play', toggle);
+    click('mute', tell);
     click('down', () => scrollTo({ top: past ? 0 : document.body.scrollHeight }));
     cover.addEventListener('click', toggle, { signal });
 
@@ -690,8 +722,8 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
           // someone walking through the page with tab wants to press what they are on
           if (target.closest('button, a')) return;
           if (!e.repeat) toggle();
-        } else if (e.key === 'ArrowRight' || (!past && ['ArrowDown', 'PageDown'].includes(e.key))) skip(1, e.key === 'ArrowRight' || busy());
-        else if (e.key === 'ArrowLeft' || (!past && ['ArrowUp', 'PageUp'].includes(e.key))) skip(-1, e.key === 'ArrowLeft' || busy());
+        } else if (e.key === 'ArrowRight' || (!past && ['ArrowDown', 'PageDown'].includes(e.key))) skip(1, e.key === 'ArrowRight' || eager());
+        else if (e.key === 'ArrowLeft' || (!past && ['ArrowUp', 'PageUp'].includes(e.key))) skip(-1, e.key === 'ArrowLeft' || eager());
         else return;
         e.preventDefault();
       },
@@ -702,7 +734,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     function wake(e: MouseEvent) {
       const target = e.target as Element;
       // a button or a link has its own job, and the top bar isn't part of the radio
-      if (on || still || !target.closest('main') || target.closest('a, button, [data-cover], [data-covers] li')) return;
+      if (on || visit.still || !target.closest('main') || target.closest('a, button, [data-cover], [data-covers] li')) return;
       begin();
     }
     document.addEventListener('click', wake, { signal });
@@ -761,7 +793,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
           button.addEventListener('click', (e) => {
             for (const other of row.children) other.setAttribute('aria-pressed', String(other === button));
             show(month, 0);
-            tune(0, { play: busy() });
+            tune(0, { play: eager() });
             if (e.detail) button.blur();
           });
           return button;
@@ -770,6 +802,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     }
 
     async function open() {
+      loadApi().catch(() => {}); // join() needs it in a moment
       const months: Month[] = await fetch('/api/radio', { signal })
         .then((res) => (res.ok ? res.json() : { months: [] }))
         .then((data: { months: Month[] }) => data.months)
@@ -782,21 +815,23 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       }
       showMonths(months);
       scrolled();
-      show(months[0], Math.max(0, months[0].songs.findIndex((song) => song.id === left)));
+      show(months[0], Math.max(0, months[0].songs.findIndex((song) => song.id === visit.song)));
 
-      join();
-      if (still) say('');
+      // whoever clicked their way here from another page gets the music now, and sees that it's coming
+      if (free && !visit.still) begin();
+      else join();
+      if (visit.still) say('');
       // otherwise it says so when the browser doesn't let it play
-      if (!still && !free) setTimeout(() => !on && !signal.aborted && invite(), 900);
+      if (!visit.still && !free) setTimeout(() => !on && !signal.aborted && invite(), 900);
     }
 
     document.addEventListener(
       'astro:before-swap',
       () => {
         gone.abort();
-        left = songs[current]?.id ?? left;
-        if (on) still = !busy();
-        for (const timer of [settle, patience, rescue, slow, rolling]) clearTimeout(timer);
+        visit.song = songs[current]?.id ?? visit.song;
+        if (on) visit.still = !busy();
+        for (const timer of [settle, patience, rescue, slow, rolling, later]) clearTimeout(timer);
         cancelAnimationFrame(frame);
         deck?.player.destroy();
         spare?.player.destroy();
@@ -808,7 +843,9 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
 
   document.addEventListener('astro:page-load', () => {
     const radio = document.querySelector<HTMLElement>('[data-radio]');
-    if (radio) start(radio);
+    if (!radio || 'live' in radio.dataset) return;
+    radio.dataset.live = ''; // never two radios on one page
+    start(radio);
   });
 </script>
 
@@ -1124,6 +1161,18 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     white-space: nowrap;
     transform: rotate(-3deg);
   }
+  .hint :global(svg) {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin-inline: 1px;
+    vertical-align: -3px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   .hint[hidden] {
     display: none;
   }
@@ -1220,6 +1269,9 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   .radio[data-past] .there {
     display: none;
   }
+  .whole .mute {
+    display: none;
+  }
   .way {
     color: var(--on);
     transition: rotate 200ms ease;
@@ -1279,7 +1331,8 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     }
   }
   @media (min-width: 1280px) {
-    .after :global(li:nth-child(3)) {
+    .after :global(li:nth-child(3)),
+    .whole .mute {
       display: block;
     }
   }

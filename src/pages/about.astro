@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import LibraryShelf from '../components/LibraryShelf.astro';
 import LinkPeeks from '../components/LinkPeeks.astro';
 import NowPlaying from '../components/NowPlaying.astro';
-import PawPrints from '../components/PawPrints.astro';
+import CoverFan from '../components/CoverFan.astro';
 import site from '../content/site.json';
 ---
 <Base title="about" description={site.description}>
@@ -100,5 +100,5 @@ import site from '../content/site.json';
   <p class="font-hand mt-10 inline-block text-[22px] select-none" style="color: var(--sec);">
     thanks for stopping by <span class="inline-block transition-transform duration-150 hover:scale-125" style="color: var(--accent);">&lt;3</span>
   </p>
-  <PawPrints />
+  <CoverFan />
 </Base>

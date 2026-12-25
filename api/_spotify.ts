@@ -64,9 +64,9 @@ export async function accessToken(): Promise<string> {
   return access.token;
 }
 
-/** GET api.spotify.com/v1/me/<path>, null when Spotify has nothing to say */
+/** GET api.spotify.com/v1/<path>, null when Spotify has nothing to say */
 export async function spotify<T>(path: string): Promise<T | null> {
-  const res = await fetch(`https://api.spotify.com/v1/me/${path}`, {
+  const res = await fetch(`https://api.spotify.com/v1/${path}`, {
     headers: { Authorization: `Bearer ${await accessToken()}` },
   });
   if (res.status === 204) return null;

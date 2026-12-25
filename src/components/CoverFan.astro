@@ -1,5 +1,5 @@
 ---
-// A hand of manhwa covers standing on the footer line, at the end of the homepage. All of it links to /library.
+// A hand of manhwa covers standing on the footer line, at the end of /about. All of it links to /library.
 import library from '../content/library.json';
 
 const covers = [...library.manhwas.map((m) => m.image), '/library/shelf/105398.webp'];
@@ -27,6 +27,8 @@ const middle = (covers.length - 1) / 2;
     return r.bottom > 60 && r.top < innerHeight;
   };
   const inFan = (doc: Document) => [...doc.querySelectorAll<HTMLImageElement>('.fan-card img')];
+  // the row that opens under "manhwas", it has a link to the library too
+  const inShelf = (doc: Document) => [...doc.querySelectorAll<HTMLImageElement>('#shelf-manhwas img')];
   const inLibrary = (doc: Document) => [...doc.querySelectorAll<HTMLImageElement>('[data-book] img')];
 
   let covers: string[] = [];
@@ -38,14 +40,14 @@ const middle = (covers.length - 1) / 2;
     }
   }
   const clear = () =>
-    [...inFan(document), ...inLibrary(document)].forEach((img) => img.style.removeProperty('view-transition-name'));
+    [...inFan(document), ...inShelf(document), ...inLibrary(document)].forEach((img) => img.style.removeProperty('view-transition-name'));
 
   document.addEventListener('astro:before-preparation', (e) => {
     clear();
     covers = [];
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (e.from.pathname !== '/' || !/^\/library\/?$/.test(e.to.pathname)) return;
-    const images = inFan(document).filter(onScreen);
+    if (!/^\/about\/?$/.test(e.from.pathname) || !/^\/library\/?$/.test(e.to.pathname)) return;
+    const images = (e.sourceElement?.closest('#shelf-manhwas') ? inShelf : inFan)(document).filter(onScreen);
     covers = images.map((img) => img.getAttribute('src')!);
     name(images);
   });
