@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Cube3D from '../components/Cube3D.astro';
+import PeekingCat from '../components/PeekingCat.astro';
 import RadioStrip from '../components/RadioStrip.astro';
 import ProjectsShowcase, { type ProjectCardData } from '../components/ProjectsShowcase';
 import site from '../content/site.json';
@@ -126,9 +127,10 @@ const exp = site.experience[0];
   </section>
 
   <!-- Experience -->
-  <section class="mt-10 sm:mt-16">
-    <div class="flex items-center justify-between border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">
+  <section class="mt-16">
+    <div class="relative flex items-center justify-between border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">
       <h2 class="font-normal">experience</h2>
+      <PeekingCat />
       <a href="/work" class="u-link tap">all work →</a>
     </div>
 

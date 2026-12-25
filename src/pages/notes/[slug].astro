@@ -55,10 +55,16 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       <Content />
     </article>
 
-    <NoteReaction client:visible slug={note.id} />
+    <div class="mt-14 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t pt-7" style="border-color: var(--line);">
+      {/* on wide screens the hearts are under the index */}
+      <div class:list={[tocHeadings.length > 0 && 'toc-instead']}>
+        <NoteReaction client:visible slug={note.id} />
+      </div>
+      <a href="/notes" class="u-link shrink-0 text-[13px] whitespace-nowrap" style="color: var(--faint);">← all notes</a>
+    </div>
 
     {tocHeadings.length > 0 && (
-      <TableOfContents client:load headings={tocHeadings} variant="desktop" />
+      <TableOfContents client:media="(min-width: 1180px)" headings={tocHeadings} variant="desktop" note={note.id} />
     )}
   </div>
 </Base>

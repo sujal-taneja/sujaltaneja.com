@@ -515,6 +515,10 @@ a[aria-current="page"] > .nav-link-inner {
     width: 224px;
   }
 
+  .toc-instead {
+    display: none;
+  }
+
   .toc-desktop-sticky {
     position: sticky;
     top: 6rem;

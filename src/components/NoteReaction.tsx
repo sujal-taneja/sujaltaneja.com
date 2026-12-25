@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 interface NoteReactionProps {
   slug: string;
+  place?: 'end' | 'side'; // under the note, or under the index next to it
 }
 
 const MAX_CLICKS = 16;
@@ -12,7 +13,8 @@ interface FloatBurst {
   x: number;
 }
 
-export default function NoteReaction({ slug }: NoteReactionProps) {
+export default function NoteReaction({ slug, place = 'end' }: NoteReactionProps) {
+  const side = place === 'side';
   const clipId = useId();
   const reducedMotion = useReducedMotion();
   const [total, setTotal] = useState<number>(0);
@@ -116,11 +118,7 @@ export default function NoteReaction({ slug }: NoteReactionProps) {
   const maxed = mine >= MAX_CLICKS;
 
   return (
-    <div
-      className="mt-14 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t pt-7"
-      style={{ borderColor: 'var(--line)' }}
-    >
-      <div className="flex items-center gap-3.5">
+      <div className={`flex items-center ${side ? 'gap-1.5' : 'gap-3.5'}`}>
         <div className="relative">
           <AnimatePresence>
             {bursts.map((b) => (
@@ -152,12 +150,12 @@ export default function NoteReaction({ slug }: NoteReactionProps) {
                 : `Like this note (${mine} of ${MAX_CLICKS} used, ${total} total)`
             }
             title={maxed ? 'maxed out <3' : `tap up to ${MAX_CLICKS} times`}
-            className={`cta-secondary inline-flex items-center gap-2 rounded-full px-3.5 py-2 select-none ${maxed ? 'cursor-default' : 'cursor-pointer'}`}
+            className={`inline-flex items-center select-none ${side ? '-ml-1 gap-2.5 p-1' : 'cta-secondary gap-2 rounded-full px-3.5 py-2'} ${maxed ? 'cursor-default' : 'cursor-pointer'}`}
             style={{
-              borderColor: mine > 0 ? 'color-mix(in srgb, var(--accent) 55%, var(--line-strong))' : undefined,
+              borderColor: mine > 0 && !side ? 'color-mix(in srgb, var(--accent) 55%, var(--line-strong))' : undefined,
             }}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <svg width={side ? 34 : 16} height={side ? 34 : 16} viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <defs>
                 <clipPath id={clipId}>
                   <path d="M12 20.6C12 20.6 3.5 15.2 3.5 9.1C3.5 6.2 5.7 4 8.4 4C10 4 11.4 4.8 12 6.1C12.6 4.8 14 4 15.6 4C18.3 4 20.5 6.2 20.5 9.1C20.5 15.2 12 20.6 12 20.6Z" />
@@ -181,14 +179,14 @@ export default function NoteReaction({ slug }: NoteReactionProps) {
               <path
                 d="M12 20.6C12 20.6 3.5 15.2 3.5 9.1C3.5 6.2 5.7 4 8.4 4C10 4 11.4 4.8 12 6.1C12.6 4.8 14 4 15.6 4C18.3 4 20.5 6.2 20.5 9.1C20.5 15.2 12 20.6 12 20.6Z"
                 stroke={mine > 0 ? 'var(--accent)' : 'var(--faint)'}
-                strokeWidth="1.7"
+                strokeWidth={side ? 1.3 : 1.7}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
 
             <span
-              className="text-[13px] tabular-nums"
+              className={`tabular-nums ${side ? 'text-[17px] font-medium' : 'text-[13px]'}`}
               style={{ color: mine > 0 ? 'var(--ink)' : 'var(--sec)' }}
             >
               {loaded ? total : '·'}
@@ -196,7 +194,7 @@ export default function NoteReaction({ slug }: NoteReactionProps) {
           </motion.button>
         </div>
 
-        <span className="text-[13px]" style={{ color: 'var(--faint)' }} aria-live="polite">
+        <span className={side ? 'text-[12.5px]' : 'text-[13px]'} style={{ color: 'var(--faint)' }} aria-live="polite">
           {maxed
             ? 'thanks for reading <3'
             : mine >= 6
@@ -206,14 +204,5 @@ export default function NoteReaction({ slug }: NoteReactionProps) {
                 : 'enjoyed this?'}
         </span>
       </div>
-
-      <a
-        href="/notes"
-        className="u-link shrink-0 whitespace-nowrap text-[13px]"
-        style={{ color: 'var(--faint)' }}
-      >
-        ← all notes
-      </a>
-    </div>
   );
 }

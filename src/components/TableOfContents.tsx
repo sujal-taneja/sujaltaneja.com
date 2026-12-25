@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import NoteReaction from './NoteReaction';
 
 export interface TocHeading {
   depth: number;
@@ -10,9 +11,10 @@ export interface TocHeading {
 interface TableOfContentsProps {
   headings: TocHeading[];
   variant: 'desktop' | 'mobile';
+  note?: string; // its hearts go under the index
 }
 
-export default function TableOfContents({ headings, variant }: TableOfContentsProps) {
+export default function TableOfContents({ headings, variant, note }: TableOfContentsProps) {
   const [activeSlug, setActiveSlug] = useState<string>(headings[0]?.slug ?? '');
   const [open, setOpen] = useState(false);
   const mobileRef = useRef<HTMLDivElement>(null);
@@ -134,6 +136,11 @@ export default function TableOfContents({ headings, variant }: TableOfContentsPr
               );
             })}
           </ul>
+          {note && (
+            <div className="mt-7">
+              <NoteReaction slug={note} place="side" />
+            </div>
+          )}
         </nav>
       </aside>
     );
