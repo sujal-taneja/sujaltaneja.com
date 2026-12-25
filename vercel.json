@@ -19,7 +19,7 @@
       "continue": true
     },
     {
-      "src": "^/((work|projects|notes|about|library)(/[a-z0-9-]+)?/?)?$",
+      "src": "^/((work|projects|notes|about|library|radio)(/[a-z0-9-]+)?/?)?$",
       "headers": {
         "Cache-Control": "public, max-age=300"
       },
@@ -32,6 +32,10 @@
     {
       "path": "/api/health",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/radio",
+      "schedule": "0 17 * * *"
     }
   ]
 }

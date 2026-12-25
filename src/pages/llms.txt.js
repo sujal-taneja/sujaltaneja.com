@@ -48,6 +48,7 @@ ${notes.map(({ id, data }) => `- [${data.title}](${url(`/notes/${id}`)}): ${data
 - [notes](${url('/notes')}): write-ups, also as [RSS](${url('/rss.xml')})
 - [about](${url('/about')}): background and what I'm doing now
 - [library](${url('/library')}): manhwa recommendations
+- [suzie radio](${url('/radio')}): the songs I play most, month by month
 
 ## Contact
 

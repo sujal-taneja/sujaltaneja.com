@@ -953,6 +953,13 @@ a:hover .arrow-right-nudge {
   transform: translateY(0);
 }
 
+/* wider than the smallest phones, and the page could be pushed sideways */
+@media (max-width: 339px) {
+  .whisper-tip {
+    display: none;
+  }
+}
+
 .cmdk-scroll {
   scrollbar-width: none;
 }

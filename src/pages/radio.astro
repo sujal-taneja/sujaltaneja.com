@@ -1,0 +1,1525 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../content/site.json';
+
+// The scale under the covers: a tall line every ten, a middle one every five. One song is ten lines.
+const SPANS = 40;
+const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10 ? (i % 5 ? 10 : 15) : 24}`).join('');
+---
+<Base title="suzie radio" description="The songs Sujal Taneja plays too much. Scroll through them and press space.">
+  <!-- the list and the first cover are the first things to see here -->
+  <link rel="preload" href="/api/radio" as="fetch" crossorigin="anonymous" />
+  <link rel="preconnect" href="https://i.scdn.co" crossorigin="anonymous" />
+  <div class="radio" data-radio>
+    <section class="stage" data-stage aria-label="suzie radio">
+      <header class="head">
+        <h1>suzie radio</h1>
+        <div class="months" data-months role="group" aria-label="month" hidden></div>
+        <span class="mine font-hand">songs i play too much<span class="where">, from my bedroom</span></span>
+      </header>
+
+      <div class="room">
+        <div class="now">
+          <img class="cover" data-cover alt="" crossorigin="anonymous" draggable="false" hidden />
+          <div class="words">
+            <div class="top">
+              <p class="fm"><span data-number>88.0</span> fm</p>
+              <p class="hint font-hand" data-hint role="status" hidden></p>
+              {site.playlist && <a class="full" href={site.playlist} target="_blank" rel="noopener noreferrer" aria-label="short clips? full songs on spotify">short clips? full songs <span class="arrow-nudge">↗</span></a>}
+            </div>
+            <h2 data-title>&nbsp;</h2>
+            <div class="under">
+              <a class="singer" data-singer target="_blank" rel="noopener noreferrer"></a>
+              <div class="keys">
+                <button type="button" data-prev aria-label="previous song" title="previous (←)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z" /></svg>
+                </button>
+                <button type="button" class="play" data-play aria-label="play" title="play (space)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-off" d="M7.5 4.8v14.4L19.5 12z" /><path class="is-on" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z" /></svg>
+                </button>
+                <button type="button" data-next aria-label="next song" title="next (→)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 5H18v14h-2.4zM4 5l10.5 7L4 19z" /></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bar" data-bar role="slider" tabindex="0" aria-label="tune the radio" aria-valuemin={1} aria-valuemax={1} aria-valuenow={1}>
+        <ol class="covers" data-covers></ol>
+        <svg class="ticks" data-ticks viewBox={`0 0 ${SPANS * 10} 24`} preserveAspectRatio="none" style={`--spans: ${SPANS};`} aria-hidden="true"><path d={ticks} /></svg>
+        <span class="needle" data-needle aria-hidden="true"></span>
+      </div>
+
+      <div class="after">
+        <span>up next</span>
+        <ul data-after></ul>
+        <p class="whole">
+          {site.playlist && (
+            <span class="clips">
+              hearing short clips? <a class="full" href={site.playlist} target="_blank" rel="noopener noreferrer">full songs on spotify <span class="arrow-nudge">↗</span></a>
+            </span>
+          )}
+          <button type="button" data-down aria-label="spotify player, at the end of the page"><span class="full"><span class="there">spotify<span class="wide"> player</span></span><span class="back">radio</span></span> <span class="way" aria-hidden="true">↓</span></button>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <p class="off" data-off hidden>
+    <span class="font-hand text-[24px]" style="color: var(--sec);">off air right now, try again in a bit</span>
+    <span class="text-[14px] whitespace-nowrap" style="color: var(--accent);" aria-hidden="true">(=-ω-=) zzz</span>
+  </p>
+
+  <div class="credit" data-credit>
+    <p>
+      the music comes out of here <span class="whitespace-nowrap" style="color: var(--accent);" aria-hidden="true">(=^･ω･^=)♪</span><br />
+      <span style="color: var(--faint);">songs and covers from spotify. a singer's name opens the song.</span>
+    </p>
+    <div class="player" data-player></div>
+  </div>
+</Base>
+
+<script>
+  type Song = { id: string; title: string; artist: string; image: string; large: string; url: string };
+  type Month = { id: string; songs: Song[] };
+  type Playback = { playingURI?: string; isPaused: boolean; duration: number; position: number };
+  type Player = {
+    addListener(name: 'playback_update', run: (e: { data: Playback }) => void): void;
+    addListener(name: 'ready', run: () => void): void;
+    loadEntity(uri: string): void;
+    play(): void;
+    pause(): void;
+    resume(): void;
+    destroy(): void;
+  };
+  type Deck = { player: Player; box: HTMLElement; song: string; ready: boolean };
+  type SpotifyApi = {
+    createController(el: HTMLElement, options: Record<string, unknown>, ready: (player: Player) => void): void;
+  };
+
+  // Spotify calls this once per visit, and people can leave the page and come back
+  let api: Promise<SpotifyApi> | null = null;
+  const loadApi = () =>
+    (api ??= new Promise((done, fail) => {
+      Object.assign(window, { onSpotifyIframeApiReady: done });
+      const script = document.createElement('script');
+      script.src = 'https://open.spotify.com/embed/iframe-api/v1';
+      script.async = true;
+      script.onerror = () => {
+        api = null;
+        script.remove();
+        fail(new Error('spotify player did not load'));
+      };
+      document.head.append(script);
+    }));
+
+  // when someone goes to another page and comes back, it goes on from there
+  let left = '';
+  let still = false; // it was paused
+
+  const FIRST = 88;
+  const WIDTH = 20; // the scale goes from 88 to 108
+  const GRAY = 'oklch(0.34 0.03 280)';
+  const uri = (song: Song) => `spotify:track:${song.id}`;
+  const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+  const wrap = (n: number, count: number) => ((n % count) + count) % count;
+  // "Mr Loverman - Live from The Wiltern" is too long for letters this big
+  const short = (title: string) => title.replace(/\s*(\(|\[| - ).*$/, '') || title;
+  const singer = (song: Song) => song.artist.split(', ')[0];
+
+  /** The strongest colour of a cover, dark enough for white letters */
+  function tint(img: HTMLImageElement): string {
+    const size = 40;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(img, 0, 0, size, size);
+    const { data } = ctx.getImageData(0, 0, size, size);
+    const hues = Array.from({ length: 18 }, () => [0, 0, 0, 0]);
+    for (let i = 0; i < data.length; i += 4) {
+      const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+      const max = Math.max(r, g, b);
+      const range = max - Math.min(r, g, b);
+      if (max < 40 || range < 20) continue;
+      const hue = max === r ? wrap((g - b) / range, 6) : max === g ? (b - r) / range + 2 : (r - g) / range + 4;
+      const weight = (range / max) ** 2 * (max / 255);
+      const bin = hues[Math.floor(hue * 3) % 18];
+      [r, g, b, 1].forEach((value, n) => (bin[n] += value * weight));
+    }
+    const [r, g, b, weight] = hues.reduce((best, bin) => (bin[3] > best[3] ? bin : best));
+    if (weight < size * size * 0.0045) return GRAY;
+    const [lr, lg, lb] = [r, g, b].map((v) => (v / weight / 255) ** 2.2);
+    const l = Math.cbrt(0.4122 * lr + 0.5363 * lg + 0.0515 * lb);
+    const m = Math.cbrt(0.2119 * lr + 0.6807 * lg + 0.1074 * lb);
+    const s = Math.cbrt(0.0883 * lr + 0.2817 * lg + 0.63 * lb);
+    const light = 0.2105 * l + 0.7936 * m - 0.0041 * s;
+    const x = 1.978 * l - 2.4286 * m + 0.4506 * s;
+    const y = 0.026 * l + 0.7828 * m - 0.8087 * s;
+    let hue = wrap((Math.atan2(y, x) * 180) / Math.PI, 360);
+    // dark yellow is the colour of mud, gold is the better one
+    if (hue > 70 && hue < 125) hue = 70 + (hue - 70) * 0.12;
+    return `oklch(${clamp(light * 0.8, 0.34, 0.46).toFixed(3)} ${clamp(Math.hypot(x, y), 0.05, 0.15).toFixed(3)} ${hue.toFixed(1)})`;
+  }
+
+  function start(radio: HTMLElement) {
+    const el = <T extends Element = HTMLElement>(name: string) => document.querySelector<T>(`[data-${name}]`)!;
+    const bar = el('bar');
+    const covers = el('covers');
+    const ruler = el<SVGElement>('ticks');
+    const needle = el('needle');
+    const number = el('number');
+    const title = el('title');
+    const cover = el<HTMLImageElement>('cover');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const gone = new AbortController();
+    const { signal } = gone;
+
+    let songs: Song[] = [];
+    let current = -1; // the song on the page
+    const colors = new Map<string, string>();
+
+    // ---- the sound ----
+
+    // Another song makes Spotify reload its whole player, and that is seconds of silence. So there are two:
+    // while one plays, the other gets the next song ready, and when the song ends they trade places.
+    let spotify: SpotifyApi | null = null;
+    let deck: Deck | null = null; // the one you see and hear
+    let spare: Deck | null = null;
+    let single = false; // true while the second one is on its way, or if the browser won't let it play
+    let rescue = 0;
+    let loaded = ''; // the song on the deck
+    let started = ''; // the song that made a sound, so it can go on after a pause
+    let over = ''; // the song that just ended
+    let playing = false;
+    let waiting = false; // a song was told to play and hasn't started yet
+    let patience = 0; // how long it may take
+    let joining = false; // Spotify's player is on its way
+    let settle = 0;
+    let quiet = 0; // until when a player that starts late gets paused again
+    // It's a radio, so it's on when you walk in. Browsers keep a page silent until someone clicks on it,
+    // so that only works coming from another page here. Otherwise the first click anywhere does it.
+    let on = false; // someone wants to hear it, looking around isn't enough
+    const touched = () => navigator.userActivation?.hasBeenActive ?? false;
+    const free = touched();
+    const clock = { at: 0, position: 0, duration: 0 };
+
+    const busy = () => playing || (on && waiting);
+    function keys() {
+      const play = el('play');
+      play.toggleAttribute('data-on', busy());
+      play.toggleAttribute('data-wait', busy() && !playing);
+      play.setAttribute('aria-label', busy() ? 'pause' : 'play');
+      play.title = `${busy() ? 'pause' : 'play'} (space)`;
+    }
+
+    /** The handwriting next to the buttons. On a phone the playlist takes its place when there's nothing to say */
+    function say(text: string) {
+      const hint = el('hint');
+      hint.hidden = !text;
+      hint.innerHTML = text;
+      radio.toggleAttribute('data-on', !text);
+    }
+    const invite = () => say(`${matchMedia('(hover: none)').matches ? 'tap' : 'click'} anywhere <br />to switch it on`);
+
+    function rest() {
+      waiting = false;
+      clearTimeout(patience);
+    }
+
+    function begin(asked = true) {
+      quiet = 0;
+      if (asked && !on) {
+        on = true;
+        say('');
+      }
+      if (!deck) join();
+      // a player that is still loading loses this, it gets told again when it's ready
+      else if (started === loaded && started) deck.player.resume();
+      else if (deck.ready) deck.player.play();
+      waiting = true;
+      clearTimeout(patience);
+      patience = deck?.ready ? window.setTimeout(refused, on ? 8000 : 4000) : window.setTimeout(lost, 20000);
+      keys();
+    }
+
+    /** Some browsers don't allow it, then the next song shouldn't start by surprise either */
+    function refused() {
+      waiting = false;
+      if (!on) invite();
+      keys();
+    }
+
+    /** Spotify is blocked here, or very slow. Pressing play tries it again */
+    function lost() {
+      waiting = false;
+      if (!on) return invite();
+      clearTimeout(rescue);
+      for (const old of [deck, spare]) {
+        old?.player.destroy();
+        old?.box.remove();
+      }
+      deck = spare = null;
+      single = false;
+      on = false;
+      say("no sound, spotify <br />didn't load here");
+      keys();
+    }
+
+    async function join() {
+      if (joining) return;
+      joining = true;
+      spotify = await loadApi().catch(() => null);
+      if (signal.aborted) return;
+      if (!spotify) {
+        joining = false;
+        return lost();
+      }
+      loaded = songs[current].id;
+      started = '';
+      addDeck(songs[current], (made) => {
+        joining = false;
+        deck = made;
+        made.box.inert = false;
+        const moved = songs[current].id !== loaded;
+        if (moved) load(songs[current], busy());
+        else if (on ? waiting : !still && free === touched()) begin(on);
+      });
+    }
+
+    function toggle() {
+      if (!busy()) return begin();
+      deck?.player.pause();
+      quiet = performance.now() + 3000;
+      rest();
+      clearTimeout(rescue);
+      playing = false;
+      keys();
+    }
+
+    function put(on: Deck, song: Song) {
+      on.song = song.id;
+      on.ready = false;
+      on.player.loadEntity(uri(song));
+    }
+
+    function trade() {
+      [deck, spare] = [spare, deck];
+      if (deck) deck.box.inert = false;
+      if (spare) spare.box.inert = true;
+    }
+
+    function load(song: Song, play = true) {
+      if (!play) rest();
+      if (!deck || loaded === song.id) {
+        if (play && !busy()) begin();
+        return;
+      }
+      loaded = song.id;
+      started = '';
+      clearTimeout(rescue);
+      if (spare?.ready && spare.song === song.id) {
+        deck.player.pause();
+        trade();
+        // the first one was allowed to play, so if this one isn't, go back to that one and stay there
+        if (play) rescue = window.setTimeout(() => {
+          const quiet = deck;
+          trade();
+          single = true;
+          spare = null;
+          quiet?.player.destroy();
+          quiet?.box.remove();
+          if (deck) put(deck, song);
+          begin();
+        }, 4000);
+      } else put(deck, song);
+      playing = false;
+      clock.position = 0;
+      clock.duration = 0;
+      if (play) begin();
+      else keys();
+    }
+
+    const after = (steps = 1, from = songs.findIndex((song) => song.id === loaded)) => songs[wrap(from + steps, songs.length)];
+
+    /** Gets the next song ready on the other deck */
+    function cue() {
+      const next = after();
+      if (single || next.id === loaded) return;
+      if (spare) {
+        if (spare.song !== next.id) put(spare, next);
+        return;
+      }
+      single = true;
+      addDeck(next, (made) => {
+        spare = made;
+        single = false;
+      });
+    }
+
+    function addDeck(song: Song, then: (made: Deck) => void) {
+      const box = document.createElement('div');
+      box.className = 'deck';
+      box.inert = true;
+      const spot = document.createElement('div');
+      box.append(spot);
+      el('player').append(box);
+      spotify?.createController(spot, { uri: uri(song), width: '100%', height: 80, theme: 'dark' }, (player) => {
+        if (signal.aborted) return player.destroy();
+        // it sits at the end of the page, and by itself it would only load once someone gets near it
+        const frame = box.querySelector('iframe')!;
+        frame.loading = 'eager';
+        frame.title = 'spotify player';
+        // every new song would be a step in the browser's history, and the back button would go through all of them
+        Object.defineProperty(frame, 'src', { set: (src: string) => frame.contentWindow?.location.replace(src) });
+        const made: Deck = { player, box, song: song.id, ready: false };
+        player.addListener('ready', () => {
+          made.ready = true;
+          if (made !== deck || !waiting || started === loaded) return;
+          // it tried by itself, and meanwhile someone clicked on something else. That doesn't mean they want music
+          if (on || free === touched()) begin(on);
+          else rest();
+        });
+        player.addListener('playback_update', ({ data }) => {
+          if (made === deck) heard(data);
+          // it was told to play just before someone moved on
+          else if (!data.isPaused && data.position < data.duration - 300) player.pause();
+        });
+        then(made);
+      });
+    }
+
+    function heard(data: Playback) {
+      // late news about the song before this one
+      if (data.playingURI && data.playingURI !== `spotify:track:${loaded}`) return;
+      if (!data.duration) return;
+      if (!data.isPaused && performance.now() < quiet) return deck?.player.pause();
+      playing = !data.isPaused;
+      Object.assign(clock, { at: performance.now(), position: data.position, duration: data.duration });
+      if (playing) {
+        on = true;
+        started = loaded;
+        say('');
+        rest();
+        clearTimeout(rescue);
+        if (data.position > 1000) cue();
+      }
+      if (data.position < data.duration - 300) over = '';
+      else if (over !== loaded) {
+        // the song is over, on to the next one like a radio would
+        over = loaded;
+        playing = false;
+        waiting = true;
+        patience = window.setTimeout(refused, 8000);
+        setTimeout(() => {
+          if (loaded !== over || signal.aborted) return;
+          // someone is looking for another song right now, that one will start by itself
+          if (songs[current].id === loaded && !drag && !rolling) tune(songs.indexOf(after()), { ride: true });
+        }, data.duration - data.position); // the news can come a moment early
+      }
+      keys();
+      move();
+    }
+
+    // ---- the dial ----
+
+    let step = 96; // from one cover to the next
+    let place = 0; // what is under the middle, it goes on counting after the last song
+    let target = 0;
+    let lean = 0; // how far the needle is away from the middle
+    let riding = false; // the needle stays on its cover while the next one slides to the middle
+    let frame = 0;
+    let slow = 0;
+    let last = 0;
+
+    /** 0 to 1, how much of the song has played */
+    function done() {
+      if (!clock.duration || songs[current]?.id !== loaded || drag) return 0;
+      return clamp((clock.position + (playing ? performance.now() - clock.at : 0)) / clock.duration, 0, 1);
+    }
+
+    function draw(now: number) {
+      frame = 0;
+      const count = songs.length;
+      if (!count) return;
+      const pull = calm.matches ? 1 : 1 - Math.exp(-Math.min(now - last, 50) / 95);
+      last = now;
+      if (!drag) place += (target - place) * pull;
+      if (Math.abs(target - place) < 0.002 && !drag) {
+        place = target;
+        riding = false;
+      }
+      const wish = done() * step;
+      lean = riding ? (target - place) * step : lean + (wish - lean) * pull;
+      const middle = bar.clientWidth / 2;
+      for (const [i, slot] of [...covers.children].entries()) {
+        const away = wrap(i - place + count / 2, count) - count / 2;
+        (slot as HTMLElement).style.transform = `translateX(${(middle + away * step).toFixed(2)}px) translateX(-50%)`;
+      }
+      ruler.style.transform = `translateX(${(-wrap(place, 1) * step).toFixed(2)}px)`;
+      needle.style.transform = `translateX(${lean.toFixed(2)}px)`;
+      number.textContent = (FIRST + (wrap(place + lean / step, count) * WIDTH) / count).toFixed(1);
+      if (place !== target || Math.abs(wish - lean) > 0.3) move();
+      // while a song just plays the needle moves a few pixels a second, that needs no 60 frames
+      else if (playing && !slow)
+        slow = window.setTimeout(() => {
+          slow = 0;
+          move();
+        }, 120);
+    }
+    const move = () => (frame ||= requestAnimationFrame(draw));
+
+    /** How much bigger than on a normal screen everything is, from the styles */
+    const scale = () => parseFloat(getComputedStyle(radio).getPropertyValue('--px')) || 1;
+
+    /** The biggest letters that fit next to the cover, or below it on a phone */
+    function fit() {
+      const words = title.parentElement!;
+      const { marginTop, marginBottom } = getComputedStyle(title);
+      const others = [...words.children]
+        .filter((part) => part !== title && getComputedStyle(part).position !== 'absolute')
+        .reduce((sum, part) => sum + part.getBoundingClientRect().height, 0);
+      const tall = words.clientHeight - others - parseFloat(marginTop) - parseFloat(marginBottom);
+      let size = Math.min(132 * scale(), words.clientWidth / (words.offsetTop > cover.offsetTop ? 5.6 : 5));
+      do title.style.fontSize = `${size}px`;
+      while ((title.scrollWidth > title.clientWidth || title.offsetHeight > tall) && (size -= 2) > 24);
+    }
+
+    /** Loads the small covers around a song, the ones far off the screen can wait */
+    function near(i: number) {
+      const reach = Math.ceil(innerWidth / step / 2) + 3;
+      for (const [n, slot] of [...covers.children].entries()) {
+        const img = slot.firstChild as HTMLImageElement;
+        if (!img.src && Math.min(wrap(n - i, songs.length), wrap(i - n, songs.length)) <= reach) img.src = songs[n].image;
+      }
+    }
+
+    function look(i: number) {
+      if (i === current) return;
+      current = i;
+      near(i);
+      const song = songs[i];
+      title.textContent = short(song.title);
+      const link = el<HTMLAnchorElement>('singer');
+      link.textContent = singer(song);
+      link.href = song.url;
+      link.title = `${song.title}, ${song.artist}, on spotify`;
+      // the small one is already there from the dial, the sharp one takes a moment
+      cover.src = song.image;
+      cover.hidden = false;
+      const sharp = new Image();
+      sharp.crossOrigin = 'anonymous';
+      sharp.fetchPriority = 'high';
+      sharp.onload = () => songs[current]?.id === song.id && (cover.src = song.large);
+      sharp.src = song.large;
+      radio.style.setProperty('--song', colors.get(song.id) ?? GRAY);
+      bar.setAttribute('aria-valuenow', String(i + 1));
+      bar.setAttribute('aria-valuetext', `${song.title}, ${song.artist}`);
+      el('after').replaceChildren(
+        ...[1, 2, 3].slice(0, songs.length - 1).map((steps) => {
+          const next = after(steps, i);
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          const img = Object.assign(document.createElement('img'), { alt: '', crossOrigin: 'anonymous', src: next.image });
+          const text = document.createElement('span');
+          const name = Object.assign(document.createElement('b'), { textContent: short(next.title) });
+          text.append(name, singer(next));
+          button.append(img, text);
+          button.addEventListener('click', () => tune(songs.indexOf(next)));
+          item.append(button);
+          return item;
+        })
+      );
+      fit();
+    }
+
+    /** Goes to a song. The wait is for people who pass a few songs on the way, only the last one gets loaded */
+    function tune(i: number, { wait = 0, ride = false, play = true } = {}) {
+      const count = songs.length;
+      i = wrap(i, count);
+      target += wrap(i - target + count / 2, count) - count / 2;
+      target = Math.round(target);
+      riding = ride && !calm.matches;
+      look(i);
+      clearTimeout(settle);
+      if (wait && spare?.ready && spare.song === songs[i].id) wait = 0;
+      if (wait) settle = window.setTimeout(() => load(songs[i], play), wait);
+      else load(songs[i], play);
+      move();
+    }
+    const skip = (steps: number, play = true) => tune(current + steps, { wait: 220, play });
+
+    // ---- hands ----
+
+    // Scrolling, swiping and pulling all turn the dial, and it goes round and round. The page itself only scrolls
+    // below the radio, where Spotify's player is. The button next to the playlist goes there.
+    const stage = el('stage');
+    let past = false; // down there
+    function scrolled() {
+      if (past === scrollY > 4) return;
+      past = !past;
+      radio.toggleAttribute('data-past', past);
+      el('down').setAttribute('aria-label', past ? 'back up to the radio' : 'spotify player, at the end of the page');
+    }
+    addEventListener('scroll', scrolled, { signal, passive: true });
+
+    /** Lets go of the dial, it stops at a song. The smallest pull is good for one, or nothing would seem to happen */
+    function stop(from: number, to = Math.round(target)) {
+      if (to === from && Math.abs(target - from) > 0.12) to += Math.sign(target - from);
+      // looking around doesn't switch the radio on
+      tune(to, { play: busy() });
+    }
+
+    let rolling = 0;
+    let start = 0;
+    let native = 0; // when the page itself was last scrolled
+    // on the whole document, because the site's top bar lies on the radio
+    document.addEventListener(
+      'wheel',
+      (e) => {
+        if (radio.hidden || e.ctrlKey || (e.target as Element).closest('[role="dialog"], dialog')) return;
+        // on the way back up from the player, the rest of that push isn't meant for the dial
+        if (past || e.timeStamp - native < 180) {
+          native = e.timeStamp;
+          if (!past) e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+        if (!songs.length) return;
+        const across = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+        // a mouse wheel moves in notches, and one notch is one song. A trackpad is smooth
+        const { wheelDeltaX, wheelDeltaY } = e as WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number };
+        const notches = ((across ? wheelDeltaX : wheelDeltaY) ?? NaN) / -120;
+        const mouse = Number.isInteger(notches) && Math.max(Math.abs(e.deltaX), Math.abs(e.deltaY)) > 40;
+        if (!rolling) start = Math.round(target);
+        riding = false;
+        target += mouse ? notches : across ? e.deltaX / step : e.deltaY / 110;
+        look(wrap(Math.round(target), songs.length));
+        move();
+        clearTimeout(settle);
+        clearTimeout(rolling);
+        rolling = window.setTimeout(() => {
+          rolling = 0;
+          stop(start);
+        }, 160);
+      },
+      { signal, passive: false }
+    );
+
+    type Drag = { id: number; x: number; y: number; from: number; up: boolean; moved: boolean; last: number; time: number; speed: number };
+    let drag: Drag | null = null;
+    let pulling = false;
+    stage.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (e.button !== 0 || !e.isPrimary || !songs.length || past) return;
+        // a finger can start anywhere, a mouse on the dial and the cover
+        if (e.pointerType !== 'touch' && !(e.target as Element).closest('[data-bar], [data-cover]')) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: Math.round(target), up: false, moved: false, last: 0, time: e.timeStamp, speed: 0 };
+      },
+      { signal }
+    );
+    // a pull is not a click on what's below
+    stage.addEventListener('click', (e) => pulling && (e.preventDefault(), e.stopImmediatePropagation()), { signal, capture: true });
+    // only tab puts the outline on the dial
+    bar.addEventListener('mousedown', (e) => e.preventDefault(), { signal });
+    addEventListener(
+      'pointermove',
+      (e) => {
+        if (drag?.id !== e.pointerId) return;
+        const x = drag.x - e.clientX;
+        const y = drag.y - e.clientY;
+        if (!drag.moved) {
+          if (Math.max(Math.abs(x), Math.abs(y)) < 6) return;
+          drag.up = e.pointerType === 'touch' && Math.abs(y) > Math.abs(x);
+          drag.moved = pulling = true;
+          bar.dataset.drag = '';
+        }
+        // sideways the covers stay under the finger, up and down takes a longer way
+        const way = drag.up ? y / (innerHeight * 0.45) : x / step;
+        const passed = e.timeStamp - drag.time;
+        if (passed > 0) drag.speed = 0.6 * drag.speed + (0.4 * (way - drag.last)) / passed;
+        drag.last = way;
+        drag.time = e.timeStamp;
+        place = target = drag.from + way;
+        lean = 0;
+        look(wrap(Math.round(place), songs.length));
+        move();
+      },
+      { signal }
+    );
+    const drop = (e: PointerEvent) => {
+      if (drag?.id !== e.pointerId) return;
+      const { from, up, moved, speed, time } = drag;
+      drag = null;
+      delete bar.dataset.drag;
+      if (!moved) return;
+      // a flick sideways keeps going a little, holding still before letting go doesn't. A swipe up is one song
+      if (!up && e.timeStamp - time < 80) target += speed * 200;
+      stop(from);
+      setTimeout(() => (pulling = false), 0);
+    };
+    addEventListener('pointerup', drop, { signal });
+    addEventListener('pointercancel', drop, { signal });
+
+    const click = (name: string, run: () => void) =>
+      el(name).addEventListener(
+        'click',
+        (e) => {
+          run();
+          // or the space bar would press this button again instead of pausing
+          if (e.detail) (e.currentTarget as HTMLElement).blur();
+        },
+        { signal }
+      );
+    click('prev', () => skip(-1));
+    click('next', () => skip(1));
+    click('play', toggle);
+    click('down', () => scrollTo({ top: past ? 0 : document.body.scrollHeight }));
+    cover.addEventListener('click', toggle, { signal });
+
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (!songs.length || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+        const target = e.target as HTMLElement;
+        if (target.closest('input, textarea, select, [contenteditable]') || document.querySelector('[role="dialog"], dialog[open]')) return;
+        if (e.key === ' ') {
+          // someone walking through the page with tab wants to press what they are on
+          if (target.closest('button, a')) return;
+          if (!e.repeat) toggle();
+        } else if (e.key === 'ArrowRight' || (!past && ['ArrowDown', 'PageDown'].includes(e.key))) skip(1, e.key === 'ArrowRight' || busy());
+        else if (e.key === 'ArrowLeft' || (!past && ['ArrowUp', 'PageUp'].includes(e.key))) skip(-1, e.key === 'ArrowLeft' || busy());
+        else return;
+        e.preventDefault();
+      },
+      { signal }
+    );
+
+    /** The first click on the page. Space and the arrows start it too, other keys are shortcuts for something else */
+    function wake(e: MouseEvent) {
+      const target = e.target as Element;
+      // a button or a link has its own job, and the top bar isn't part of the radio
+      if (on || still || !target.closest('main') || target.closest('a, button, [data-cover], [data-covers] li')) return;
+      begin();
+    }
+    document.addEventListener('click', wake, { signal });
+
+    // ---- putting it together ----
+
+    function measure() {
+      const base = innerWidth < 760 || innerHeight <= 480 ? 66 : 96 * scale();
+      // a short list still reaches the edges of the window
+      step = songs.length > 1 ? Math.max(base, Math.min(bar.clientWidth / (songs.length - 1), base * 1.6)) : base;
+      radio.style.setProperty('--step', `${step}px`);
+      if (current >= 0) fit();
+      move();
+    }
+    addEventListener('resize', measure, { signal });
+    document.fonts?.ready.then(() => !signal.aborted && measure());
+
+    function show(month: Month, at: number) {
+      songs = month.songs;
+      current = -1;
+      place = target = at;
+      covers.replaceChildren(
+        ...songs.map((song, i) => {
+          const slot = document.createElement('li');
+          const img = document.createElement('img');
+          Object.assign(img, { alt: '', crossOrigin: 'anonymous', draggable: false, decoding: 'async', fetchPriority: 'low' });
+          img.addEventListener('load', () => {
+            try {
+              colors.set(song.id, tint(img));
+            } catch {
+              return; // no colour then
+            }
+            if (songs[current]?.id === song.id) radio.style.setProperty('--song', colors.get(song.id)!);
+          });
+          slot.addEventListener('click', () => (i === current ? toggle() : tune(i)));
+          slot.append(img);
+          return slot;
+        })
+      );
+      bar.setAttribute('aria-valuemax', String(songs.length));
+      look(at);
+      measure();
+    }
+
+    function showMonths(months: Month[]) {
+      const row = el('months');
+      row.hidden = months.length < 2;
+      row.replaceChildren(
+        ...months.map((month, i) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          const date = new Date(`${month.id}-15T12:00:00`);
+          button.textContent = month.id === 'now' ? 'now' : date.toLocaleDateString('en-US', { month: 'short' }).toLowerCase();
+          button.title = month.id === 'now' ? 'these days' : date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toLowerCase();
+          button.setAttribute('aria-pressed', String(i === 0));
+          button.addEventListener('click', (e) => {
+            for (const other of row.children) other.setAttribute('aria-pressed', String(other === button));
+            show(month, 0);
+            tune(0, { play: busy() });
+            if (e.detail) button.blur();
+          });
+          return button;
+        })
+      );
+    }
+
+    async function open() {
+      const months: Month[] = await fetch('/api/radio', { signal })
+        .then((res) => (res.ok ? res.json() : { months: [] }))
+        .then((data: { months: Month[] }) => data.months)
+        .catch(() => []);
+      if (signal.aborted) return;
+      if (!months.length) {
+        radio.hidden = true;
+        el('off').hidden = false;
+        return;
+      }
+      showMonths(months);
+      scrolled();
+      show(months[0], Math.max(0, months[0].songs.findIndex((song) => song.id === left)));
+
+      join();
+      if (still) say('');
+      // otherwise it says so when the browser doesn't let it play
+      if (!still && !free) setTimeout(() => !on && !signal.aborted && invite(), 900);
+    }
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        gone.abort();
+        left = songs[current]?.id ?? left;
+        if (on) still = !busy();
+        for (const timer of [settle, patience, rescue, slow, rolling]) clearTimeout(timer);
+        cancelAnimationFrame(frame);
+        deck?.player.destroy();
+        spare?.player.destroy();
+      },
+      { once: true }
+    );
+    open();
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    const radio = document.querySelector<HTMLElement>('[data-radio]');
+    if (radio) start(radio);
+  });
+</script>
+
+<style is:global>
+  /* a colour with a type can fade into another one */
+  @property --song {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #3a3c52;
+  }
+  @property --px {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 1px;
+  }
+  /* On a monitor bigger than 1920 the radio grows with the window, or it would sit there small with nothing around it.
+     --px is what one pixel of the normal size is there, and --zoom is the same as a plain number */
+  html:has([data-radio]:not([hidden])) {
+    --zoom: 1;
+    --side: max(clamp(16px, 5vw, 96 * var(--px)), (100vw - 1320 * var(--px)) / 2);
+  }
+  @media (min-width: 1921px) and (min-height: 961px) {
+    html:has([data-radio]:not([hidden])) {
+      --px: min(100vw / 1920, 100svh / 960);
+      --zoom: tan(atan2(var(--px), 1px));
+    }
+  }
+  /* the same for one that stands upright */
+  @media (min-width: 1001px) and (min-height: 1301px) and (max-aspect-ratio: 1/1) {
+    html:has([data-radio]:not([hidden])) {
+      --px: min(100vw / 1000, 100svh / 1300);
+      --zoom: tan(atan2(var(--px), 1px));
+    }
+  }
+  /* the end of the page is as wide as the radio */
+  html:has([data-radio]:not([hidden])) main :is(footer, [data-credit]) {
+    margin-inline: calc(50% - 50vw + var(--side));
+  }
+  /* so is the site's top bar, and it lies on the colour of the song */
+  html:has([data-radio]:not([hidden])) body > astro-island > header > div {
+    zoom: var(--zoom);
+    max-width: calc((100vw - 2 * max(clamp(0px, 5vw - 24 * var(--px), 72 * var(--px)), (100vw - 1320 * var(--px)) / 2 - 24 * var(--px))) / var(--zoom));
+  }
+  html:has([data-radio]:not([hidden], [data-past])) body > astro-island > header {
+    border-color: transparent !important;
+    background: none !important;
+    backdrop-filter: none;
+    touch-action: pinch-zoom;
+  }
+  html:has([data-radio]:not([hidden], [data-past])) body > astro-island > header :is(nav a, [aria-label='Open command palette']) {
+    color: rgb(255 255 255 / 0.82) !important;
+  }
+  html[data-theme='latte']:has([data-radio]:not([hidden], [data-past])) body > astro-island > header :is(nav a, [aria-label='Open command palette']) {
+    color: rgb(38 40 59 / 0.86) !important;
+  }
+</style>
+
+<style>
+  .radio {
+    --step: calc(96 * var(--px));
+    --art: calc(68 * var(--px));
+    /* what lies on the colour */
+    --on: #fff;
+    --on-2: rgb(255 255 255 / 0.82);
+    --on-3: rgb(255 255 255 / 0.66);
+    --on-line: rgb(255 255 255 / 0.28);
+    --top: var(--song);
+    --mid: color-mix(in oklab, var(--song) 46%, var(--bg));
+    /* up behind the site's top bar, and as wide as the window */
+    margin-top: calc(-60 * var(--px) - 1px - 48px);
+    margin-inline: calc(50% - 50vw);
+    transition: --song 700ms ease;
+  }
+  :global([data-theme='latte']) .radio {
+    --on: #26283b;
+    --on-2: rgb(38 40 59 / 0.86);
+    --on-3: rgb(38 40 59 / 0.74);
+    --on-line: rgb(38 40 59 / 0.3);
+    --top: color-mix(in oklab, var(--song) 44%, var(--bg));
+    --mid: color-mix(in oklab, var(--song) 20%, var(--bg));
+  }
+  @media (min-width: 640px) {
+    .radio {
+      margin-top: calc(-60 * var(--px) - 1px - 56px);
+    }
+  }
+  .radio[hidden] {
+    display: none;
+  }
+  .stage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    height: 100svh;
+    padding: calc(60 * var(--px) + clamp(4px, 2.6svh, 26 * var(--px))) var(--side) clamp(16px, 3.4svh, 34 * var(--px));
+    overflow: clip;
+    /* a finger turns the dial and doesn't scroll the page */
+    touch-action: pinch-zoom;
+    background:
+      linear-gradient(transparent 60%, var(--bg) 99%),
+      linear-gradient(170deg, var(--top), var(--mid) 60%);
+    color: var(--on);
+  }
+  .radio[data-past] .stage {
+    touch-action: auto;
+  }
+  .head,
+  .top,
+  .under,
+  .after {
+    zoom: var(--zoom);
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-height: 30px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .mine {
+    margin-left: auto;
+    color: var(--on-2);
+    font-size: 21px;
+    line-height: 1.2;
+    white-space: nowrap;
+    transform: rotate(-2deg);
+    user-select: none;
+  }
+  .months {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .months[hidden] {
+    display: none;
+  }
+  .months :global(button) {
+    padding: 3px 9px;
+    border-radius: 7px;
+    color: var(--on-3);
+    font-size: 13px;
+    line-height: 1.5;
+    cursor: var(--cursor-pointer, pointer);
+  }
+  .months :global(button:hover) {
+    color: var(--on);
+  }
+  .months :global(button[aria-pressed='true']) {
+    background: var(--on-line);
+    color: var(--on);
+  }
+
+  /* the cover is as big as the space between the title and the dial allows */
+  .room {
+    grid-row: 2;
+    container-type: size;
+    display: grid;
+    align-items: center;
+    margin-block: clamp(10px, 2.4svh, 28 * var(--px)) clamp(14px, 3.6svh, 40 * var(--px));
+  }
+  .now {
+    --size: min(100cqh, 40cqw, 560 * var(--px));
+    display: grid;
+    grid-template-columns: var(--size) minmax(0, 1fr);
+    grid-template-rows: var(--size);
+    gap: clamp(28px, 4.4cqw, 60 * var(--px));
+  }
+  /* never cropped, covered or tinted: spotify's rules */
+  .cover {
+    width: var(--size);
+    height: var(--size);
+    max-width: none;
+    border-radius: 10px;
+    box-shadow: 0 calc(36 * var(--px)) calc(80 * var(--px)) calc(-32 * var(--px)) rgb(0 0 0 / 0.75);
+    object-fit: contain;
+    cursor: var(--cursor-pointer, pointer);
+    user-select: none;
+  }
+  .words {
+    /* not in the place of the cover while that isn't there yet */
+    grid-area: 1 / 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    position: relative;
+    min-width: 0;
+  }
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .fm {
+    color: var(--on-2);
+    font-size: 17px;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  h2 {
+    margin: calc(8 * var(--px)) 0 calc(14 * var(--px)) -0.04em;
+    padding-bottom: 0.08em;
+    font-size: 100px;
+    font-weight: 600;
+    line-height: 0.96;
+    letter-spacing: -0.052em;
+    text-wrap: balance;
+  }
+  .under {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .singer {
+    min-width: 0;
+    color: var(--on-2);
+    font-size: 22px;
+    line-height: 1.3;
+    text-decoration: underline transparent;
+    text-underline-offset: 5px;
+    transition: text-decoration-color 150ms ease;
+  }
+  .singer:hover {
+    text-decoration-color: var(--accent);
+  }
+  .keys {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 10px;
+  }
+  .keys button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--on-2);
+    cursor: var(--cursor-pointer, pointer);
+    transition:
+      color 150ms ease,
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .keys button:hover {
+    color: var(--on);
+  }
+  .keys button:active {
+    transform: scale(0.93);
+  }
+  .keys svg {
+    width: 21px;
+    height: 21px;
+    fill: currentColor;
+  }
+  .keys .play,
+  .keys .play:hover {
+    width: 66px;
+    height: 66px;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .play svg {
+    width: 25px;
+    height: 25px;
+  }
+  .keys .play {
+    position: relative;
+  }
+  /* waiting for spotify, only when it takes a while */
+  .play[data-wait]::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border: 2.5px solid var(--on-line);
+    border-top-color: var(--on);
+    border-radius: 50%;
+    opacity: 0;
+    animation:
+      show 200ms ease 600ms forwards,
+      turn 900ms linear infinite;
+  }
+  @keyframes show {
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+  .play:not([data-on]) .is-on,
+  .play[data-on] .is-off {
+    display: none;
+  }
+  /* to the left of the buttons */
+  .hint {
+    position: absolute;
+    right: 190px;
+    bottom: 11px;
+    color: var(--on);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transform: rotate(-3deg);
+  }
+  .hint[hidden] {
+    display: none;
+  }
+
+  .bar {
+    position: relative;
+    grid-row: 3;
+    height: calc(var(--art) + 62 * var(--px));
+    margin-inline: calc(var(--side) * -1);
+    overflow: clip;
+    outline: none;
+    user-select: none;
+  }
+  .covers :global(li) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    cursor: var(--cursor-pointer, pointer);
+  }
+  .covers :global(img) {
+    width: var(--art);
+    height: var(--art);
+    max-width: none;
+    border-radius: 4px;
+    object-fit: contain;
+  }
+  .bar[data-drag] {
+    cursor: grabbing;
+  }
+  .ticks {
+    position: absolute;
+    top: calc(var(--art) + 16 * var(--px));
+    left: calc(50% - var(--spans) / 2 * var(--step));
+    width: calc(var(--spans) * var(--step));
+    max-width: none;
+    height: calc(24 * var(--px));
+    overflow: visible;
+    pointer-events: none;
+  }
+  /* one drawing and not a repeating background, which breaks some lines when the page is zoomed */
+  .ticks path {
+    stroke: var(--on-line);
+    stroke-width: calc(1.5 * var(--px));
+    vector-effect: non-scaling-stroke;
+  }
+  .needle {
+    position: absolute;
+    top: calc(var(--art) + 8 * var(--px));
+    left: calc(50% - 1.75 * var(--px));
+    width: calc(3.5 * var(--px));
+    height: calc(48 * var(--px));
+    border-radius: 3px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+  .bar:focus-visible .needle {
+    outline: 2px solid var(--on);
+    outline-offset: 3px;
+  }
+
+  .after {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    /* as high as with songs in it, so nothing moves when they arrive */
+    min-height: 46px;
+    margin-top: clamp(4px, 1.6svh, 18px);
+    color: var(--on-3);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .after ul {
+    display: flex;
+    gap: 26px;
+    min-width: 0;
+  }
+  /* how many songs fit next to the links: one, two or three. A long title gets dots before it reaches them */
+  .after :global(li) {
+    min-width: 0;
+  }
+  .after :global(li:nth-child(n + 2)) {
+    display: none;
+  }
+  .whole {
+    display: flex;
+    flex-shrink: 0;
+    gap: 22px;
+    margin-left: auto;
+  }
+  .whole button {
+    gap: 6px;
+  }
+  .radio:not([data-past]) .back,
+  .radio[data-past] .there {
+    display: none;
+  }
+  .way {
+    color: var(--on);
+    transition: rotate 200ms ease;
+  }
+  .radio[data-past] .way {
+    rotate: 180deg;
+  }
+  .full {
+    color: var(--on);
+    font-size: 13px;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: var(--on-line);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 150ms ease;
+  }
+  .full:hover {
+    text-decoration-color: var(--accent);
+  }
+  /* there isn't room for "up next" and this link on a phone, so it takes the place of the hint */
+  .top .full {
+    display: none;
+  }
+  .after :global(button) {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    max-width: min(280px, 100%);
+    text-align: left;
+    cursor: var(--cursor-pointer, pointer);
+  }
+  .after :global(img) {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 4px;
+  }
+  .after ul :global(button span) {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12.5px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+  }
+  .after :global(b) {
+    display: block;
+    overflow: hidden;
+    color: var(--on);
+    font-size: 14px;
+    font-weight: 400;
+    text-overflow: ellipsis;
+  }
+  @media (min-width: 960px) {
+    .after :global(li:nth-child(2)) {
+      display: block;
+    }
+  }
+  @media (min-width: 1280px) {
+    .after :global(li:nth-child(3)) {
+      display: block;
+    }
+  }
+
+  /* a big monitor standing upright is still as narrow as a tablet, only bigger */
+  @media (max-aspect-ratio: 1/1) {
+    .after :global(li:nth-child(3)),
+    .whole .mute {
+      display: none;
+    }
+  }
+
+  /* taller than wide: the words go below the cover */
+  @media (max-aspect-ratio: 1/1) {
+    .now {
+      /* always room for two lines, so the cover stays where it is when the song changes */
+      --words: calc(260 * var(--px));
+      --size: min(100cqh - var(--words) - 16 * var(--px), 100cqw);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: var(--size) var(--words);
+      gap: calc(16 * var(--px));
+    }
+    .words {
+      grid-area: 2 / 1;
+    }
+  }
+  @media (max-width: 759px) {
+    .radio {
+      --step: 66px;
+      --art: 50px;
+    }
+    h1 {
+      font-size: 19px;
+    }
+    .mine {
+      font-size: 19px;
+    }
+    .now {
+      --words: 174px;
+    }
+    .fm {
+      font-size: 15px;
+    }
+    h2 {
+      margin: 4px 0 6px -0.04em;
+      font-size: 46px;
+    }
+    .singer {
+      font-size: 17px;
+    }
+    .keys {
+      gap: 4px;
+    }
+    .keys .play,
+    .keys .play:hover {
+      width: 58px;
+      height: 58px;
+    }
+    .hint {
+      font-size: 20px;
+    }
+    .clips,
+    .wide,
+    .where {
+      display: none;
+    }
+    .radio[data-on] .top .full {
+      display: inline;
+    }
+    .hint {
+      position: static;
+      right: 170px; /* on its side, where the buttons are closer together */
+      margin-top: -4px;
+    }
+    .hint :global(br) {
+      display: none;
+    }
+    .bar {
+      height: calc(var(--art) + 54px);
+    }
+    .needle {
+      height: 42px;
+    }
+  }
+  /* With the browser's bars most phones are this high. The hint and the number go next to the cover, and it gets a
+     third bigger */
+  @media (max-width: 759px) and (max-height: 799px) and (max-aspect-ratio: 1/1) {
+    .stage {
+      padding-top: 64px;
+      padding-bottom: 14px;
+    }
+    .room {
+      margin-block: 10px 16px;
+    }
+    .now {
+      --words: 146px;
+      --next: 104px;
+      --size: min(100cqh - var(--words) - 10px, 100cqw - var(--next) - 14px);
+      position: relative;
+      gap: 10px;
+    }
+    .words {
+      position: static;
+    }
+    .top {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: calc(var(--size) + 14px);
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      height: var(--size);
+    }
+    .hint {
+      margin-top: 6px;
+      line-height: 1.1;
+      white-space: normal;
+    }
+    .hint :global(br) {
+      display: inline;
+    }
+    .top .full {
+      line-height: 1.7;
+      white-space: normal;
+    }
+  }
+  /* only the way to the player is left of this row */
+  @media (max-width: 759px) and (max-height: 700px) {
+    .after {
+      min-height: 0;
+    }
+    .after > :not(.whole) {
+      display: none;
+    }
+  }
+  /* a phone on its side */
+  @media (max-height: 480px) {
+    .radio {
+      --step: 66px;
+      --art: 50px;
+    }
+    .stage {
+      padding-top: 58px;
+      padding-bottom: 8px;
+    }
+    .room {
+      margin-block: 6px 12px;
+    }
+    .radio[data-on] .top .full {
+      display: none;
+    }
+    .hint {
+      position: absolute;
+    }
+    .hint :global(br) {
+      display: inline;
+    }
+    .head,
+    .top .fm,
+    .after > :not(.whole) {
+      display: none;
+    }
+    .after {
+      min-height: 0;
+      margin-top: 0;
+    }
+    h2 {
+      margin-block: 0 4px;
+    }
+    .singer {
+      font-size: 17px;
+    }
+    .bar {
+      height: calc(var(--art) + 54px);
+    }
+    .needle {
+      height: 42px;
+    }
+  }
+
+  .credit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 40px;
+    margin-top: 72px;
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  .credit p {
+    flex: 1 1 280px;
+    color: var(--sec);
+  }
+  .player {
+    display: grid;
+    flex: 0 1 340px;
+    height: 80px;
+    min-width: 280px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #1f1f1f;
+  }
+  .player :global(.deck) {
+    grid-area: 1 / 1;
+  }
+  .player :global(.deck[inert]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .player :global(iframe) {
+    display: block;
+    border: 0;
+    /* or the browser paints white corners behind it on dark themes */
+    color-scheme: light;
+  }
+  @media (max-width: 639px) {
+    .player {
+      flex: 1 1 100%;
+    }
+  }
+  .off {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px 14px;
+    padding: 90px 0 70px;
+    text-align: center;
+  }
+  .off[hidden],
+  .radio[hidden] ~ .credit {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .radio {
+      transition: none;
+    }
+    .play[data-wait]::after {
+      animation: show 200ms ease 600ms forwards;
+    }
+  }
+</style>

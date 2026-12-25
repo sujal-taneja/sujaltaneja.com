@@ -6,17 +6,19 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { loadEnv } from 'vite';
 
-// Vercel runs api/ in production. This serves the Spotify one in `astro dev` too.
-const devNowPlaying = {
-  name: 'dev-now-playing',
+// Vercel runs api/ in production. This serves the Spotify ones in `astro dev` too.
+const devSpotify = {
+  name: 'dev-spotify',
   /** @param {import('vite').ViteDevServer} server */
   configureServer(server) {
     const env = loadEnv('development', process.cwd(), 'SPOTIFY_');
-    server.middlewares.use('/api/now-playing', async (req, res) => {
-      Object.assign(process.env, env);
-      const { default: handler } = await server.ssrLoadModule('/api/now-playing.ts');
-      await handler(req, res);
-    });
+    for (const name of ['now-playing', 'radio']) {
+      server.middlewares.use(`/api/${name}`, async (req, res) => {
+        Object.assign(process.env, env);
+        const { default: handler } = await server.ssrLoadModule(`/api/${name}.ts`);
+        await handler(req, res);
+      });
+    }
   },
 };
 
@@ -40,6 +42,6 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [tailwindcss(), devNowPlaying],
+    plugins: [tailwindcss(), devSpotify],
   },
 });

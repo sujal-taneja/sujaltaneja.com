@@ -39,6 +39,11 @@ const shelves = Object.entries(library).map(([key, items]) => ({
             need a weekend read? <a href="/library">more in my library <span class="arrow" aria-hidden="true">→</span></a>
           </p>
         )}
+        {key === 'music' && (
+          <p class="shelf-more">
+            want to hear more? <a href="/radio">tune in to suzie radio <span class="arrow" aria-hidden="true">→</span></a>
+          </p>
+        )}
       </div>
     ))}
   </div>

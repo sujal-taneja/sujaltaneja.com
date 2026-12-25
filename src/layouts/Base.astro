@@ -53,6 +53,7 @@ const cmdItems: CmdItem[] = [
     shortcut: NAV_SHORTCUTS[n.href],
   })),
   { id: 'page-library', label: 'library', sublabel: 'manhwas i recommend', group: 'pages', href: '/library', shortcut: ['g', 'l'] },
+  { id: 'page-radio', label: 'suzie radio', sublabel: 'the songs i play too much', group: 'pages', href: '/radio', shortcut: ['g', 'r'] },
   ...projects
     .sort((a, b) => a.data.order - b.data.order)
     .map((p) => ({

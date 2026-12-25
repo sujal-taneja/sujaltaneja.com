@@ -1,11 +1,18 @@
 ---
-// The clock, curl, rss and llms.txt in the footer. Only curl has a tooltip, since the word alone doesn't say what it does.
+// The clock, the radio, curl, rss and llms.txt in the footer. Only curl has a tooltip, since the word alone doesn't say what it does.
 // It uses .whisper-tip from global.css and opens on hover or keyboard focus.
 // The feed only has notes in it, so rss only shows on the notes pages.
 const onNotes = /^\/notes(\/|$)/.test(Astro.url.pathname);
+const onRadio = /^\/radio(\/|$)/.test(Astro.url.pathname);
 ---
 <span class="clock"><span data-ist-clock></span> IST</span>
 <span class="dot">·</span>
+{!onRadio && (
+  <>
+    <a href="/radio" class="u-link tap" style="color: var(--faint);">radio</a>
+    <span class="dot">·</span>
+  </>
+)}
 <span class="tip-host">
   <button type="button" data-copy-text="curl -L sujaltaneja.com" aria-describedby="curl-tip" class="u-link tap cursor-pointer border-0 bg-transparent p-0" style="color: var(--faint);">
     curl

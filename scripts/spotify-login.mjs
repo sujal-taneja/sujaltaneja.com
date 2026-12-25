@@ -21,7 +21,8 @@ const state = crypto.randomBytes(16).toString('hex');
 const login = `https://accounts.spotify.com/authorize?${new URLSearchParams({
   response_type: 'code',
   client_id: id,
-  scope: 'user-read-currently-playing user-read-recently-played',
+  // the first two are for the card on /about, the third one for /radio, the last one for the radio's playlist
+  scope: 'user-read-currently-playing user-read-recently-played user-top-read playlist-modify-public',
   redirect_uri: REDIRECT,
   state,
 })}`;
