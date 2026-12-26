@@ -62,7 +62,7 @@ const cmdItems: CmdItem[] = [
   })),
   { id: 'page-library', label: 'library', sublabel: 'manhwas i recommend', group: 'pages', href: '/library', shortcut: ['g', 'l'] },
   { id: 'page-radio', label: 'suzie radio', sublabel: 'the songs i play too much', group: 'pages', href: '/radio', shortcut: ['g', 'r'] },
-  { id: 'page-brief', label: 'one-pager', sublabel: '1-page overview & print sheet', group: 'pages', href: '/brief', shortcut: ['g', 'b'] },
+  { id: 'page-tldr', label: 'tldr', sublabel: 'all of it on one page, ready to print', group: 'pages', href: '/tldr', shortcut: ['g', 't'] },
   ...projects
     .sort((a, b) => a.data.order - b.data.order)
     .map((p) => ({
@@ -338,7 +338,7 @@ const cmdItems: CmdItem[] = [
   <LookNote />
   <span id="look-ready" hidden></span>
 
-  {!path.startsWith('/notes/') && path !== '/brief' && <PrintSheet />}
+  {!path.startsWith('/notes/') && path !== '/tldr' && <PrintSheet />}
   <Blueprint />
   <CopyPaw />
   <PageMorph />

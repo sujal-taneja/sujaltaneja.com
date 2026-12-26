@@ -120,7 +120,7 @@ const { here } = Astro.props;
     var warmNew = function (rawPath) {
       if (!rawPath) return;
       var p = rawPath.replace(/\/$/, '') || '/';
-      if (p !== '/' && !/^\/(?:work|projects|notes|about|library|radio|brief)(?:\/[a-z0-9-]+)?$/.test(p)) return;
+      if (p !== '/' && !/^\/(?:work|projects|notes|about|library|radio|tldr)(?:\/[a-z0-9-]+)?$/.test(p)) return;
       if (pageCache.has(p)) return;
       var url = '/new' + (p === '/' ? '/index.html' : p + '/index.html');
       var req = fetch(url, { credentials: 'omit' })
@@ -137,7 +137,7 @@ const { here } = Astro.props;
         });
       pageCache.set(p, req);
     };
-    var CORE = ['/work', '/projects', '/notes', '/about', '/library', '/radio', '/brief', '/'];
+    var CORE = ['/work', '/projects', '/notes', '/about', '/library', '/radio', '/tldr', '/'];
     var warmCore = function () {
       var saving = navigator.connection && navigator.connection.saveData;
       // the songs, or the radio opens empty and fills up later. Asked for on every visit, so it is always today's playlist
@@ -354,7 +354,7 @@ const { here } = Astro.props;
       else clearLook();
       kept(sessionStorage, 'look-change', JSON.stringify({ to: other, at: Date.now() }));
       // the one-pager is only in the new look
-      if (other === 'old' && /^\/brief\/?$/.test(location.pathname)) return location.replace('/');
+      if (other === 'old' && /^\/tldr\/?$/.test(location.pathname)) return location.replace('/');
       history.replaceState(history.state, '', location.pathname + location.search);
       location.replace(location.href);
     });

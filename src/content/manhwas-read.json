@@ -1,7 +1,7 @@
 [
   {"title": "Eleceed", "anilist": 106929},
   {"title": "The Beginning After the End", "href": "https://tapas.io/series/tbate-comic/info", "image": "/library/shelf/tbate.webp"},
-  {"title": "The Greatest Estate Developer", "anilist": 140407, "home": true},
+  {"title": "The Greatest Estate Developer", "anilist": 140407},
   {"title": "Omniscient Reader's Viewpoint", "anilist": 119257},
   {"title": "Chronicles of the Demon Faction", "anilist": 164222},
   {"title": "The Academy's Undercover Professor", "anilist": 150836},
@@ -13,7 +13,7 @@
   {"title": "Myst, Might, Mayhem", "anilist": 175946},
   {"title": "unOrdinary", "href": "https://www.webtoons.com/en/super-hero/unordinary/list?title_no=679", "image": "/library/shelf/unordinary.webp"},
   {"title": "All Hail The Sect Leader", "anilist": 136499},
-  {"title": "Above Ten Thousand People", "anilist": 143355, "home": true},
+  {"title": "Above Ten Thousand People", "anilist": 143355, "home": 2},
   {"title": "I'm Really Not the Devil's Lackey", "anilist": 139741},
   {"title": "The Swordmaster's Son", "anilist": 149332},
   {"title": "Pick Me Up, Infinite Gacha", "anilist": 159441},

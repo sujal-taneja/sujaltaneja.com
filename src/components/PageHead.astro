@@ -24,6 +24,16 @@ const { title } = Astro.props as { title: string };
   .head:has(:global(.face)) {
     align-items: center;
   }
+  @media (max-width: 639px) {
+    .head:has(:global(.face)) {
+      flex-wrap: nowrap;
+      align-items: start;
+      gap: 20px;
+    }
+    .side:has(> :global(.face)) {
+      flex-shrink: 0;
+    }
+  }
   /* the words of the links stand on the line of the last sentence beside them */
   .side :global(.contact) {
     margin-block: -8px;

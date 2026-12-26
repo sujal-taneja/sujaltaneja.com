@@ -4,8 +4,10 @@ import library from '../content/library.json';
 import read from '../content/manhwas-read.json';
 import { coverOf } from '../scripts/covers';
 
-// the ones with "home" in their entry, or the first three of my list
-const chosen = [...(library.manhwas as { image: string; home?: boolean }[]), ...(read as { title: string; anilist?: number; image?: string; home?: boolean }[])].filter((m) => m.home);
+// the ones with "home": 1, 2 and 3 in their entry, in that order, or the first three of my list
+const chosen = [...(library.manhwas as { image: string; home?: number }[]), ...(read as { title: string; anilist?: number; image?: string; home?: number }[])]
+  .filter((m) => m.home)
+  .sort((a, b) => a.home! - b.home!);
 const covers = await Promise.all((chosen.length === 3 ? chosen : library.manhwas.slice(0, 3)).map((m) => coverOf(m as { title: string })));
 ---
 <a href="/library" class="shelf">

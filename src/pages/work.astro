@@ -7,7 +7,7 @@ import site from '../content/site.json';
 // Bold key impact metrics inline without repeating them as redundant headings
 const METRICS = [
   'Kanban and inline-editing workflows',
-  'from MVP to production',
+  '1,000+ users within 4 weeks',
   '50 events',
   '300+ static-analysis issues',
 ];
@@ -188,8 +188,9 @@ function splitHighlight(text: string, phrase?: string) {
     font-variant-numeric: tabular-nums;
   }
   .marks p {
-    font-size: var(--t-sm);
-    line-height: 1.62;
+    max-width: 720px;
+    font-size: var(--t-md);
+    line-height: 1.6;
   }
   .marks strong {
     color: var(--ink);

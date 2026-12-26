@@ -1525,3 +1525,9 @@ a:hover .arrow-right-nudge {
 .foot > div:last-child {
   position: relative;
 }
+/* two rows, each as wide as the page, so the tooltip of curl has room */
+@media (max-width: 719px) {
+  .foot > div {
+    width: 100%;
+  }
+}

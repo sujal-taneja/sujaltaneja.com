@@ -39,9 +39,9 @@ const job = site.experience[0];
         <h3 class="big big-head"><a href="/work">{job.company}</a></h3>
         <p class="lead">{job.role}, {job.team}</p>
         <p class="txt">
-          Built{' '}
-          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel.split(' ').slice(0, -1).join(' ')}{' '}<span class="whitespace-nowrap">{job.linkLabel.split(' ').at(-1)}&nbsp;<span class="arrow-nudge">↗</span></span></a>{' '}
-          in Autodesk Fusion, as part of its product lifecycle management (PLM), and took it from MVP to launch. Shown at Autodesk University 2026.
+          Part of the team that took{' '}
+          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel.split(' ').slice(0, -1).join(' ')}{' '}<span class="whitespace-nowrap">{job.linkLabel.split(' ').at(-1)}&nbsp;<span class="arrow-nudge">↗</span></span></a>,
+          a piece of Fusion's product lifecycle management (PLM), from early MVP to launch. Shown at Autodesk University 2026.
         </p>
         <p class="with">{job.stack.join(', ')}</p>
       </div>

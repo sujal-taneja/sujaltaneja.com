@@ -358,7 +358,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                             onClick={() => selectFlavor(f.id)}
                             onMouseEnter={() => setHoveredFlavor(f.id)}
                             onMouseLeave={() => setHoveredFlavor(null)}
-                            className="relative cursor-pointer rounded-lg px-0.5 py-1.5 text-center text-[10.5px] font-medium whitespace-nowrap transition-all duration-150 active:scale-95 sm:px-1 sm:text-[11.5px]"
+                            className="relative cursor-pointer rounded-lg px-0.5 py-1.5 text-center text-[10.5px] font-medium whitespace-nowrap transition-all duration-150 active:scale-95 sm:px-1 sm:text-[13px]"
                             style={{
                               color: active || isHov ? 'var(--ink)' : 'var(--faint)',
                               backgroundColor: !active && isHov ? 'color-mix(in srgb, var(--surface-2) 50%, transparent)' : 'transparent',
@@ -383,11 +383,11 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
 
                     {/* Single-row Catppuccin circular accent dots */}
                     <div className="mt-3.5 flex items-center justify-between px-1">
-                      <span className="text-[11px]" style={{ color: 'var(--faint)' }}>
+                      <span className="text-[13px]" style={{ color: 'var(--faint)' }}>
                         accent
                       </span>
                       <span
-                        className="text-[11.5px] transition-colors duration-150"
+                        className="text-[13px] transition-colors duration-150"
                         style={{ color: hoveredAccent ? 'var(--ink)' : 'var(--sec)' }}
                       >
                         {hoveredAccent ?? (covered ? 'blueprint' : accent)}
@@ -434,7 +434,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                     </div>
 
                     <div
-                      className="mt-2.5 flex items-center justify-between border-t px-1 pt-2 text-[11px]"
+                      className="mt-2.5 flex items-center justify-between border-t px-1 pt-2 text-[13px]"
                       style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}
                     >
                       <span>this is the new look</span>
@@ -448,7 +448,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                       </button>
                     </div>
                     <div
-                      className="mt-0.5 flex items-center justify-between px-1 text-[11px]"
+                      className="mt-0.5 flex items-center justify-between px-1 text-[13px]"
                       style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}
                     >
                       <span>like the cursor?</span>

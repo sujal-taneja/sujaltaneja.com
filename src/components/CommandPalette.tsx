@@ -37,6 +37,7 @@ const SHORTCUTS: { group: string; rows: Shortcut[] }[] = [
       { label: 'about', keys: 'g a', run: '/about' },
       { label: 'library', keys: 'g l', run: '/library' },
       { label: 'suzie radio', keys: 'g r', run: '/radio' },
+      { label: 'all of it on one page', keys: 'g t', run: '/tldr' },
     ],
   },
   {
@@ -179,6 +180,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
           a: '/about',
           l: '/library',
           r: '/radio',
+          t: '/tldr',
         };
         if (routes[key]) {
           e.preventDefault();

@@ -2,7 +2,9 @@
 // A hand of manhwa covers standing on the footer line, at the end of /about. All of it links to /library.
 import library from '../content/library.json';
 
-const covers = [...library.manhwas.map((m) => m.image), '/library/shelf/105398.webp'];
+// my favourite is the last one, as only that one is seen whole
+const [favourite, ...others] = library.manhwas.map((m) => m.image);
+const covers = [...others, '/library/shelf/105398.webp', favourite];
 const middle = (covers.length - 1) / 2;
 ---
 <a href="/library" class="fan" data-astro-prefetch="load">

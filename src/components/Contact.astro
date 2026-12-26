@@ -10,7 +10,7 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
   <a href={site.github} {...outside}>github <span class="arrow-nudge">↗</span></a>
   <a href={site.linkedin} {...outside}>linkedin <span class="arrow-nudge">↗</span></a>
   <button type="button" data-copy-email={site.email} title={`Copy ${site.email}`}><span data-copy-label>email</span></button>
-  {big && <a href="/brief">one page <span class="arrow-right-nudge">→</span></a>}
+  {big && <a href="/tldr">one-pager <span class="arrow-right-nudge">→</span></a>}
 </div>
 
 <style>
@@ -125,6 +125,9 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
       display: grid;
       grid-template-columns: 1fr 1fr;
       justify-items: start;
+    }
+    :global(.quiet) .is-big {
+      display: flex;
     }
   }
 </style>

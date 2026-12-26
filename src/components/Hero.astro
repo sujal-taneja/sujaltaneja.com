@@ -30,7 +30,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     </p>
     <p class="txt">{site.subheadline}</p>
     <Contact />
-    <p class="brief-row"><a href="/brief">in a hurry? all of it on one page <span class="arrow-right-nudge">→</span></a></p>
+    <p class="tldr-row"><a href="/tldr">in a hurry? all of it on one page <span class="arrow-right-nudge">→</span></a> <span class="keys" aria-hidden="true" title="press g, then t"><kbd>g</kbd> <kbd>t</kbd></span></p>
   </div>
 
   <div class="track" data-track>
@@ -309,6 +309,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
         index.addEventListener('focusout', (e) => !index.contains(e.relatedTarget as Node) && show(reached()));
         scrolled();
 
+        index.addEventListener('transitionend', measure, { signal });
         const sizes = new ResizeObserver(measure);
         sizes.observe(hero);
         document.fonts.ready.then(measure);
@@ -362,10 +363,11 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     margin-top: 24px;
   }
   /* the short way through, right where the eyes are after the links */
-  .brief-row {
+  .tldr-row {
     margin: 16px 0 0;
   }
-  .brief-row a {
+  .tldr-row a {
+    white-space: nowrap;
     color: var(--ink);
     font-size: var(--t-sm);
     font-weight: 600;
@@ -374,8 +376,26 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     text-decoration-thickness: 2px;
     text-underline-offset: 5px;
   }
-  .brief-row a:hover {
+  .tldr-row a:hover {
     color: var(--accent);
+  }
+  .keys {
+    display: none;
+    margin-left: 10px;
+    color: var(--sec);
+    font-size: var(--t-xs);
+    white-space: nowrap;
+  }
+  .keys kbd {
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 1px 6px 2px;
+    font: inherit;
+  }
+  @media (hover: hover) and (pointer: fine) and (min-width: 1280px) {
+    .keys {
+      display: inline;
+    }
   }
   .peek {
     margin: 4px 0 0;
@@ -781,17 +801,20 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
       flex-wrap: nowrap;
       margin-top: calc(34 * var(--h));
     }
-    .brief-row {
+    .tldr-row {
       margin-top: calc(22 * var(--h));
     }
-    .brief-row a {
+    .tldr-row a {
       font-size: min(var(--t-md), max(15px, 19 * var(--h)));
     }
-    /* no room for four beside the cube */
-    @media (max-width: 1279px) {
+    /* no room for it in one line, the work part further down has it too */
+    @media (max-width: 1360px), (max-height: 760px) {
       .stack-hint span {
         display: none;
       }
+    }
+    /* no room for four beside the cube */
+    @media (max-width: 1279px) {
       .me :global(.contact) {
         display: grid;
         grid-template-columns: repeat(2, max-content);
@@ -981,7 +1004,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
       margin-top: 36px;
       font-size: 22px;
     }
-    .brief-row a,
+    .tldr-row a,
     .peek,
     .stack-hint,
     .made,
