@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { PROJECT_COLOR } from '../../scripts/project-look';
+import { PROJECT_COLOR, statusLabel } from '../../scripts/project-look';
 import { shareCard } from '../../scripts/share-card';
 
 export async function getStaticPaths() {
@@ -25,12 +25,6 @@ const links = Object.entries(project.data.links)
       internal,
     };
   });
-const statusLabel =
-  project.data.status === 'wip'
-    ? 'building'
-    : project.data.status === 'upcoming'
-      ? 'up next'
-      : project.data.year;
 const PREVIEW_IMAGES: Record<string, string> = {
   tardi: '/previews/tardi.png',
   dendro: '/previews/dendro.png',
@@ -53,7 +47,7 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
     <header class="top">
       <h1 class="big big-page" style={`color:${PROJECT_COLOR[project.data.previewType]}`}>{project.data.title}</h1>
       <p class="lead">{project.data.summary}</p>
-      <p class="small"><span class="status">{statusLabel}</span> {project.data.stack.join(', ')}</p>
+      <p class="small"><span class="status">{statusLabel(project.data)}</span> {project.data.stack.join(', ')}</p>
       {links.length > 0 && (
         <div class="links">
           {links.map((l) => (
@@ -63,6 +57,7 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
           ))}
         </div>
       )}
+      {project.data.noLinks && <p class="small">{project.data.noLinks}</p>}
     </header>
 
     <div class="words">
@@ -93,6 +88,7 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
     </div>
 
     {heroImg && (
+      <figure>
       <div data-morph-image={project.id} class:list={['picture', project.id === 'dendro' && 'on-paper']}>
         {heroClip ? (
           <video
@@ -117,6 +113,8 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
           />
         )}
       </div>
+      {project.data.caption && <figcaption class="small">{project.data.caption}</figcaption>}
+      </figure>
     )}
   </div>
 </Base>

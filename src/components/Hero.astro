@@ -37,13 +37,13 @@ const before = site.headline.split('promises');
       <li data-layer="1" data-on>
         <a href="/work" class="label" data-label>work</a>
         <a href="/work" class="title big first">Task Management</a>
-        <p class="where">in Autodesk Fusion</p>
+        <p class="where">my internship at Autodesk, on Fusion</p>
         <p class="users"><b>1,000+</b> <span>users in<br />4 weeks</span></p>
       </li>
       <li data-layer="0">
         <a href="/projects" class="label" data-label>projects</a>
         <p class="title big big-small">
-          {projects.map((p, i) => <><a href={`/projects/${p.id}`}>{p.data.title}</a>{i < projects.length - 1 && ', '}</>)}
+          {projects.map((p, i) => <><a href={`/projects/${p.id}`}>{p.data.short ?? p.data.title}</a>{i < projects.length - 1 && ', '}</>)}
         </p>
       </li>
       <li data-layer="-1">

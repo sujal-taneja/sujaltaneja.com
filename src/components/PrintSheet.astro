@@ -15,12 +15,7 @@ const [note] = (await getCollection('notes', (n) => !n.data.draft && n.data.feat
 
 const IMAGES: Record<string, string> = {
   tardi: '/previews/tardi.png',
-  dendro: '/previews/dendro.png',
   isthatcat: '/previews/isthatcat-thumb.webp',
-};
-// where the summary on the site is too much for a quick read
-const PLAIN: Record<string, string> = {
-  'catppuccin-x-chat': "Makes X's new chat follow your Catppuccin theme, which normal themes can't reach.",
 };
 const STATUS: Record<string, string> = { wip: 'building', upcoming: 'up next' };
 
@@ -59,7 +54,7 @@ const contact = [
       <ul>{job.highlights.map((line) => <li>{line}</li>)}</ul>
       <p class="launch">
         <a href={job.linkHref}>Introducing Task Management for Fusion ↗</a>
-        <small>{job.quote.meta.replace(/^L/, 'l')}</small>
+        <small>{job.launch.meta.replace(/^L/, 'l')}</small>
       </p>
     </div>
   </section>
@@ -74,7 +69,7 @@ const contact = [
           </div>
           <div>
             <h3>{data.title} <small>{STATUS[data.status] ?? (data.links.github && bare(data.links.github))}</small></h3>
-            <p>{PLAIN[id] ?? data.summary}</p>
+            <p>{data.plain ?? data.summary}</p>
             <small>{data.stack.join(', ')}</small>
           </div>
         </a>

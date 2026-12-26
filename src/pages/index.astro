@@ -7,6 +7,7 @@ import LibraryCard from '../components/LibraryCard.astro';
 import RadioStrip from '../components/RadioStrip.astro';
 import ProjectsShowcase, { type ProjectCardData } from '../components/ProjectsShowcase';
 import site from '../content/site.json';
+import { noteFacts } from '../scripts/note-facts';
 
 const projects: ProjectCardData[] = (await getCollection('projects', (p) => p.data.featured))
   .sort((a, b) => a.data.order - b.data.order)
@@ -21,7 +22,7 @@ const job = site.experience[0];
 const parts = [
   ['board and inline editing', 'React, TypeScript, Zustand'],
   ['api', 'GraphQL, Node.js'],
-  ['desktop, 50 events measured', 'C++'],
+  ['desktop telemetry, 50 events', 'C++'],
 ];
 ---
 <Base>
@@ -30,7 +31,7 @@ const parts = [
   <section class="sec work">
     <div class="sec-top">
       <h2 style="color: var(--accent);">work</h2>
-      <a href="/work" class="u-link tap">all work →</a>
+      <a href="/work" class="u-link tap">what i did there →</a>
     </div>
     <div class="sides">
       <div>
@@ -42,7 +43,7 @@ const parts = [
       <div class="words">
         <h3 class="big big-head"><a href="/work">early MVP<br />to launch</a></h3>
         <p class="txt">
-          {job.role} at {job.company}. Built{' '}
+          {job.role} at {job.company}. Helped build{' '}
           <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel} <span class="arrow-nudge">↗</span></a>{' '}
           inside Fusion, across desktop and web. Shown at Autodesk University 2026.
         </p>
@@ -67,8 +68,12 @@ const parts = [
       <a href="/notes" class="u-link tap">all notes →</a>
     </div>
     {notes.map((note) => (
-      <a href={`/notes/${note.id}`} class="note">
+      <a href={`/notes/${note.id}`} class="group note">
         <h3 class="big big-line">{note.data.title}</h3>
+        <p class="links">
+          <span class="time">{noteFacts(note.data)}</span>
+          <span>read <span class="arrow-right-nudge">→</span></span>
+        </p>
       </a>
     ))}
   </section>
@@ -142,6 +147,13 @@ const parts = [
   .note h3 {
     max-width: 17.5em;
     transition: color 160ms ease;
+  }
+  .note .links {
+    margin-top: max(16px, 24 * var(--u));
+  }
+  .time {
+    color: var(--sec);
+    font-weight: 500;
   }
   .note:hover h3 {
     color: var(--accent);

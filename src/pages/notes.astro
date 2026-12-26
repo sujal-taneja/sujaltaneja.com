@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import XChatSplit from '../components/XChatSplit';
+import { noteFacts } from '../scripts/note-facts';
 
 const allNotes = await getCollection('notes');
 const notes = allNotes
@@ -22,7 +23,7 @@ const notes = allNotes
           <h2 class="big big-line">{note.data.title}</h2>
           <p class="txt">{note.data.summary}</p>
           <p class="links">
-            <span class="time">{note.data.readingTime}</span>
+            <span class="time">{noteFacts(note.data)}</span>
             <span>read <span class="arrow-right-nudge">→</span></span>
           </p>
         </div>

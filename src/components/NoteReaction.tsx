@@ -189,7 +189,7 @@ export default function NoteReaction({ slug, place = 'end' }: NoteReactionProps)
               className={`tabular-nums ${side ? 'text-[19px] font-semibold' : 'text-[15px] font-semibold'}`}
               style={{ color: mine > 0 ? 'var(--ink)' : 'var(--sec)' }}
             >
-              {loaded ? total : '·'}
+              {loaded && total > 0 && total}
             </span>
           </motion.button>
         </div>

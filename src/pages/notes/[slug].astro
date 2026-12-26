@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { noteFacts } from '../../scripts/note-facts';
 import { shareCard } from '../../scripts/share-card';
 import TableOfContents from '../../components/TableOfContents';
 import NoteReaction from '../../components/NoteReaction';
@@ -25,7 +26,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
   <header class:list={['top', note.data.cover && 'has-cover']}>
     <div>
       <h1 class="big big-line">{note.data.title}</h1>
-      <p class="small">{note.data.readingTime}</p>
+      <p class="small">{noteFacts(note.data)}</p>
     </div>
     {note.data.cover && (
       <div data-morph-image={note.id} class="cover">

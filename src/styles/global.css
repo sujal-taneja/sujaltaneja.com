@@ -982,6 +982,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  color: var(--ink);
   font-weight: 600;
 }
 .project-stack {
@@ -989,11 +990,24 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   flex-wrap: wrap;
   gap: 4px 16px;
 }
+.project-open {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.project-open:hover {
+  color: var(--accent);
+}
+.is-all .project-open {
+  flex-basis: 100%;
+}
 .project-picture {
+  position: relative;
   display: grid;
   place-items: center;
   overflow: hidden;
   aspect-ratio: 700 / 300;
+  background: #0c0b0a; /* tardi's own */
 }
 .project-picture > img {
   height: auto;

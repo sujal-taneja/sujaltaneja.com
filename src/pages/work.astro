@@ -8,10 +8,10 @@ import site from '../content/site.json';
 
 // What stands big in front of each highlight, in the same order
 const MARKS = [
-  ['Kanban', 'and inline editing'],
+  ['Kanban', 'inline editing, optimistic updates'],
   ['1,000+', 'users within 4 weeks'],
-  ['50', 'events measured'],
-  ['300+', 'issues resolved'],
+  ['50', 'telemetry events'],
+  ['300+', 'static-analysis issues fixed'],
 ];
 ---
 <Base title="work" description="Where Sujal Taneja works, and what he has shipped there: Task Management in Autodesk Fusion.">
@@ -49,8 +49,7 @@ const MARKS = [
           <p class="txt summary">{job.summary}</p>
           <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="group launch">
             <span class="lead"><span class="u-link u-title">Introducing Task Management for <span class="whitespace-nowrap">Fusion <span class="arrow-nudge">↗</span></span></span></span>
-            <span class="txt">&ldquo;{job.quote.text}&rdquo;</span>
-            <span class="small">{job.quote.source}. {job.quote.meta}.</span>
+            <span class="small">{job.launch.source}</span>
           </a>
         </div>
       </div>

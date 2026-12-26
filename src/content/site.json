@@ -23,7 +23,7 @@
       "role": "Software Development Intern",
       "team": "Fusion",
       "period": "jul - dec 2026",
-      "summary": "Shipped Task Management inside Autodesk Fusion across desktop and web, featured in the Autodesk University 2026 demo.",
+      "summary": "Helped take Task Management from early MVP to launch in Autodesk Fusion, across desktop and web. Featured in the Autodesk University 2026 demo.",
       "linkLabel": "Task Management",
       "linkHref": "https://www.autodesk.com/products/fusion-360/blog/task-management-fusion/",
       "stack": ["TypeScript", "React", "Zustand", "GraphQL", "Node.js", "C++"],
@@ -33,9 +33,8 @@
         "Standardized product telemetry in the C++ desktop client, instrumenting 50 events across Task Management and Graph View and authoring the event catalog used in Looker dashboards.",
         "Refactored request-handling code and test suites in a production Node.js GraphQL service, resolving 300+ static-analysis issues with zero regressions via behavior-pinning and randomized comparison tests, and added Jenkins post-deploy smoke tests."
       ],
-      "quote": {
-        "text": "Your tasks and your designs, connected in one place.",
-        "source": "Autodesk Fusion blog",
+      "launch": {
+        "source": "Autodesk Fusion blog, October 2026",
         "meta": "Launched in October 2026, shown at Autodesk University"
       }
     }
@@ -54,9 +53,9 @@
       "Outside of code, I spend time reading manhwas, watching movies, playing with my nephews, tweaking my Linux setup, and fiddling with a Rubik's cube."
     ],
     "currently": [
+      "looking for new-grad software engineering roles",
       "building tardi",
-      "writing notes when debugging something interesting",
-      "looking for new-grad swe roles"
+      "writing notes when debugging something interesting"
     ]
   }
 }

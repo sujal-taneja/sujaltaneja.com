@@ -7,7 +7,9 @@ const projects = defineCollection({
   schema: z.object({
     title: z.string(),
     order: z.number(),
+    short: z.string().optional(), // for the index on home
     summary: z.string(),
+    plain: z.string().optional(), // the summary in the lists, where the full one is too technical
     category: z.enum(['systems', 'ai', 'product', 'oss']),
     year: z.string(),
     status: z.enum(['shipped', 'wip', 'upcoming']).default('shipped'),
@@ -16,6 +18,8 @@ const projects = defineCollection({
     stack: z.array(z.string()),
     previewType: z.enum(['tardi', 'dendro', 'xchat', 'meow', 'isthatcat']),
     accent: z.string().default('#cba6f7'),
+    caption: z.string().optional(), // under its picture
+    noLinks: z.string().optional(), // why there is nothing to open
     links: z.object({
       live: z.string().optional(),
       docs: z.string().optional(),
