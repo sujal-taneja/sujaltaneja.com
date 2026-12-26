@@ -9,6 +9,7 @@ import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import { getCollection } from 'astro:content';
 import Look from '../components/Look.astro';
+import LookPeel from '../components/LookPeel.astro';
 import Analytics from '@vercel/analytics/astro';
 import Navbar from '../components/Navbar';
 import Blueprint from '../components/Blueprint.astro';
@@ -309,6 +310,7 @@ const cmdItems: CmdItem[] = [
       </div>
     </footer>
   </main>
+  <LookPeel />
   <span id="look-ready" hidden></span>
 
   {!path.startsWith('/notes/') && <PrintSheet />}

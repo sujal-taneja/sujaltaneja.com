@@ -1,0 +1,383 @@
+---
+// Peeling blueprint corner + floating note on the classic look.
+// Uses role="region" (NOT role="dialog") so global keyboard shortcuts & radio keys keep working.
+// Appears after 2.4s on desktop (or first scroll on phone), never auto-opens on /radio,
+// dismisses cleanly on Escape or "maybe later", and docks above the corner with zero card overlap.
+---
+<div class="look-peel-root" data-look-peel data-state="hidden">
+  <aside class="peel-bubble" role="region" aria-label="New look preview">
+    <p class="peel-text">
+      psst — i redrew this whole site as a <strong>blueprint sheet</strong>. wanna peel it open?
+    </p>
+    <div class="peel-actions">
+      <button
+        type="button"
+        class="peel-go"
+        data-look-switch
+        data-look-origin="corner"
+        data-peel-hover
+      >
+        show me <span class="peel-arrow">↗</span>
+      </button>
+      <button type="button" class="peel-later" data-peel-dismiss>
+        maybe later
+      </button>
+    </div>
+  </aside>
+
+  <button
+    type="button"
+    class="peel-corner"
+    data-look-switch
+    data-look-origin="corner"
+    data-peel-hover
+    aria-label="Peel open the new blueprint look"
+    title="Peel open the new blueprint look"
+  >
+    <span class="peel-under">
+      <span class="peel-badge">v4 · blue</span>
+    </span>
+    <span class="peel-flap" aria-hidden="true"></span>
+  </button>
+</div>
+
+<script>
+  // Stored only in memory so every browser reload starts fresh on the classic look with the peel invite
+  let dismissedInMemory = false;
+
+  const initPeel = () => {
+    const root = document.querySelector<HTMLElement>('[data-look-peel]');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    const bubble = root.querySelector<HTMLElement>('.peel-bubble')!;
+    const corner = root.querySelector<HTMLButtonElement>('.peel-corner')!;
+    const onRadio = location.pathname.startsWith('/radio');
+    const isPhone = matchMedia('(max-width: 640px)').matches;
+    const gone = new AbortController();
+    const { signal } = gone;
+
+    const setState = (state: 'hidden' | 'open' | 'dogear') => {
+      root.dataset.state = state;
+      bubble.inert = state !== 'open';
+      corner.inert = state === 'hidden';
+    };
+
+    const dismiss = (moveFocus = false) => {
+      dismissedInMemory = true;
+      setState('dogear');
+      if (moveFocus) corner.focus();
+    };
+
+    if (dismissedInMemory || onRadio) {
+      setState('dogear');
+    } else {
+      // On phones start as dogear (visible corner, never covers hero CTAs) and open bubble on first scroll
+      setState(isPhone ? 'dogear' : 'hidden');
+      let shown = false;
+      const show = () => {
+        if (shown) return;
+        shown = true;
+        clearTimeout(timer);
+        window.removeEventListener('scroll', onScroll);
+        setState('open');
+      };
+      const timer = isPhone ? 0 : window.setTimeout(show, 2400);
+      const onScroll = () => {
+        if (window.scrollY > (isPhone ? 180 : 120)) show();
+      };
+      window.addEventListener('scroll', onScroll, { passive: true, signal });
+      signal.addEventListener('abort', () => clearTimeout(timer));
+    }
+
+    root.querySelector<HTMLElement>('[data-peel-dismiss]')?.addEventListener(
+      'click',
+      () => dismiss(true),
+      { signal }
+    );
+
+    // Escape closes the open peel bubble and returns focus to the corner trigger
+    window.addEventListener(
+      'keydown',
+      (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        if (root.dataset.state !== 'open') return;
+        if (document.querySelector('[role="dialog"], dialog[open]')) return;
+        dismiss(true);
+      },
+      { signal }
+    );
+
+    const hoverTargets = root.querySelectorAll<HTMLElement>('[data-peel-hover]');
+    const enter = () => root.classList.add('is-peeling');
+    const leave = () => root.classList.remove('is-peeling');
+    hoverTargets.forEach((el) => {
+      el.addEventListener('pointerenter', enter, { signal });
+      el.addEventListener('pointerleave', leave, { signal });
+      el.addEventListener('focus', enter, { signal });
+      el.addEventListener('blur', leave, { signal });
+    });
+
+    document.addEventListener('astro:before-swap', () => gone.abort(), { once: true });
+  };
+
+  initPeel();
+  document.addEventListener('astro:page-load', initPeel);
+</script>
+
+<style>
+  .look-peel-root {
+    --peel-size: 0px;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    z-index: 44;
+    pointer-events: none;
+  }
+
+  .look-peel-root[data-state="open"] {
+    --peel-size: 118px;
+  }
+  .look-peel-root[data-state="open"].is-peeling {
+    --peel-size: 148px;
+  }
+
+  .look-peel-root[data-state="dogear"] {
+    --peel-size: 46px;
+  }
+  .look-peel-root[data-state="dogear"].is-peeling {
+    --peel-size: 92px;
+  }
+
+  /* Bottom-right interactive peeled corner */
+  .peel-corner {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    width: var(--peel-size);
+    height: var(--peel-size);
+    border: 0;
+    padding: 0;
+    background: transparent;
+    pointer-events: auto;
+    cursor: var(--cursor-pointer, pointer);
+    transition:
+      width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s;
+    overflow: visible;
+  }
+
+  .look-peel-root[data-state="hidden"] .peel-corner {
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .peel-under {
+    position: absolute;
+    inset: 0;
+    background-color: #2247bd;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.16) 1px, transparent 1px);
+    background-size: 16px 16px;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 10px 11px;
+  }
+
+  .peel-badge {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #f9e2af;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(6px, 6px);
+    transition: opacity 220ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .look-peel-root[data-state="open"] .peel-badge,
+  .look-peel-root[data-state="dogear"].is-peeling .peel-badge {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+
+  /* Realistic folded paper flap casting shadow onto the blueprint grid */
+  .peel-flap {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--surface) 88%, #000) 0%,
+      color-mix(in srgb, var(--line-strong) 92%, #fff 12%) 42%,
+      var(--surface-2) 100%
+    );
+    clip-path: polygon(100% 0, 10% 10%, 0 100%);
+    filter: drop-shadow(3px 3px 8px rgb(0 0 0 / 0.45));
+    transition: clip-path 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .look-peel-root.is-peeling .peel-flap {
+    clip-path: polygon(100% 0, 6% 6%, 0 100%);
+  }
+
+  /* Floating note anchored cleanly ABOVE the peeled corner in the right gutter (zero overlap with content) */
+  .peel-bubble {
+    position: fixed;
+    right: 20px;
+    bottom: 128px;
+    width: 244px;
+    border-radius: 14px;
+    padding: 13px 15px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 18px 44px -12px rgb(0 0 0 / 0.52);
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate(8px, 12px) scale(0.96);
+    transition:
+      opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      bottom 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s 320ms;
+  }
+
+  .peel-bubble::after {
+    content: "";
+    position: absolute;
+    right: 28px;
+    bottom: -7px;
+    width: 12px;
+    height: 12px;
+    background: var(--surface);
+    border-right: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+    transform: rotate(45deg);
+  }
+
+  .look-peel-root[data-state="open"] .peel-bubble {
+    pointer-events: auto;
+    visibility: visible;
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+    transition:
+      opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      bottom 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s;
+  }
+
+  .look-peel-root[data-state="open"].is-peeling .peel-bubble {
+    bottom: 158px;
+  }
+
+  .peel-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .peel-text strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .peel-actions {
+    margin-top: 11px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .peel-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid rgb(255 255 255 / 0.22);
+    border-radius: 999px;
+    padding: 6px 13px;
+    background: #2247bd;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: var(--cursor-pointer, pointer);
+    transition: transform 160ms ease, background-color 160ms ease;
+  }
+
+  .peel-go:hover {
+    background: #2b54d8;
+    transform: translateY(-1px);
+  }
+
+  .peel-arrow {
+    display: inline-block;
+    transition: transform 180ms ease;
+  }
+
+  .peel-go:hover .peel-arrow {
+    transform: translate(2px, -2px);
+  }
+
+  .peel-later {
+    border: 0;
+    padding: 8px 6px;
+    background: transparent;
+    color: var(--sec);
+    font-size: 12px;
+    cursor: var(--cursor-pointer, pointer);
+    transition: color 150ms ease;
+  }
+
+  .peel-later:hover {
+    color: var(--ink);
+  }
+
+  @media (max-width: 520px) {
+    .look-peel-root[data-state="open"] {
+      --peel-size: 98px;
+    }
+    .look-peel-root[data-state="open"].is-peeling {
+      --peel-size: 118px;
+    }
+    .peel-under {
+      padding: 7px 8px;
+    }
+    .peel-badge {
+      font-size: 8.5px;
+      letter-spacing: 0.04em;
+    }
+    .peel-bubble {
+      right: 14px;
+      bottom: 106px;
+      width: min(276px, calc(100vw - 28px));
+    }
+    .look-peel-root[data-state="open"].is-peeling .peel-bubble {
+      bottom: 124px;
+    }
+    .peel-bubble::after {
+      right: 26px;
+    }
+  }
+
+  @media print {
+    .look-peel-root {
+      display: none !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .peel-corner,
+    .peel-bubble,
+    .peel-flap,
+    .peel-badge {
+      transition: none !important;
+    }
+  }
+</style>

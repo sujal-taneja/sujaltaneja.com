@@ -269,7 +269,12 @@ const shelves = Object.entries(library).map(([key, items]) => ({
     root.addEventListener('focusout', (e) => {
       if (e.relatedTarget && !root.contains(e.relatedTarget as Node)) show();
     });
-    root.addEventListener('keydown', (e) => e.key === 'Escape' && show());
+    root.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !active) return;
+      const current = triggers.find((t) => t.dataset.shelf === active);
+      show();
+      current?.focus({ preventScroll: true });
+    });
   }
 
   document.addEventListener('astro:page-load', () => {

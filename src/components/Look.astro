@@ -1,9 +1,7 @@
 ---
-// The site has two looks at the same addresses, and a cookie says which one a visitor gets (see vercel.json).
-// This turns one into the other: the page loads again in the other look, and the browser carries the parts that are in both
-// over to their new places while the new page opens as a circle from where you clicked. Browsers that can't do that between
-// two pages get the circle in the colour of the new page, and then the page.
-// Anything with data-look-switch does it.
+// Blueprint drafting wipe between the two looks (old <-> new).
+// Cookie `look=new` selects the new look at the same URLs (see vercel.json).
+// Uses a 560ms CAD scanline wipe (left->right to blueprint, right->left back to classic).
 interface Props {
   here: 'old' | 'new';
 }
@@ -17,7 +15,10 @@ const { here } = Astro.props;
   var AUTO = '@view-transition { navigation: auto; }';
 
   function save(look) {
-    document.cookie = 'look=' + look + '; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+    document.cookie = 'look=' + look + '; path=/; max-age=300; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+  }
+  function clearLook() {
+    document.cookie = 'look=; path=/; max-age=0; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
   }
   function kept(store, key, value) {
     try {
@@ -32,67 +33,63 @@ const { here } = Astro.props;
     style.textContent = AUTO;
     document.head.append(style);
   }
-
-  // ---- what is in both looks ----
-
-  var PARTS = {
-    avatar: 'header a img',
-    work: 'header nav a:nth-child(1)',
-    projects: 'header nav a:nth-child(2)',
-    notes: 'header nav a:nth-child(3)',
-    about: 'header nav a:nth-child(4)',
-    tools: 'header nav ~ div',
-    first: '[data-word="0"]',
-    last: '[data-word="1"]',
-    lead: '[data-lead-line]',
-    cube: '[data-cube-root] canvas',
-    title: 'main h1:not(:has([data-word]))',
-    picture: 'main:not(:has([data-word])) [data-morph-image]',
-  };
-  // the ones on the screen, or they would fly in from nowhere
-  function parts() {
-    var found = {};
-    for (var name in PARTS) {
-      var el = document.querySelector(PARTS[name]);
-      var r = el && el.getBoundingClientRect();
-      if (r && r.width && r.bottom > 0 && r.top < innerHeight) found[name] = el;
-    }
-    return found;
-  }
-  function name(found) {
-    for (var part in found) found[part].style.setProperty('view-transition-name', 'look-' + part);
-  }
-  function unname(found) {
-    for (var part in found) found[part].style.removeProperty('view-transition-name');
+  function makeRule(label) {
+    var el = document.createElement('div');
+    el.className = 'look-rule';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="look-rule-ticks"></span><span class="look-rule-tag">' + label + '</span>';
+    return el;
   }
 
   // ---- arriving ----
 
-  // a link with ?look=new opens the new look for somebody who has never been here
   var asked = new URLSearchParams(location.search).get('look');
   if (asked === 'new' || asked === 'old') {
-    save(asked);
     var clean = new URL(location.href);
     clean.searchParams.delete('look');
-    if (asked === here) history.replaceState(history.state, '', clean);
-    else location.replace(clean);
-  } else if (here === 'new') save('new'); // Safari forgets it after a week without a visit
+    if (asked === here) {
+      clearLook();
+      history.replaceState(history.state, '', clean);
+    } else {
+      if (asked === 'new') save('new');
+      else clearLook();
+      location.replace(clean);
+    }
+  } else {
+    // Always clear look cookie while idle so browser reload always returns to the classic look
+    clearLook();
+  }
 
-  if (here === 'new') kept(localStorage, 'look-seen', '1');
-  if (kept(localStorage, 'look-seen')) root.classList.add('look-seen');
+  if (here === 'new') {
+    // Track in-flight Astro navigations so rapid link clicks never clear look=new mid-fetch
+    var navPending = 0;
+    document.addEventListener('astro:before-preparation', function () {
+      navPending += 1;
+      save('new');
+    });
+    document.addEventListener('astro:after-preparation', function () {
+      navPending = Math.max(0, navPending - 1);
+      if (navPending === 0) clearLook();
+    });
+    document.addEventListener('astro:after-swap', function () {
+      navPending = 0;
+      clearLook();
+    });
+    addEventListener('pagehide', clearLook);
+    addEventListener('beforeunload', clearLook);
+  }
 
-  var change = JSON.parse(kept(sessionStorage, 'look-change') || 'null');
+  var change = null;
+  try {
+    change = JSON.parse(kept(sessionStorage, 'look-change') || 'null');
+  } catch (e) {}
   kept(sessionStorage, 'look-change', null);
   if (change && change.to === here && Date.now() - change.at < 9000) {
     root.classList.add('look-fresh');
     if (!reduced && !carries) root.classList.add('look-fade');
     if (!reduced && carries) {
       allow();
-      root.classList.add('look-change');
-      root.style.setProperty('--look-x', change.x + 'px');
-      root.style.setProperty('--look-y', change.y + 'px');
-      root.style.setProperty('--look-r', change.r + 'px');
-      // the first picture of this page needs all of its parts
+      root.classList.add('look-change', here === 'new' ? 'look-to-new' : 'look-to-old');
       var wait = document.createElement('link');
       wait.rel = 'expect';
       wait.href = '#look-ready';
@@ -101,32 +98,35 @@ const { here } = Astro.props;
       addEventListener(
         'pagereveal',
         function (e) {
-          if (!e.viewTransition) return root.classList.remove('look-change');
-          var found = parts();
-          for (var part in found) if (change.parts.indexOf(part) < 0) delete found[part];
-          name(found);
+          if (!e.viewTransition) {
+            root.classList.remove('look-change', 'look-to-new', 'look-to-old');
+            return;
+          }
+          var rule = makeRule(here === 'new' ? 'SHEET B · BLUEPRINT' : 'SHEET A · CLASSIC');
+          rule.style.viewTransitionName = 'look-rule';
+          document.body.append(rule);
           e.viewTransition.finished.finally(function () {
-            unname(found);
-            root.classList.remove('look-change');
+            rule.remove();
+            root.classList.remove('look-change', 'look-to-new', 'look-to-old');
           });
         },
         { once: true }
       );
     }
   }
-  // the browser's back button can bring a page back that was put away in the other look
+
   addEventListener('pageshow', function (e) {
-    if (e.persisted && (/(?:^|; )look=new/.test(document.cookie) ? 'new' : 'old') !== here) location.reload();
+    // Only reload classic bfcache if look=new is explicitly active; never eject new-look bfcache on external Back
+    if (e.persisted && here === 'old' && /(?:^|; )look=new/.test(document.cookie)) location.reload();
   });
 
   // ---- leaving ----
 
   var ready;
-  // the other look's styles and fonts, so that the change starts at once
   function prepare() {
     ready =
       ready ||
-      fetch(location.pathname + '?look=' + other)
+      fetch(other === 'new' ? '/new' + (location.pathname === '/' ? '/' : location.pathname) : location.pathname)
         .then(function (res) {
           return res.text();
         })
@@ -153,7 +153,6 @@ const { here } = Astro.props;
     ready = undefined;
   });
 
-  // for the circle where the browser can't carry the parts
   function colour() {
     var BASE = { mocha: '#1e1e2e', macchiato: '#24273a', frappe: '#303446', latte: '#eff1f5' };
     var picked = BASE[kept(localStorage, 'theme')];
@@ -163,46 +162,39 @@ const { here } = Astro.props;
   }
 
   var leaving = false;
-  function change_(from) {
+  function change_() {
     if (leaving) return;
     leaving = true;
-    var box = from && from.getBoundingClientRect();
-    var seen = box && box.width > 0;
-    var x = Math.round(seen ? box.left + box.width / 2 : innerWidth / 2);
-    var y = Math.round(seen ? box.top + box.height / 2 : innerHeight / 2);
-    var r = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
     root.classList.add('look-leaving');
     var slow = new Promise(function (done) {
-      setTimeout(done, 1800);
+      setTimeout(done, 1200);
     });
     Promise.race([prepare(), slow])
       .then(function () {
         if (reduced || carries) return;
+        // Fallback drafting curtain + scanline for browsers without cross-doc View Transitions
         var cover = document.createElement('div');
-        cover.className = 'look-cover';
-        cover.style.background = colour();
-        document.body.append(cover);
-        var at = ' at ' + x + 'px ' + y + 'px)';
-        return cover.animate({ clipPath: ['circle(0' + at, 'circle(' + r + 'px' + at] }, { duration: 620, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' }).finished;
+        cover.className = 'look-cover' + (other === 'new' ? ' is-blueprint' : '');
+        cover.style.backgroundColor = colour();
+        var rule = makeRule(other === 'new' ? 'SHEET B · BLUEPRINT' : 'SHEET A · CLASSIC');
+        document.body.append(cover, rule);
+        var toNew = other === 'new';
+        var a1 = cover.animate(
+          { clipPath: toNew ? ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'] : ['inset(0 0 0 100%)', 'inset(0 0 0 0%)'] },
+          { duration: 500, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' }
+        );
+        rule.animate(
+          { transform: toNew ? ['translateX(0vw)', 'translateX(100vw)'] : ['translateX(100vw)', 'translateX(0vw)'] },
+          { duration: 500, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' }
+        );
+        return a1.finished;
       })
       .then(function () {
-        save(other);
-        var note = { to: other, at: Date.now(), x: x, y: y, r: r, parts: [] };
-        if (carries && !reduced) {
-          allow();
-          addEventListener(
-            'pageswap',
-            function () {
-              var found = parts();
-              name(found);
-              note.parts = Object.keys(found);
-              kept(sessionStorage, 'look-change', JSON.stringify(note));
-            },
-            { once: true }
-          );
-        }
+        if (other === 'new') save('new');
+        else clearLook();
+        var note = { to: other, at: Date.now() };
+        if (carries && !reduced) allow();
         kept(sessionStorage, 'look-change', JSON.stringify(note));
-        // the same address. With a # in it that would only scroll
         history.replaceState(history.state, '', location.pathname + location.search);
         location.replace(location.href);
       });
@@ -222,13 +214,28 @@ const { here } = Astro.props;
 </script>
 
 <style is:global>
-  @keyframes look-open {
-    from { clip-path: circle(0 at var(--look-x) var(--look-y)); }
-    to { clip-path: circle(var(--look-r) at var(--look-x) var(--look-y)); }
+  @keyframes look-wipe-ltr {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0% 0 0); }
+  }
+  @keyframes look-wipe-rtl {
+    from { clip-path: inset(0 0 0 100%); }
+    to { clip-path: inset(0 0 0 0%); }
+  }
+  @keyframes look-rule-ltr {
+    from { transform: translateX(0vw); opacity: 1; }
+    92% { opacity: 1; }
+    to { transform: translateX(100vw); opacity: 0; }
+  }
+  @keyframes look-rule-rtl {
+    from { transform: translateX(100vw); opacity: 1; }
+    92% { opacity: 1; }
+    to { transform: translateX(0vw); opacity: 0; }
   }
   @keyframes look-fade {
     from { opacity: 0; }
   }
+
   html.look-change::view-transition-image-pair(root) {
     isolation: auto;
   }
@@ -236,28 +243,79 @@ const { here } = Astro.props;
   html.look-change::view-transition-new(root) {
     mix-blend-mode: normal;
   }
-  html.look-change::view-transition-new(root) {
-    animation: look-open 900ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
+  html.look-change::view-transition-old(root) {
+    animation: none !important;
   }
-  /* the parts follow the edge of the circle, and are in place shortly after it */
-  html.look-change::view-transition-group(*) {
-    animation-duration: 900ms;
-    animation-delay: 120ms;
-    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  html.look-to-new::view-transition-new(root) {
+    animation: look-wipe-ltr 560ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
   }
-  /* quick, or every word is there twice */
-  html.look-change::view-transition-old(*),
-  html.look-change::view-transition-new(*) {
-    animation-duration: 180ms;
-    animation-delay: 340ms;
+  html.look-to-old::view-transition-new(root) {
+    animation: look-wipe-rtl 560ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
   }
+  html.look-change::view-transition-group(look-rule) {
+    animation: none !important;
+    z-index: 9999;
+  }
+  html.look-to-new::view-transition-new(look-rule) {
+    animation: look-rule-ltr 560ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
+  }
+  html.look-to-old::view-transition-new(look-rule) {
+    animation: look-rule-rtl 560ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
+  }
+
+  .look-rule {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    background: #f9e2af;
+    box-shadow: 0 0 18px 3px rgb(249 226 175 / 0.7), 0 0 42px 8px rgb(137 180 250 / 0.42);
+    z-index: 101;
+    pointer-events: none;
+  }
+  .look-rule-ticks {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -6px;
+    width: 12px;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgb(249 226 175 / 0.85) 0 1px,
+      transparent 1px 16px
+    );
+  }
+  .look-rule-tag {
+    position: absolute;
+    top: 68px;
+    left: 10px;
+    background: #162a6e;
+    border: 1px solid #f9e2af;
+    color: #f9e2af;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 3px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
   .look-cover {
     position: fixed;
     inset: 0;
     z-index: 100;
+    pointer-events: none;
+  }
+  .look-cover.is-blueprint {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.11) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.11) 1px, transparent 1px);
+    background-size: 28px 28px;
   }
   html.look-fade body > * {
-    animation: look-fade 420ms ease;
+    animation: look-fade 360ms ease;
   }
   html.look-leaving {
     cursor: progress;

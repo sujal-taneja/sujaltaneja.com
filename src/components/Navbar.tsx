@@ -394,13 +394,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                       </span>
                     </div>
 
-                    <div
-                      className="mt-1.5"
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
-                      }}
-                    >
+                    <div className="mt-1.5 grid grid-cols-8 sm:grid-cols-[repeat(15,minmax(0,1fr))]">
                       {ACCENTS.map((a) => {
                         const active = accent === a.id;
                         const isHov = hoveredAccent === a.label;
@@ -414,10 +408,8 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                             onClick={() => selectAccent(a.id)}
                             onMouseEnter={() => setHoveredAccent(a.label)}
                             onMouseLeave={() => setHoveredAccent(null)}
-                            className="flex cursor-pointer items-center justify-center active:scale-90"
+                            className="flex h-8 w-full cursor-pointer items-center justify-center active:scale-90 sm:h-7"
                             style={{
-                              width: '100%',
-                              height: '28px',
                               position: 'relative',
                               zIndex: isHov ? 3 : active ? 2 : 1,
                             }}
@@ -449,14 +441,14 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                       <button
                         type="button"
                         data-look-switch
-                        className="u-link cursor-pointer transition-colors hover:text-[var(--ink)]"
+                        className="u-link cursor-pointer py-1.5 transition-colors hover:text-[var(--ink)]"
                         style={{ color: 'var(--sec)' }}
                       >
                         try it →
                       </button>
                     </div>
                     <div
-                      className="mt-1.5 flex items-center justify-between px-1 text-[11px]"
+                      className="mt-0.5 flex items-center justify-between px-1 text-[11px]"
                       style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}
                     >
                       <span>like the cursor?</span>
@@ -464,7 +456,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                         href="https://github.com/sujal-taneja/meow-cursors"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="u-link transition-colors hover:text-[var(--ink)]"
+                        className="u-link py-1.5 transition-colors hover:text-[var(--ink)]"
                         style={{ color: 'var(--sec)' }}
                       >
                         meow-cursors ↗
