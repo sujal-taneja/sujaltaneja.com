@@ -326,11 +326,9 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.96 }}
                     transition={reducedMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 mt-3 overflow-hidden rounded-2xl p-3"
+                    className="fixed top-[62px] right-3 left-3 z-50 w-auto overflow-hidden rounded-2xl p-3 sm:absolute sm:top-auto sm:left-auto sm:right-0 sm:mt-3 sm:w-[324px]"
                     style={{
-                      width: '324px',
-                      maxWidth: 'calc(100vw - 2rem)',
-                      backgroundColor: 'color-mix(in srgb, var(--surface) 92%, transparent)',
+                      backgroundColor: 'color-mix(in srgb, var(--surface) 94%, transparent)',
                       backdropFilter: 'blur(24px)',
                       WebkitBackdropFilter: 'blur(24px)',
                       boxShadow:

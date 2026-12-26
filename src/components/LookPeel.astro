@@ -108,6 +108,74 @@
       { signal }
     );
 
+    // The corner is a real one: it can be dragged like paper, and let go far enough it folds over by itself
+    type Paper = {
+      p: number[];
+      to: (x: number, y: number) => void;
+      go: (x: number, y: number, ms: number, ease: (t: number) => number) => Promise<void>;
+      away: () => void;
+    };
+    const look = window as unknown as { __lookPaper: () => Paper; __switchLook: () => void };
+    let paper: Paper | undefined;
+    let held: { x: number; y: number; size: number } | undefined;
+    let dragged = false;
+
+    corner.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (e.button !== 0 || root.dataset.state === 'hidden') return;
+        dragged = false;
+        held = { x: e.clientX, y: e.clientY, size: corner.getBoundingClientRect().width };
+      },
+      { signal }
+    );
+    // on the window: the hand is off the corner after a moment
+    addEventListener(
+      'pointermove',
+      (e) => {
+        if (!held) return;
+        const [dx, dy] = [e.clientX - held.x, e.clientY - held.y];
+        if (!dragged) {
+          if (Math.hypot(dx, dy) < 6) return;
+          dragged = true;
+          paper = look.__lookPaper();
+          root.classList.add('is-dragging');
+          document.documentElement.classList.add('paper-in-hand');
+        }
+        // starts where the corner lies, and never goes past the edge of the sheet
+        paper!.to(Math.min(innerWidth - 8, innerWidth - held.size + dx), Math.min(innerHeight - 8, innerHeight - held.size + dy));
+      },
+      { signal }
+    );
+    const letGo = (e: PointerEvent) => {
+      if (!held) return;
+      const size = corner.offsetWidth;
+      held = undefined;
+      if (!dragged || !paper) return;
+      setTimeout(() => (dragged = false), 60); // the click that follows
+      const pulled = Math.hypot(innerWidth - paper.p[0], innerHeight - paper.p[1]);
+      if (e.type === 'pointerup' && pulled > Math.max(size * 1.6, Math.min(innerWidth, innerHeight) * 0.42)) return look.__switchLook();
+      const sheet = paper;
+      sheet
+        .go(innerWidth - size, innerHeight - size, 260, (t) => 1 - (1 - t) ** 3)
+        .then(() => {
+          sheet.away();
+          root.classList.remove('is-dragging');
+          document.documentElement.classList.remove('paper-in-hand');
+        });
+    };
+    addEventListener('pointerup', letGo, { signal });
+    addEventListener('pointercancel', letGo, { signal });
+    root.addEventListener(
+      'click',
+      (e) => {
+        if (!dragged) return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      { capture: true, signal }
+    );
+
     const hoverTargets = root.querySelectorAll<HTMLElement>('[data-peel-hover]');
     const enter = () => root.classList.add('is-peeling');
     const leave = () => root.classList.remove('is-peeling');
@@ -160,12 +228,29 @@
     padding: 0;
     background: transparent;
     pointer-events: auto;
-    cursor: var(--cursor-pointer, pointer);
+    cursor: grab;
+    touch-action: none;
     transition:
-      width 420ms cubic-bezier(0.22, 1, 0.36, 1),
-      height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 360ms cubic-bezier(0.22, 1, 0.36, 1),
       visibility 0s;
     overflow: visible;
+  }
+
+  :global(html.paper-in-hand),
+  :global(html.paper-in-hand *) {
+    cursor: grabbing !important;
+    user-select: none;
+  }
+  /* the paper of Look.astro takes over */
+  .look-peel-root.is-dragging :is(.peel-under, .peel-flap),
+  :global(html.look-leaving) .peel-corner {
+    visibility: hidden;
+  }
+  .look-peel-root.is-dragging .peel-bubble,
+  :global(html.look-leaving) .peel-bubble {
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
 
   .look-peel-root[data-state="hidden"] .peel-corner {
@@ -217,20 +302,20 @@
       color-mix(in srgb, var(--line-strong) 92%, #fff 12%) 42%,
       var(--surface-2) 100%
     );
-    clip-path: polygon(100% 0, 10% 10%, 0 100%);
+    clip-path: polygon(100% 0, 0 0, 0 100%);
     filter: drop-shadow(3px 3px 8px rgb(0 0 0 / 0.45));
     transition: clip-path 380ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .look-peel-root.is-peeling .peel-flap {
-    clip-path: polygon(100% 0, 6% 6%, 0 100%);
+    clip-path: polygon(100% 0, 0 0, 0 100%);
   }
 
-  /* Floating note anchored cleanly ABOVE the peeled corner in the right gutter (zero overlap with content) */
+  /* Floating note anchored cleanly ABOVE the expanded peeled corner — NEVER shifts vertically on hover (zero flicker) */
   .peel-bubble {
     position: fixed;
     right: 20px;
-    bottom: 128px;
+    bottom: 152px;
     width: 244px;
     border-radius: 14px;
     padding: 13px 15px;
@@ -242,10 +327,9 @@
     opacity: 0;
     transform: translate(8px, 12px) scale(0.96);
     transition:
-      opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
-      bottom 360ms cubic-bezier(0.22, 1, 0.36, 1),
-      visibility 0s 320ms;
+      opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s 280ms;
   }
 
   .peel-bubble::after {
@@ -267,14 +351,9 @@
     opacity: 1;
     transform: translate(0, 0) scale(1);
     transition:
-      opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
-      bottom 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
       visibility 0s;
-  }
-
-  .look-peel-root[data-state="open"].is-peeling .peel-bubble {
-    bottom: 158px;
   }
 
   .peel-text {
@@ -308,12 +387,11 @@
     font-size: 12px;
     font-weight: 600;
     cursor: var(--cursor-pointer, pointer);
-    transition: transform 160ms ease, background-color 160ms ease;
+    transition: background-color 160ms ease;
   }
 
   .peel-go:hover {
     background: #2b54d8;
-    transform: translateY(-1px);
   }
 
   .peel-arrow {
@@ -355,11 +433,8 @@
     }
     .peel-bubble {
       right: 14px;
-      bottom: 106px;
+      bottom: 122px;
       width: min(276px, calc(100vw - 28px));
-    }
-    .look-peel-root[data-state="open"].is-peeling .peel-bubble {
-      bottom: 124px;
     }
     .peel-bubble::after {
       right: 26px;
