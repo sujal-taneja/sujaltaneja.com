@@ -33,7 +33,7 @@ const exp = site.experience[0];
           class="inline-flex items-center gap-2.5 text-[40px] leading-[1.06] font-semibold tracking-[-0.03em] sm:text-[52px]"
           style="color: var(--ink);"
         >
-          <span class="hero-name-text">{site.name}</span>
+          <span class="hero-name-text">{site.name.split(' ').map((word, i) => <><span data-word={i}>{word}</span>{' '}</>)}</span>
           <button
             type="button"
             data-pikachu
@@ -59,7 +59,7 @@ const exp = site.experience[0];
         </span>
       </div>
 
-      <p class="mt-5 text-[19px] leading-[1.45] font-medium" style="color: var(--ink);">
+      <p data-lead-line class="mt-5 text-[19px] leading-[1.45] font-medium" style="color: var(--ink);">
         I like systems that make{' '}
         <span class="promises-mark relative inline-block">
           promises
@@ -118,6 +118,13 @@ const exp = site.experience[0];
           <span data-copy-label>email</span>
         </button>
       </div>
+
+      <p class="look-invite">
+        <button type="button" data-look-switch>
+          i redrew this site, <span>wanna see?</span>
+          <svg viewBox="0 0 34 14" fill="none" aria-hidden="true"><path d="M2 8.5C10 5.5 20 5 31 7M25 2.2L31.6 7.2L24.4 11.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+      </p>
     </div>
 
     <div class="self-center sm:self-auto">
@@ -199,3 +206,50 @@ const exp = site.experience[0];
 
   <RadioStrip />
 </Base>
+
+<style>
+  .look-invite {
+    margin-top: 22px;
+  }
+  .look-invite button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    border: 0;
+    padding: 4px 0;
+    background: none;
+    color: var(--sec);
+    font-family: "Caveat", cursive;
+    font-size: 23px;
+    font-weight: 500;
+    line-height: 1.1;
+    cursor: var(--cursor-pointer, pointer);
+    transition: color 160ms ease;
+  }
+  .look-invite button span {
+    color: var(--accent);
+  }
+  .look-invite button:hover {
+    color: var(--ink);
+  }
+  .look-invite svg {
+    width: 30px;
+    color: var(--accent);
+    transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .look-invite button:hover svg {
+    translate: 5px;
+  }
+  /* once somebody has seen it, the footer and the palette are enough */
+  :global(html.look-seen) .look-invite {
+    display: none;
+  }
+  [data-word] {
+    display: inline-block;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .look-invite svg {
+      transition: none;
+    }
+  }
+</style>

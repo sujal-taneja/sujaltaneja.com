@@ -8,6 +8,7 @@ import '../styles/global.css';
 
 import { ClientRouter } from 'astro:transitions';
 import { getCollection } from 'astro:content';
+import Look from '../components/Look.astro';
 import Analytics from '@vercel/analytics/astro';
 import Navbar from '../components/Navbar';
 import Blueprint from '../components/Blueprint.astro';
@@ -83,6 +84,7 @@ const cmdItems: CmdItem[] = [
   { id: 'act-cube-scramble', label: 'scramble cube', sublabel: 'double-click the fusion cube', group: 'actions', action: 'cube-scramble' },
   { id: 'act-cube-solve', label: 'solve cube', sublabel: 'unwind back to solved', group: 'actions', action: 'cube-solve' },
   { id: 'act-blueprint', label: 'toggle blueprint', sublabel: 'grid, outlines, and the size of what you hover', group: 'actions', action: 'toggle-blueprint', shortcut: ['x'] },
+  { id: 'act-look', label: 'try the new look', sublabel: 'the same site, redrawn', group: 'actions', action: 'switch-look' },
   { id: 'act-cursors', label: 'get this cursor', sublabel: 'meow-cursors', group: 'actions', href: 'https://github.com/sujal-taneja/meow-cursors', external: true },
   { id: 'act-theme-cycle', label: 'cycle catppuccin flavor', sublabel: 'mocha → macchiato → frappé → latte', group: 'actions', action: 'cycle-theme', shortcut: ['t'] },
   { id: 'act-theme-mocha', label: 'theme: catppuccin mocha', sublabel: 'darkest flavor', group: 'actions', action: 'set-theme', themeValue: 'mocha' },
@@ -122,6 +124,7 @@ const cmdItems: CmdItem[] = [
   <meta name="twitter:image" content={og} />
   <meta name="build" content={BUILD} />
   <ClientRouter />
+  <Look here="old" />
   <script is:inline>
     (function () {
       var VALID = ['latte', 'frappe', 'macchiato', 'mocha'];
@@ -306,6 +309,7 @@ const cmdItems: CmdItem[] = [
       </div>
     </footer>
   </main>
+  <span id="look-ready" hidden></span>
 
   {!path.startsWith('/notes/') && <PrintSheet />}
   <Blueprint />

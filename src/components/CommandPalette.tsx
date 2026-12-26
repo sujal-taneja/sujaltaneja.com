@@ -10,7 +10,7 @@ export interface CmdItem {
   group: 'pages' | 'projects' | 'notes' | 'actions';
   href?: string;
   external?: boolean;
-  action?: 'copy-email' | 'copy-curl' | 'set-theme' | 'cycle-theme' | 'toggle-blueprint' | 'cube-scramble' | 'cube-solve';
+  action?: 'copy-email' | 'copy-curl' | 'set-theme' | 'cycle-theme' | 'toggle-blueprint' | 'cube-scramble' | 'cube-solve' | 'switch-look';
   themeValue?: 'latte' | 'frappe' | 'macchiato' | 'mocha';
   shortcut?: string[];
 }
@@ -404,6 +404,10 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
     if (item.action === 'copy-email') {
       navigator.clipboard?.writeText(email).catch(() => {});
       showToast(`copied ${email}`);
+      return;
+    }
+    if (item.action === 'switch-look') {
+      (window as unknown as { __switchLook?: () => void }).__switchLook?.();
       return;
     }
     if (item.action === 'copy-curl') {
