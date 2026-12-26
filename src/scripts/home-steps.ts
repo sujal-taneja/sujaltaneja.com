@@ -59,9 +59,9 @@ export function initHomeSteps(): void {
   calm.addEventListener('change', forget, { signal });
 
   const measureStops = (): StopDef[] => {
-    const raw: StopDef[] = [{ y: 0, label: wide.matches ? 'Before, now, next' : 'Intro' }];
+    const raw: StopDef[] = [{ y: 0, label: wide.matches ? 'Cube' : 'Intro' }];
     // on phones and tablets the cube is a screen of its own, under the text
-    if (!wide.matches) raw.push({ y: Math.round(docTop(hero.querySelector('[data-track]')!) - TOP), label: 'Before, now, next' });
+    if (!wide.matches) raw.push({ y: Math.round(docTop(hero.querySelector('[data-track]')!) - TOP), label: 'Cube' });
 
     const workTop = Math.max(0, Math.round(docTop(work) - TOP));
     raw.push({ y: workTop, label: 'Autodesk Work' });

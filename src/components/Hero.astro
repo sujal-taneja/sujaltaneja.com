@@ -1,16 +1,16 @@
 ---
-// The top of the home page. The Rubik's cube is modelled in Autodesk Fusion. It comes apart into three layers, and they
-// tell where I am: before, now and next. The sections further down show the work itself.
+// The top of the home page. The Rubik's cube is modelled in Autodesk Fusion. It comes apart into three layers, and each is
+// a promise I kept at Autodesk, one per part of the product: the screen, the service behind it, the desktop client.
+// Only the layer that is lit tells how. The sections further down show the work itself.
 // Pointing at a layer or its words lights both. Clicking the cube puts it together, and then it's a cube to play with.
 import Contact from './Contact.astro';
 import site from '../content/site.json';
 
-const job = site.experience[0];
 const before = site.headline.split('promises');
 const layers = [
-  { layer: 1, when: 'before', what: job.company, href: '/work', text: 'my internship, on Fusion', more: 'Task Management, early MVP to launch' },
-  { layer: 0, when: 'now', what: 'tardi', href: '/projects/tardi', text: 'a durable workflow engine on Postgres', more: "I'm still building it" },
-  { layer: -1, when: 'next', what: 'new-grad roles', href: '/tldr', text: 'software, once I graduate in 2027' },
+  { layer: 1, where: 'on the board', what: 'feels instant', how: 'A card moves the moment you drop it. The server catches up, even when two changes race.' },
+  { layer: 0, where: 'in the service', what: "doesn't break", how: 'I refactored a live Node.js service. Nothing broke, because I pinned the old behavior with tests first.' },
+  { layer: -1, where: 'on the desktop', what: 'leaves a trail', how: 'I cleaned up 50 events in the C++ client and wrote the catalog the dashboards use.' },
 ];
 ---
 <section class="hero" data-hero>
@@ -39,12 +39,11 @@ const layers = [
       {[0, 1, 2].map(() => <g data-lead><path pathLength="1" /><circle r="5" /></g>)}
     </svg>
     <ol class="index" data-index>
-      {layers.map(({ layer, when, what, href, text, more }, i) => (
+      {layers.map(({ layer, where, what, how }, i) => (
         <li data-layer={layer} {...(i === 0 ? { 'data-on': '' } : {})}>
-          <span class="label" data-label>{when}</span>
-          <a href={href} class="title big">{what}</a>
-          <p class="where">{text}</p>
-          {more && <p class="extra">{more}</p>}
+          <span class="label" data-label>{where}</span>
+          <a href="/work" class="title big">{what}</a>
+          <p class="how-kept">{how}</p>
         </li>
       ))}
     </ol>
@@ -157,8 +156,22 @@ const layers = [
     };
     logic.over = (layer) => show(rows.find((row) => Number(row.dataset.layer) === layer) ?? rows[0]);
     for (const row of rows) {
-      row.addEventListener('pointerenter', () => show(row));
-      row.addEventListener('focusin', () => show(row));
+      row.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show(row));
+      // a finger can't point, so the first tap lights a layer and the second opens its page
+      let touched = false;
+      row.addEventListener('pointerdown', (e) => (touched = e.pointerType === 'touch' && lit !== row));
+      row.addEventListener(
+        'click',
+        (e) => {
+          if (!touched) return;
+          touched = false;
+          e.preventDefault();
+          e.stopPropagation();
+          show(row);
+        },
+        { capture: true }
+      );
+      row.addEventListener('focusin', () => row.matches(':has(:focus-visible)') && show(row));
       // the words are a link wherever they are clicked, not only on the name
       const follow = (e: MouseEvent) => {
         if (e.button > 1 || (e.target as Element).closest('a, button') || String(getSelection())) return;
@@ -170,7 +183,7 @@ const layers = [
       row.addEventListener('click', follow);
       row.addEventListener('auxclick', follow);
     }
-    index.addEventListener('pointerleave', () => show(rows[0]));
+    index.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && show(rows[0]));
     index.addEventListener('focusout', (e) => !index.contains(e.relatedTarget as Node) && show(rows[0]));
     show(rows[0]);
 
@@ -211,7 +224,7 @@ const layers = [
             onScreen.disconnect();
             if (!seen && logic.waiting) start();
           },
-          { threshold: 0.5 }
+          { threshold: 0.85 }
         );
         if (seen) apart(true);
         else onScreen.observe(canvas);
@@ -349,7 +362,7 @@ const layers = [
 
   .drawing {
     position: relative;
-    height: calc(462 * var(--n));
+    height: calc(384 * var(--n) + 136px);
   }
   .cube {
     position: absolute;
@@ -425,18 +438,21 @@ const layers = [
   /* one beside each layer */
   .index {
     --px: var(--n);
-    --one: 14;
-    --two: 142;
-    --three: 270;
+    --one: 44;
+    --two: 156;
+    --three: 262;
   }
   .index li:nth-child(1) {
-    top: calc(var(--one) * var(--px));
+    --row: var(--one);
+    top: calc(var(--row) * var(--px));
   }
   .index li:nth-child(2) {
-    top: calc(var(--two) * var(--px));
+    --row: var(--two);
+    top: calc(var(--row) * var(--px));
   }
   .index li:nth-child(3) {
-    top: calc(var(--three) * var(--px));
+    --row: var(--three);
+    top: calc(var(--row) * var(--px));
   }
   .index a {
     color: inherit;
@@ -456,40 +472,38 @@ const layers = [
     width: fit-content;
     margin-top: 3px;
     padding-bottom: 0.06em;
-    font-size: calc(33 * var(--n));
+    font-size: calc(26 * var(--n));
+    white-space: nowrap;
     transition: color 200ms ease;
   }
   [data-on] :is(.label, .title) {
     color: var(--accent);
   }
-  .where,
-  .extra {
-    margin: 6px 0 0;
+  /* Phones and tablets have no room beside the cube, so what the lit layer tells is under it, always in the same place */
+  .how-kept {
+    position: absolute;
+    top: calc((384 - var(--row)) * var(--px));
+    left: calc(-190 * var(--n));
+    width: min(var(--wide), 34em);
+    margin: 0;
     color: var(--ink);
-    font-size: var(--t-sm);
-    font-weight: 600;
-    line-height: 1.25;
-  }
-  .extra {
-    margin-top: 4px;
-    color: var(--sec);
+    font-size: var(--t-md);
     font-weight: 500;
+    line-height: 1.4;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
   }
-  /* on a phone the words have half the width. The parts further down say this too */
-  @media (max-width: 639px) {
-    .extra {
-      display: none;
-    }
+  [data-on] .how-kept {
+    opacity: 1;
+  }
+  [data-no-cube] .how-kept {
+    opacity: 1;
   }
   @media (max-width: 340px) {
-    .index {
-      --one: 4;
-      --two: 122;
-      --three: 240;
-    }
-    .where {
-      font-size: 14px;
-      letter-spacing: -0.02em;
+    .how-kept {
+      font-size: 13px;
+      letter-spacing: -0.01em;
     }
   }
   [data-no-cube] :is(.cube, .leads, .made) {
@@ -634,17 +648,13 @@ const layers = [
     .title {
       margin-top: calc(4 * var(--h));
       font-size: calc(64 * var(--h));
-      /* a wide scrollbar must not break it into two lines */
-      white-space: nowrap;
     }
-    .where {
+    .how-kept {
+      position: static;
+      width: auto;
       margin-top: calc(10 * var(--h));
-      font-size: min(var(--t-lg), max(16px, 22 * var(--h)));
-      letter-spacing: -0.015em;
-    }
-    .extra {
-      margin-top: calc(7 * var(--h));
-      font-size: min(var(--t-md), max(15px, 18 * var(--h)));
+      font-size: min(var(--t-md), max(15px, 19 * var(--h)));
+      line-height: 1.4;
     }
     /* under the middle of the cube */
     .made {
@@ -701,12 +711,9 @@ const layers = [
       font-size: 22px;
     }
     .tldr-row a,
-    .extra,
+    .how-kept,
     .made {
       font-size: 21px;
-    }
-    .where {
-      font-size: 25px;
     }
     .label {
       font-size: 24px;
@@ -719,7 +726,8 @@ const layers = [
     canvas,
     [data-lead],
     .title,
-    .label {
+    .label,
+    .how-kept {
       transition: none;
     }
   }
