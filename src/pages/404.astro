@@ -5,7 +5,7 @@ import PawPrints from '../components/PawPrints.astro';
 ---
 <Base title="404" noindex>
   <PageHead title="404">
-    <img src="/emojis/this-is-fine.webp" alt="this is fine" width={56} height={54} decoding="async" class="rounded-xl select-none" />
+    <picture class="shrink-0"><source media="(prefers-reduced-motion: reduce)" srcset="/emojis/this-is-fine-still.webp" /><img src="/emojis/this-is-fine.webp" alt="this is fine" width={56} height={54} decoding="async" class="rounded-xl select-none" /></picture>
     <p class="lead">nothing at this route.</p>
     <p class="links"><a href="/" class="u-link tap">← back home</a></p>
   </PageHead>

@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { REACTIONS } from './_reactions.js';
 
-const SLUG_RE = /^[a-z0-9-]{1,120}$/;
+const VISITOR_DAYS = 180; // how long somebody's hearts are counted as theirs
 const MAX_PER_VISITOR = 16;
 const memoryStore = new Map<string, number>();
 
@@ -90,7 +91,7 @@ export default async function handler(
   if (method === 'GET') {
     const urlObj = new URL(req.url || '/', 'https://sujaltaneja.com');
     const rawSlug = (typeof req.query?.slug === 'string' ? req.query.slug : urlObj.searchParams.get('slug')) || '';
-    if (!SLUG_RE.test(rawSlug)) {
+    if (!REACTIONS.includes(rawSlug)) {
       return sendJson(res, 400, { error: 'invalid slug' });
     }
 
@@ -112,7 +113,7 @@ export default async function handler(
     const rawDelta =
       typeof body.delta === 'number' && Number.isFinite(body.delta) ? Math.trunc(body.delta) : 1;
 
-    if (!SLUG_RE.test(rawSlug)) {
+    if (!REACTIONS.includes(rawSlug)) {
       return sendJson(res, 400, { error: 'invalid slug' });
     }
 
@@ -125,6 +126,7 @@ export default async function handler(
       const allowed = Math.max(0, Math.min(delta, MAX_PER_VISITOR - usedKv));
       if (allowed > 0) {
         await kvCommand(['INCRBY', userKey, String(allowed)]).catch(() => null);
+        await kvCommand(['EXPIRE', userKey, String(VISITOR_DAYS * 86400)]).catch(() => null);
         const kvCount = await kvCommand(['INCRBY', key, String(allowed)]).catch(() => null);
         if (kvCount !== null) {
           return sendJson(res, 200, { slug: rawSlug, count: kvCount, persisted: true });

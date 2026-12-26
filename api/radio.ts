@@ -26,6 +26,9 @@ const SHOWN = 18;
 const PER_SINGER = 2;
 const SAVED = 50; // the most Spotify gives, so songs are looked at long before they reach the top
 
+// Any ?x=1 gets past the cache in front of this, so the last answer also stays here for a minute
+let recent: { months: Month[]; until: number } | null = null;
+
 const plain = (text: string) => text.trim().toLowerCase();
 // "Song (feat. X)" and "Song - Remastered 2011" are still that song
 const base = (title: string) => plain(title).replace(/\s*(\(|\[| - ).*$/, '') || plain(title);
@@ -104,6 +107,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   };
   if (req.method && req.method !== 'GET') return send(405, { error: 'method not allowed' });
 
+  if (recent && Date.now() < recent.until) return send(200, { months: recent.months }, 'public, max-age=0, s-maxage=60');
+
   // en-CA writes dates as 2026-12-31
   const month = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7);
   // one of them failing shouldn't take the other one down
@@ -124,5 +129,6 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const past = months.filter((m) => m.id < month).slice(0, 11);
   // a month with only a few songs left isn't much of a station
   const list = [{ id: 'now', songs: now }, ...past.map((m) => ({ id: m.id, songs: pick(m.songs, checked) }))].filter((m) => m.songs.length >= (m.id === 'now' ? 1 : 5));
+  if (list.length) recent = { months: list, until: Date.now() + 60_000 };
   send(200, { months: list }, (mine.length || live.length) && list.length ? 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400' : 'public, max-age=0, s-maxage=60');
 }

@@ -715,7 +715,6 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     function look(i: number) {
       if (i === current) return;
       current = i;
-      near(i);
       const song = songs[i];
       title.textContent = short(song.title);
       const link = el<HTMLAnchorElement>('singer');
@@ -735,7 +734,17 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
         // the songs next to it are the likely ones
         for (const steps of [1, -1, 2]) Object.assign(new Image(), { crossOrigin: 'anonymous', fetchPriority: 'low', src: after(steps, i).large });
       };
-      sharp.src = song.large;
+      // the one in the middle gets the line to itself for a moment, or on a phone it comes last of twenty
+      const small = new Image();
+      small.crossOrigin = 'anonymous';
+      small.fetchPriority = 'high';
+      small.onload = small.onerror = () => {
+        if (songs[current]?.id !== song.id) return;
+        near(i);
+        sharp.src = song.large;
+        for (const img of el('after').querySelectorAll('img')) img.src ||= img.dataset.src!;
+      };
+      small.src = song.image;
       radio.style.setProperty('--song', colors.get(song.id) ?? GRAY);
       bar.setAttribute('aria-valuenow', String(i + 1));
       bar.setAttribute('aria-valuetext', `${song.title}, ${song.artist}`);
@@ -745,7 +754,8 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
           const item = document.createElement('li');
           const button = document.createElement('button');
           button.type = 'button';
-          const img = Object.assign(document.createElement('img'), { alt: '', crossOrigin: 'anonymous', src: next.image });
+          const img = Object.assign(document.createElement('img'), { alt: '', crossOrigin: 'anonymous' });
+          img.dataset.src = next.image; // see above
           const text = document.createElement('span');
           const name = Object.assign(document.createElement('b'), { textContent: short(next.title) });
           text.append(name, singer(next));
@@ -998,14 +1008,19 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       // asked for while the first page was open. After ten minutes the playlist may be another one
       const early = window as unknown as { __radioPrefetch?: Promise<{ months?: Month[] } | null>; __radioPrefetchAt?: number };
       const recent = Date.now() - (early.__radioPrefetchAt ?? 0) < 600_000;
-      const data = early.__radioPrefetch && recent ? await early.__radioPrefetch.catch(() => null) : null;
+      // a list that never comes counts as none, and then the radio says that it's off air
+      const late = <T,>(none: T) => new Promise<T>((done) => setTimeout(done, 8000, none));
+      const data = early.__radioPrefetch && recent ? await Promise.race([early.__radioPrefetch.catch(() => null), late(null)]) : null;
       const months: Month[] =
         data?.months && data.months.length
           ? data.months
-          : await fetch('/api/radio', { signal })
-              .then((res) => (res.ok ? res.json() : { months: [] }))
-              .then((d: { months: Month[] }) => d.months)
-              .catch(() => []);
+          : await Promise.race([
+              fetch('/api/radio', { signal })
+                .then((res) => (res.ok ? res.json() : { months: [] }))
+                .then((d: { months: Month[] }) => d.months)
+                .catch(() => []),
+              late<Month[]>([]),
+            ]);
       if (signal.aborted) return;
       if (!months.length) {
         radio.hidden = true;
@@ -1101,7 +1116,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   html:has([data-radio]:not([hidden], [data-past])) body > astro-island > header :is(nav a, [aria-label='Open command palette']) {
     color: rgb(255 255 255 / 0.82) !important;
   }
-  html[data-theme='latte']:has([data-radio]:not([hidden], [data-past])) body > astro-island > header :is(nav a, [aria-label='Open command palette']) {
+  html[data-theme='latte']:not(.blueprint-mode):has([data-radio]:not([hidden], [data-past])) body > astro-island > header :is(nav a, [aria-label='Open command palette']) {
     color: rgb(38 40 59 / 0.86) !important;
   }
 </style>
@@ -1122,7 +1137,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     margin-inline: calc(50% - 50vw);
     transition: --song 700ms ease;
   }
-  :global([data-theme='latte']) .radio {
+  :global([data-theme='latte']:not(.blueprint-mode)) .radio {
     --on: #26283b;
     --on-2: rgb(38 40 59 / 0.86);
     --on-3: rgb(38 40 59 / 0.74);
@@ -1668,6 +1683,22 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       min-height: 0;
     }
     .after > :not(.whole) {
+      display: none;
+    }
+  }
+  /* zoomed in so far that it doesn't fit one screen: it scrolls instead */
+  @media (max-width: 520px) and (max-height: 480px) {
+    .radio .stage {
+      grid-template-rows: repeat(4, auto);
+      height: auto;
+      min-height: 100svh;
+      padding-top: 76px;
+      touch-action: auto;
+    }
+    .radio .room {
+      height: 150px;
+    }
+    .radio .hint {
       display: none;
     }
   }

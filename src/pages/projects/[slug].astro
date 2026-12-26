@@ -61,10 +61,10 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
       {project.data.status !== 'shipped' && (
         <p class="now">
           {project.data.status === 'wip' ? (
-            <img src="/emojis/kirby-vibing.webp" alt="" aria-hidden="true" width={32} height={32} decoding="async" class="h-8 w-8 shrink-0 select-none" />
+            <picture class="shrink-0"><source media="(prefers-reduced-motion: reduce)" srcset="/emojis/kirby-vibing-still.webp" /><img src="/emojis/kirby-vibing.webp" alt="" aria-hidden="true" width={32} height={32} decoding="async" class="h-8 w-8 shrink-0 select-none" /></picture>
           ) : (
             <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-visible">
-              <img
+              <picture><source media="(prefers-reduced-motion: reduce)" srcset="/emojis/kirby-sleep-still.webp" /><img
                 src="/emojis/kirby-sleep.gif"
                 alt=""
                 aria-hidden="true"
@@ -73,7 +73,7 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
                 decoding="async"
                 class="shrink-0 select-none"
                 style="width: 44px; height: 44px; max-width: none; transform: translate(4px, -10px);"
-              />
+              /></picture>
             </span>
           )}
           {project.data.status === 'wip' ? 'currently building this. live demo and repo dropping soon.' : 'design doc ready, queued up next.'}
@@ -85,6 +85,7 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
       <figure>
         <div data-morph-image={project.id} class:list={['picture', project.id === 'dendro' && 'on-paper']}>
           {heroClip ? (
+            <>
             <video
               data-hero-clip
               src={heroClip}
@@ -97,6 +98,10 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
               preload="none"
               aria-label={`${project.data.title} preview`}
             />
+            <button type="button" class="clip-play" data-clip-play aria-label="pause the clip" data-tip="pause">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path class="on-pause" d="M4 3h3v10H4zM9 3h3v10H9z" /><path class="on-play" d="M4.5 2.5v11l9-5.5z" /></svg>
+            </button>
+            </>
           ) : (
             <img
               src={heroImg}
@@ -144,6 +149,7 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
     margin: 0;
   }
   .picture {
+    position: relative;
     overflow: hidden;
     border-radius: var(--round);
   }
@@ -151,6 +157,25 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
     display: block;
     width: 100%;
     height: auto;
+  }
+  .clip-play {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.62);
+    color: #fff;
+    cursor: var(--cursor-pointer, pointer);
+  }
+  .clip-play[data-paused] .on-pause,
+  .clip-play:not([data-paused]) .on-play {
+    display: none;
   }
   figcaption {
     margin-top: 12px;
@@ -192,11 +217,21 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
 </style>
 
 <script>
-  // Plays by itself. With reduced motion, or a phone that blocks it (low power mode), the still stays with a play button.
+  // Plays by itself, and the button stops it. With reduced motion, or a phone that blocks it (low power mode), the still stays.
   document.addEventListener('astro:page-load', () => {
     const clip = document.querySelector<HTMLVideoElement>('[data-hero-clip]');
     if (!clip) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) clip.controls = true;
-    else clip.play().catch(() => (clip.controls = true));
+    const button = document.querySelector<HTMLButtonElement>('[data-clip-play]')!;
+    const show = () => {
+      button.toggleAttribute('data-paused', clip.paused);
+      button.setAttribute('aria-label', clip.paused ? 'play the clip' : 'pause the clip');
+      button.dataset.tip = clip.paused ? 'play' : 'pause';
+    };
+    clip.addEventListener('play', show);
+    clip.addEventListener('pause', show);
+    const play = () => clip.play().catch(show);
+    button.addEventListener('click', () => (clip.paused ? play() : clip.pause()));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) show();
+    else play();
   });
 </script>

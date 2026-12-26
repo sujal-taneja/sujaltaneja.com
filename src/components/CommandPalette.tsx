@@ -81,6 +81,10 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  // the ones on a single key can be off, for speech input and stray fingers. ⌘K always works
+  const [keysOn, setKeysOn] = useState(true);
+  const keysRef = useRef(keysOn);
+  keysRef.current = keysOn;
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const activeBtnRef = useRef<HTMLButtonElement>(null);
@@ -123,6 +127,18 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
   };
 
   useEffect(() => {
+    try { setKeysOn(localStorage.getItem('shortcuts') !== 'off'); } catch {}
+  }, []);
+  const toggleKeys = () => {
+    const on = !keysOn;
+    setKeysOn(on);
+    try {
+      if (on) localStorage.removeItem('shortcuts');
+      else localStorage.setItem('shortcuts', 'off');
+    } catch {}
+  };
+
+  useEffect(() => {
     let chordPrefix: string | null = null;
     let chordTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -157,7 +173,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
       }
 
       // the first of the path, as a field in a shadow root (the chat in the note) hides behind its host
-      if (e.metaKey || e.ctrlKey || e.altKey || isEditable(e.composedPath()[0])) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || isEditable(e.composedPath()[0]) || !keysRef.current) return;
       // the shortcuts still work while their list is open
       if (openRef.current || document.querySelector('[role="dialog"]:not([data-panel]), dialog[open]')) return;
 
@@ -490,7 +506,12 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="where to?"
                   aria-label="search pages, projects, notes and actions"
-                  className="w-full bg-transparent text-[19px] font-medium tracking-[-0.02em] outline-none placeholder:font-normal placeholder:opacity-75"
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls="cmdk-list"
+                  aria-autocomplete="list"
+                  aria-activedescendant={ordered[selected] && `cmdk-${ordered[selected].id}`}
+                  className="w-full bg-transparent text-[19px] font-medium tracking-[-0.02em] outline-none placeholder:font-normal placeholder:text-[var(--sec)] placeholder:opacity-100"
                   style={{ color: 'var(--ink)' }}
                 />
                 <button
@@ -502,6 +523,10 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                   esc
                 </button>
               </div>
+
+              <p role="status" className="sr-only">
+                {query && (ordered.length === 1 ? '1 result' : `${ordered.length} results`)}
+              </p>
 
               {!query && (
                 <div
@@ -557,6 +582,9 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
 
               <div
                 ref={listRef}
+                id="cmdk-list"
+                role="listbox"
+                aria-label="results"
                 onMouseMove={() => {
                   usingKeyboardRef.current = false;
                 }}
@@ -572,8 +600,9 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                   </p>
                 ) : (
                   grouped.map(({ group, items: groupItems }) => (
-                    <div key={group} className="mb-5 last:mb-0">
+                    <div key={group} role="group" aria-label={group} className="mb-5 last:mb-0">
                       <div
+                        aria-hidden="true"
                         className="mb-1.5 text-[11.5px]"
                         style={{ color: 'var(--faint)' }}
                       >
@@ -592,6 +621,9 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                               key={item.id}
                               ref={active ? activeBtnRef : undefined}
                               type="button"
+                              id={`cmdk-${item.id}`}
+                              role="option"
+                              aria-selected={active}
                               onMouseEnter={() => {
                                 if (!usingKeyboardRef.current) setSelected(idx);
                               }}
@@ -727,18 +759,27 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                     </div>
                   </div>
                 ))}
+                <button
+                  type="button"
+                  aria-pressed={keysOn}
+                  onClick={toggleKeys}
+                  className="mt-6 flex w-full cursor-pointer items-baseline justify-between gap-4 border-t pt-3.5 text-left text-[14.5px] transition-colors hover:text-[var(--ink)]"
+                  style={{ borderColor: 'var(--line)', color: 'var(--sec)' }}
+                >
+                  <span>shortcuts on single keys</span>
+                  <span className="text-[13px]" style={{ color: 'var(--accent)' }}>{keysOn ? 'on' : 'off'}</span>
+                </button>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+      {/* always in the page, or the first message would not be read out */}
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
         <AnimatePresence>
           {toast && (
             <motion.div
-              role="status"
-              aria-live="polite"
               initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.97 }}

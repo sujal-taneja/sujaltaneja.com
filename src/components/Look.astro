@@ -73,21 +73,27 @@ const { here } = Astro.props;
       }, 8000);
     };
     // a click before the scripts are there, which would take over from here
-    addEventListener('click', function (e) {
-      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var clicked = function (e) {
+      if (e.defaultPrevented || e.button > 1) return;
       var a = e.target.closest && e.target.closest('a[href]');
-      if (!a || a.target === '_blank' || a.origin !== location.origin) return;
+      if (!a || a.origin !== location.origin) return;
+      // a new tab asks with the cookie too, and clears it once it is there
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return window.__keepLook();
+      if (e.altKey) return;
       if (a.pathname === location.pathname && a.hash) return;
       window.__keepLook();
-    });
+    };
+    addEventListener('click', clicked);
+    addEventListener('auxclick', clicked);
     addEventListener('pagehide', function () {
       staying = false;
       clearLook();
     });
     addEventListener('beforeunload', clearLook);
 
-    // The other pages, their styles and their pictures, fetched once this page is done, so that opening one is only drawing it.
-    // From /new/, which needs no cookie
+    // The other pages with their styles and scripts, fetched once this page is done, so that opening one is only drawing it.
+    // From /new/, which needs no cookie. Their pictures are most of the weight, so those wait until a link is pointed at,
+    // touched or focused
     var pageCache = (window.__newPageCache = window.__newPageCache || new Map());
     var fetched = (window.__fetched = window.__fetched || new Set());
     var early = function (href, as) {
@@ -123,7 +129,7 @@ const { here } = Astro.props;
       if (p !== '/' && !/^\/(?:work|projects|notes|about|library|radio|tldr)(?:\/[a-z0-9-]+)?$/.test(p)) return;
       if (pageCache.has(p)) return;
       var url = '/new' + (p === '/' ? '/index.html' : p + '/index.html');
-      var req = fetch(url, { credentials: 'omit' })
+      var req = fetch(url)
         .then(function (r) {
           return r.ok ? r.text() : null;
         })
@@ -139,7 +145,6 @@ const { here } = Astro.props;
     };
     var CORE = ['/work', '/projects', '/notes', '/about', '/library', '/radio', '/tldr', '/'];
     var warmCore = function () {
-      var saving = navigator.connection && navigator.connection.saveData;
       // the songs, or the radio opens empty and fills up later. Asked for on every visit, so it is always today's playlist
       window.__radioPrefetch =
         window.__radioPrefetch ||
@@ -147,29 +152,31 @@ const { here } = Astro.props;
           .then(function (r) { return r.ok ? r.json() : null; })
           .catch(function () { return null; });
       window.__radioPrefetchAt = window.__radioPrefetchAt || Date.now();
-      // the pages are small, so all of them at once. Their pictures one page after the other
       CORE.forEach(warmNew);
-      CORE.reduce(function (before, p) {
-        return before.then(function () {
-          if (!pageCache.has(p)) return;
-          return pageCache.get(p).then(function (html) {
-            if (html && !saving && p !== '/') all(html, /<img[^>]+src="(\/[^"]+\.(?:webp|png|gif|jpg))"/g, 'image');
-          });
-        });
-      }, Promise.resolve()).then(function () {
-        // the covers of whatever is in the playlist now, and the big ones of the first few songs
-        if (!saving)
-          window.__radioPrefetch.then(function (data) {
-            var songs = (data && data.months && data.months[0] && data.months[0].songs) || [];
-            songs.forEach(function (song, i) {
-              if (i < 3) early(song.large, 'cover');
-              early(song.image, 'cover');
-            });
-          });
-        document.querySelectorAll('a[href^="/projects/"], a[href^="/notes/"]').forEach(function (a) {
-          warmNew(new URL(a.href).pathname);
+      document.querySelectorAll('a[href^="/projects/"], a[href^="/notes/"]').forEach(function (a) {
+        warmNew(new URL(a.href).pathname);
+      });
+    };
+    // the pictures at the top of a page, and for the radio the covers it opens with
+    var warmPictures = function (rawPath) {
+      if (navigator.connection && navigator.connection.saveData) return;
+      var p = rawPath.replace(/\/$/, '') || '/';
+      if (p === location.pathname || !pageCache.has(p)) return;
+      pageCache.get(p).then(function (html) {
+        var main = html && html.split(/<main\s/)[1]; // this script has the word in it too
+var found = main ? main.split('</main>')[0].match(/<img[^>]+src="\/[^"]+\.(?:webp|png|gif|jpg)"/g) || [] : [];
+        found.slice(0, 8).forEach(function (img) {
+          early(img.match(/src="([^"]+)"/)[1], 'image');
         });
       });
+      if (p === '/radio' && window.__radioPrefetch)
+        window.__radioPrefetch.then(function (data) {
+          var songs = (data && data.months && data.months[0] && data.months[0].songs) || [];
+          songs.slice(0, 9).forEach(function (song, i) {
+            if (i < 2) early(song.large, 'cover');
+            early(song.image, 'cover');
+          });
+        });
     };
     var scheduleWarm = function () {
       // an open tab in the background can wait, and so can everything until the cube is there
@@ -178,7 +185,7 @@ const { here } = Astro.props;
     if (document.readyState === 'complete') scheduleWarm();
     else addEventListener('load', scheduleWarm, { once: true });
 
-    ['pointerover', 'focusin'].forEach(function (evt) {
+    ['pointerover', 'focusin', 'touchstart'].forEach(function (evt) {
       document.addEventListener(
         evt,
         function (e) {
@@ -186,7 +193,9 @@ const { here } = Astro.props;
           if (!a || a.target === '_blank' || a.hasAttribute('data-zoom') || a.getAttribute('data-astro-prefetch') === 'false') return;
           try {
             var u = new URL(a.href, location.origin);
-            if (u.origin === location.origin && !u.search) warmNew(u.pathname);
+            if (u.origin !== location.origin || u.search) return;
+            warmNew(u.pathname);
+            warmPictures(u.pathname);
           } catch (err) {}
         },
         { passive: true }

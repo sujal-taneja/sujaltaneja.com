@@ -68,6 +68,7 @@ export async function accessToken(): Promise<string> {
 export async function spotify<T>(path: string): Promise<T | null> {
   const res = await fetch(`https://api.spotify.com/v1/${path}`, {
     headers: { Authorization: `Bearer ${await accessToken()}` },
+    signal: AbortSignal.timeout(6000), // not on the login above: a new refresh token could get lost on the way
   });
   if (res.status === 204) return null;
   if (res.status === 401) access = null;

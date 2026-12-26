@@ -5,6 +5,7 @@ import { noteFacts } from '../../scripts/note-facts';
 import { shareCard } from '../../scripts/share-card';
 import TableOfContents from '../../components/TableOfContents';
 import NoteReaction from '../../components/NoteReaction';
+import { REACTIONS } from '../../../api/_reactions';
 
 export async function getStaticPaths() {
   const notes = await getCollection('notes');
@@ -17,6 +18,7 @@ export async function getStaticPaths() {
 }
 
 const { note } = Astro.props;
+if (!REACTIONS.includes(note.id)) throw new Error(`add ${note.id} to api/_reactions.ts, or its hearts are not counted`);
 const { Content, headings } = await render(note);
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 ---
@@ -30,7 +32,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     </div>
     {note.data.cover && (
       <div data-morph-image={note.id} class="cover">
-        <img src={note.data.cover} alt={note.data.title} />
+        <img src={note.data.cover} alt={note.data.title} width={1578} height={728} />
       </div>
     )}
   </header>

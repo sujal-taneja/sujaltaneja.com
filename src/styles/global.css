@@ -405,8 +405,23 @@ a[aria-current="page"] > .nav-link-inner {
 [data-accent="blue"] { --accent: var(--blue); }
 [data-accent="lavender"] { --accent: var(--lavender); }
 [data-accent="gray"] { --accent: var(--subtext0); }
-/* the light theme's default: its own teal is too pale to read as link text or behind the white on a button */
-[data-theme="latte"][data-accent="teal"] { --accent: #127277; }
+/* The light theme's own accents are too pale to read as link text or behind the white on a button, so here they are
+   darker, 4.6 to 1 on the page. The dots to pick from keep their real colours */
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="rosewater"] { --accent: #8f5a4e; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="flamingo"] { --accent: #985353; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="pink"] { --accent: #984d84; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="mauve"] { --accent: #8538ea; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="red"] { --accent: #ce0f38; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="maroon"] { --accent: #ba3843; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="peach"] { --accent: #af4508; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="yellow"] { --accent: #915c13; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="green"] { --accent: #2f7620; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="teal"] { --accent: #127277; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="sky"] { --accent: #036f99; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="sapphire"] { --accent: #177181; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="blue"] { --accent: #1c5ee1; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="lavender"] { --accent: #5261b6; }
+[data-theme="latte"]:not(.blueprint-mode)[data-accent="gray"] { --accent: #63667a; }
 
 /* ---- The look every page shares: big tight names, thick lines, readable text ---- */
 .wrap {

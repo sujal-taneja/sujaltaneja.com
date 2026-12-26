@@ -1,5 +1,5 @@
 // Strict one-by-one step scrolling for the blueprint home page.
-// Stops: [mobile top] -> Cube 1 -> Cube 2 -> Cube 3 -> Work (and Work bottom on short phones) -> Project 1..3 -> Notes/Radio/Footer.
+// Stops: [mobile top] -> Cube -> Work (and Work bottom on short phones) -> Project 1..3 -> Notes/Radio/Footer.
 // Fixes:
 // - Never hijacks Space on focused buttons/links/summary, never scrolls behind open modals
 // - Handles BOTH discrete notched mouse wheels (without deadlocking) and two-finger trackpad inertia tails
@@ -35,19 +35,13 @@ export function initHomeSteps(): void {
   const gone = new AbortController();
   const { signal } = gone;
 
-  const heroStays = (): [Element, Element] =>
-    wide.matches
-      ? [hero, hero.querySelector('[data-pin]')!]
-      : [hero.querySelector('[data-track]')!, hero.querySelector('[data-stage]')!];
-
   const projectsPin = projects.querySelector('[data-pin]')!;
   const projectRows = [...projects.querySelectorAll<HTMLElement>('[data-stop]')];
   const projectCount = projectRows.length;
 
   const measurePinned = (): boolean => {
     if (calm.matches) return false;
-    const [hTrack, hPin] = heroStays();
-    return stopAt(hTrack, hPin, 3) !== null && stopAt(projects, projectsPin, projectCount) !== null;
+    return stopAt(projects, projectsPin, projectCount) !== null;
   };
 
   // Measured once and again after a resize. Doing it on every scroll event made the page stutter
@@ -65,17 +59,9 @@ export function initHomeSteps(): void {
   calm.addEventListener('change', forget, { signal });
 
   const measureStops = (): StopDef[] => {
-    const [hTrack, hPin] = heroStays();
-    const raw: StopDef[] = [];
-
-    if (!wide.matches && docTop(hTrack) - TOP > 80) {
-      raw.push({ y: 0, label: 'Intro' });
-      raw.push({ y: stopY(hTrack, hPin, 3, 0), label: 'Cube · Work' });
-    } else {
-      raw.push({ y: 0, label: 'Cube · Work' });
-    }
-    raw.push({ y: stopY(hTrack, hPin, 3, 1), label: 'Cube · Projects' });
-    raw.push({ y: stopY(hTrack, hPin, 3, 2), label: 'Cube · Notes' });
+    const raw: StopDef[] = [{ y: 0, label: wide.matches ? 'Before, now, next' : 'Intro' }];
+    // on phones and tablets the cube is a screen of its own, under the text
+    if (!wide.matches) raw.push({ y: Math.round(docTop(hero.querySelector('[data-track]')!) - TOP), label: 'Before, now, next' });
 
     const workTop = Math.max(0, Math.round(docTop(work) - TOP));
     raw.push({ y: workTop, label: 'Autodesk Work' });

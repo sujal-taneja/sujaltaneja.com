@@ -88,7 +88,8 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
       const name = row.querySelector('[data-name]')!;
       name.addEventListener('click', (e) => {
         const { ctrlKey, metaKey, shiftKey } = e as MouseEvent;
-        if (i === at || ctrlKey || metaKey || shiftKey || stopAt(track, pin, rows.length) === null) return;
+        // a click from the keyboard (detail 0) opens the page right away, its project is on the screen already
+        if (i === at || !(e as MouseEvent).detail || ctrlKey || metaKey || shiftKey || stopAt(track, pin, rows.length) === null) return;
         e.preventDefault();
         e.stopPropagation();
         goToStop(track, pin, rows.length, i);

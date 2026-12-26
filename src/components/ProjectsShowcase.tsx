@@ -78,7 +78,7 @@ export default function ProjectsShowcase({ projects, mode }: { projects: Project
             <p className="txt">{p.plain ?? p.summary}</p>
             <p className="project-facts">
               <span className="project-status">
-                {all && p.status === 'wip' && <img src="/emojis/kirby-vibing.webp" alt="" aria-hidden="true" width={24} height={24} loading="lazy" decoding="async" className="h-6 w-6 select-none" />}
+                {all && p.status === 'wip' && <picture className="shrink-0"><source media="(prefers-reduced-motion: reduce)" srcSet="/emojis/kirby-vibing-still.webp" /><img src="/emojis/kirby-vibing.webp" alt="" aria-hidden="true" width={24} height={24} loading="lazy" decoding="async" className="h-6 w-6 select-none" /></picture>}
                 {statusLabel(p)}
               </span>
               {all ? (

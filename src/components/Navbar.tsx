@@ -394,7 +394,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                       </span>
                     </div>
 
-                    <div className="mt-1.5 grid grid-cols-8 sm:grid-cols-[repeat(15,minmax(0,1fr))]">
+                    <div className="mt-1.5 grid grid-cols-8">
                       {ACCENTS.map((a) => {
                         const active = !covered && accent === a.id;
                         const isHov = hoveredAccent === a.label;

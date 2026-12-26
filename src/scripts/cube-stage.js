@@ -97,7 +97,8 @@ export function cubeStage(logic, bin) {
   var apart = 0, open = false;                      // how far apart it is, and whether it should be
   var front = 1, ink = [1, 1, 1];                   // the layer in colour (1 is the top one), and how much colour each has
   var DIST = 31;                                    // from the eye to the middle of the cube, leaves room for the words around it
-  var el, paint, buf, gl, prog, lines, ids, noVao, U = {}, raf = 0, last = 0, idle = false, broken = false;
+  var el, paint, buf, gl, prog, lines, ids, noVao, U = {}, raf = 0, last = 0, idle = false, spin = 0, broken = false;
+  var SPIN = 12; // seconds
   var queue = [], turning = null, drag = null, inView = true;
 
   var VS = '#version 300 es\nin vec3 aPos; in vec3 aNrm; uniform mat3 uRot; uniform vec3 uOff; uniform vec2 uProj; uniform float uDist;' +
@@ -175,7 +176,13 @@ export function cubeStage(logic, bin) {
   function draw(now) {
     var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
     settle(dt);
-    if (idle && !drag && !open) view = qn(qm(qa([0, 1, 0], dt * 0.18), view));
+    // It turns by itself for a while, slows down and rests, or it would draw for as long as it's on the screen
+    if (!idle) spin = 0;
+    else if (!drag && !open) {
+      spin += dt;
+      if (spin >= SPIN) idle = false;
+      else view = qn(qm(qa([0, 1, 0], dt * 0.18 * Math.min(1, (SPIN - spin) / 2)), view));
+    }
     if (!drag && Math.abs(scrollVel) > 0.00005) {
       view = qn(qm(qa([0.85, 0.52, 0], scrollVel * dt * 60), view));
       scrollVel *= Math.pow(0.88, dt * 60);
@@ -442,7 +449,11 @@ export function cubeStage(logic, bin) {
     for (var k2 in on) c.addEventListener(k2, on[k2]);
     c.tabIndex = 0;
     paint = c.getContext('2d'); seen.observe(c);
-    if (wake()) { last = performance.now(); draw(last); if (logic.cubeReady) logic.cubeReady(); }
+    if (wake()) {
+      last = performance.now();
+      try { draw(last); } catch (x) { gl = null; }   // a busy graphics card can lose it right at the start, the next frame asks again
+      if (logic.cubeReady) logic.cubeReady();
+    }
     run();
   }
   hold(logic.view.current);

@@ -39,6 +39,7 @@ const ticks = Array.from({ length: SONGS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   import { around, SONGS, visit, warm, type Song } from '../scripts/suzie-radio';
 
   const PAUSE = 2600; // between two songs
+  const TURNS = 6; // then it rests, until it comes back into view
   const SPAN = 4.73; // how many songs wide the dial is, the same as in the styles
 
   document.addEventListener('astro:page-load', () => {
@@ -111,12 +112,14 @@ const ticks = Array.from({ length: SONGS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
 
     let timer = 0;
     let seen = false;
+    let turns = 0;
     function next() {
       clearTimeout(timer);
-      if (!seen || calm.matches || signal.aborted) return;
+      if (!seen || calm.matches || signal.aborted || turns >= TURNS) return;
       timer = window.setTimeout(() => {
         // it holds still while someone is on it
         if (!drag && !rolling && !document.hidden && !strip!.matches(mouse.matches ? ':hover, :focus-visible' : ':focus-visible')) {
+          turns += 1;
           pace = 190;
           goal = Math.round(goal) + 1;
           move();
@@ -220,6 +223,7 @@ const ticks = Array.from({ length: SONGS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     // ---- on screen or not ----
 
     const sight = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) turns = 0;
       seen = entry.isIntersecting;
       fresh.then(next);
     });
