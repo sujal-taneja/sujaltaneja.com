@@ -105,14 +105,14 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
       <aside className="toc-desktop" aria-label="Table of contents">
         <nav className="toc-desktop-sticky">
           <div
-            className="mb-3 text-[12px] font-medium"
+            className="mb-3 text-[15px] font-semibold"
             style={{ color: 'var(--faint)' }}
           >
             on this page
           </div>
           <ul
-            className="space-y-1.5 border-l"
-            style={{ borderColor: 'var(--line)' }}
+            className="space-y-2 border-l-2"
+            style={{ borderColor: 'var(--line-strong)' }}
           >
             {headings.map((h) => {
               const isActive = h.slug === activeSlug;
@@ -122,7 +122,7 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
                   <a
                     href={`#${h.slug}`}
                     onClick={(e) => handleJump(e, h.slug)}
-                    className="-ml-px block border-l-2 py-0.5 text-[12.5px] leading-[1.45] transition-colors duration-150"
+                    className="-ml-0.5 block border-l-2 py-0.5 text-[14.5px] leading-[1.4] transition-colors duration-150"
                     style={{
                       paddingLeft: isSub ? '1.35rem' : '0.85rem',
                       borderColor: isActive ? 'var(--accent)' : 'transparent',
@@ -154,14 +154,14 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 border-b py-2.5 text-left text-[13px] transition-colors"
+        className="flex w-full cursor-pointer items-center justify-between gap-3 border-b py-3 text-left text-[15px] transition-colors"
         style={{
           borderColor: open ? 'var(--line-strong)' : 'var(--line)',
           color: 'var(--sec)',
         }}
       >
         <span className="flex min-w-0 items-baseline gap-2">
-          <span className="shrink-0 text-[12px]" style={{ color: 'var(--faint)' }}>
+          <span className="shrink-0 text-[14px]" style={{ color: 'var(--faint)' }}>
             on this page
           </span>
           <span style={{ color: 'var(--line-strong)' }} aria-hidden="true">·</span>
@@ -188,7 +188,7 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
         >
           <ul
             className="space-y-1 border-l"
-            style={{ borderColor: 'var(--line)' }}
+            style={{ borderColor: 'var(--line-strong)' }}
           >
             {headings.map((h) => {
               const isActive = h.slug === activeSlug;
@@ -198,7 +198,7 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
                   <a
                     href={`#${h.slug}`}
                     onClick={(e) => handleJump(e, h.slug)}
-                    className="-ml-px block border-l-2 py-1 text-[13px] leading-snug transition-colors duration-150 hover:text-[var(--ink)]"
+                    className="-ml-px block border-l-2 py-1.5 text-[15px] leading-snug transition-colors duration-150 hover:text-[var(--ink)]"
                     style={{
                       paddingLeft: isSub ? '1.5rem' : '0.9rem',
                       borderColor: isActive ? 'var(--accent)' : 'transparent',

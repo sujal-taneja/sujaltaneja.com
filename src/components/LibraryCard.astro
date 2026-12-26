@@ -1,0 +1,74 @@
+---
+// Three covers from the library, next to the radio on home
+import library from '../content/library.json';
+---
+<a href="/library" class="shelf">
+  <span class="text">
+    <span class="big big-small">library</span>
+    <span class="small">manhwas i recommend <span class="arrow" aria-hidden="true">→</span></span>
+  </span>
+  <span class="covers" aria-hidden="true">
+    {library.manhwas.slice(0, 3).map((m) => <img src={m.image} alt="" width={460} height={655} loading="lazy" decoding="async" />)}
+  </span>
+</a>
+
+<style>
+  .shelf {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 32px;
+    text-decoration: none;
+  }
+  .text {
+    display: grid;
+    gap: 9px;
+    white-space: nowrap;
+  }
+  .covers {
+    display: flex;
+    gap: 12px;
+  }
+  .covers img {
+    width: max(84px, 100 * var(--u));
+    height: auto;
+    aspect-ratio: 100 / 143;
+    object-fit: cover;
+    transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .shelf:hover img {
+    translate: 0 -6px;
+  }
+  .shelf:hover img:nth-child(2) {
+    transition-delay: 40ms;
+  }
+  .shelf:hover img:nth-child(3) {
+    transition-delay: 80ms;
+  }
+  .arrow {
+    display: inline-block;
+    transition: transform 200ms ease;
+  }
+  .shelf:hover .arrow {
+    transform: translateX(3px);
+  }
+  @media (max-width: 639px) {
+    .shelf {
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 20px;
+    }
+    .covers img {
+      flex: 1;
+      min-width: 0;
+      width: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .covers img,
+    .arrow {
+      transition: none;
+    }
+  }
+</style>

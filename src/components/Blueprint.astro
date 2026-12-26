@@ -1,6 +1,6 @@
 ---
 // Blueprint mode (press x, the compass in the top bar, or ⌘K): the page as a CAD drawing. Whatever is under the pointer gets its width and height
-// drawn as dimension lines. The dashed outlines are in global.css.
+// drawn as dimension lines. The colours are in global.css, and are also a theme on their own, without any of this.
 ---
 <div class="bp" data-bp aria-hidden="true">
   <span class="edge start"></span>
@@ -66,7 +66,7 @@
   }
   /* the two edges of the column, down the whole page */
   .edge {
-    --edge: calc(max(50% - 410px, 0px) + 16px);
+    --edge: calc(50% - var(--wide) / 2);
     position: absolute;
     top: 0;
     bottom: 0;
@@ -132,10 +132,5 @@
   .before .h {
     right: calc(100% + 8px);
     left: auto;
-  }
-  @media (min-width: 640px) {
-    .edge {
-      --edge: calc(max(50% - 410px, 0px) + 24px);
-    }
   }
 </style>

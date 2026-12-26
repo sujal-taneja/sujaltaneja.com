@@ -32,7 +32,7 @@ const prints = [0, 1, 2, 3, 4].map((i) => [14 + i * 21, i % 2 ? 44 : 62]);
         </g>
       </g>
     </svg>
-    <p class="font-hand">you're holding one</p>
+    <p>you're holding one</p>
   </div>
 </div>
 
@@ -70,9 +70,10 @@ const prints = [0, 1, 2, 3, 4].map((i) => [14 + i * 21, i % 2 ? 44 : 62]);
     overflow: visible;
   }
   .peek p {
-    margin-top: 6px;
+    margin: 8px 0 0;
     text-align: center;
-    font-size: 19px;
+    font-size: 16px;
+    font-weight: 600;
     line-height: 1.2;
     color: var(--sec);
     transform: rotate(-3deg);

@@ -32,6 +32,7 @@ const notes = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/notes' }),
   schema: z.object({
     title: z.string(),
+    short: z.string().optional(), // for the index on home
     summary: z.string(),
     date: z.string(),
     readingTime: z.string(),

@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { PROJECT_COLOR } from '../../scripts/project-look';
 import { shareCard } from '../../scripts/share-card';
 
 export async function getStaticPaths() {
@@ -26,7 +27,7 @@ const links = Object.entries(project.data.links)
   });
 const statusLabel =
   project.data.status === 'wip'
-    ? 'in progress'
+    ? 'building'
     : project.data.status === 'upcoming'
       ? 'up next'
       : project.data.year;
@@ -38,137 +39,146 @@ const PREVIEW_IMAGES: Record<string, string> = {
   isthatcat: '/previews/isthatcat-game.webp',
 };
 const heroImg = PREVIEW_IMAGES[project.data.previewType];
-// the size keeps its room before it has loaded, or the page jumps as the thumbnail flies in. The small one is already
-// there from the list, and shows until the full one is in
+// the size keeps its room before it has loaded, or the page jumps as the thumbnail flies in. The small one is
+// there sooner, and shows until the full one is in
 const HERO_SIZE: Record<string, [number, number]> = { tardi: [1600, 1000], dendro: [1600, 1000], xchat: [1578, 728], meow: [1012, 368] };
 const [heroW, heroH] = HERO_SIZE[project.data.previewType] ?? [];
 const heroSmall = ['tardi', 'dendro'].includes(project.data.previewType) && `/previews/${project.data.previewType}-small.webp`;
 const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat-game.mp4' : null;
 ---
 <Base title={project.data.title} description={project.data.summary} image={shareCard(project.id)}>
-  <a href="/projects" class="u-link tap inline-block text-[13px]" style="color: var(--faint);">
-    ← all projects
-  </a>
+  <a href="/projects" class="back u-link tap">← all projects</a>
 
-  <header class="mt-6 border-b pb-8" style="border-color: var(--line);">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[38px]" style="color: var(--ink);">
-        {project.data.title}
-      </h1>
-      <span class="text-[13px] tabular-nums" style="color: var(--faint);">
-        {statusLabel}
-      </span>
+  <div class="body">
+    <header class="top">
+      <h1 class="big big-page" style={`color:${PROJECT_COLOR[project.data.previewType]}`}>{project.data.title}</h1>
+      <p class="lead">{project.data.summary}</p>
+      <p class="small"><span class="status">{statusLabel}</span> {project.data.stack.join(', ')}</p>
+      {links.length > 0 && (
+        <div class="links">
+          {links.map((l) => (
+            <a href={l.href} target={l.internal ? undefined : '_blank'} rel={l.internal ? undefined : 'noopener noreferrer'} class="u-link">
+              {l.label} <span class={l.internal ? 'arrow-right-nudge' : 'arrow-nudge'}>{l.internal ? '→' : '↗'}</span>
+            </a>
+          ))}
+        </div>
+      )}
+    </header>
+
+    <div class="words">
+      {project.data.status !== 'shipped' && (
+        <p class="now">
+          {project.data.status === 'wip' ? (
+            <img src="/emojis/kirby-vibing.webp" alt="" aria-hidden="true" width={32} height={32} decoding="async" class="h-8 w-8 shrink-0 select-none" />
+          ) : (
+            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-visible">
+              <img
+                src="/emojis/kirby-sleep.gif"
+                alt=""
+                aria-hidden="true"
+                width={44}
+                height={44}
+                decoding="async"
+                class="shrink-0 select-none"
+                style="width: 44px; height: 44px; max-width: none; transform: translate(4px, -10px);"
+              />
+            </span>
+          )}
+          {project.data.status === 'wip' ? 'currently building this. live demo and repo dropping soon.' : 'design doc ready, queued up next.'}
+        </p>
+      )}
+      <article class="prose-body">
+        <Content />
+      </article>
     </div>
 
-    <p class="mt-3 max-w-[600px] text-[15px] leading-relaxed" style="color: var(--sec);">
-      {project.data.summary}
-    </p>
-
-    {links.length > 0 && (
-      <div class="mt-5 flex flex-wrap items-center gap-2.5 text-[13px]">
-        {links.map((l) => (
-          <a
-            href={l.href}
-            target={l.internal ? undefined : '_blank'}
-            rel={l.internal ? undefined : 'noopener noreferrer'}
-            class="cta-secondary inline-flex items-center gap-1 rounded-full px-3.5 py-1.5"
-          >
-            {l.label} <span class="arrow-nudge">{l.internal ? '→' : '↗'}</span>
-          </a>
-        ))}
+    {heroImg && (
+      <div data-morph-image={project.id} class="picture">
+        {heroClip ? (
+          <video
+            data-hero-clip
+            src={heroClip}
+            poster={heroImg}
+            width={1200}
+            height={548}
+            muted
+            loop
+            playsinline
+            preload="none"
+            aria-label={`${project.data.title} preview`}
+          />
+        ) : (
+          <img
+            src={heroImg}
+            width={heroW}
+            height={heroH}
+            style={heroSmall && `background: url(${heroSmall}) center / 100% 100%`}
+            alt={`${project.data.title} preview`}
+          />
+        )}
       </div>
     )}
-
-    <div class="stack-list mt-5 text-[13px]" style="color: var(--faint);">
-      {project.data.stack.map((tech) => (
-        <span>{tech}</span>
-      ))}
-    </div>
-  </header>
-
-  {project.data.status === 'wip' && (
-    <div
-      class="mt-6 flex items-center gap-3 rounded-r-lg border-l-2 px-4 py-3 text-[14px]"
-      style="border-color: var(--accent); background: var(--surface); color: var(--sec);"
-    >
-      <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-visible">
-        <img
-          src="/emojis/kirby-vibing.webp"
-          alt=""
-          aria-hidden="true"
-          width={24}
-          height={24}
-          loading="lazy"
-          decoding="async"
-          class="h-6 w-6 shrink-0 select-none"
-        />
-      </span>
-      <span>currently building this. live demo and repo dropping soon.</span>
-    </div>
-  )}
-
-  {project.data.status === 'upcoming' && (
-    <div
-      class="mt-6 flex items-center gap-3 rounded-r-lg border-l-2 px-4 py-3 text-[14px]"
-      style="border-color: var(--line-strong); background: var(--surface); color: var(--sec);"
-    >
-      <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-visible">
-        <img
-          src="/emojis/kirby-sleep.gif"
-          alt=""
-          aria-hidden="true"
-          width={30}
-          height={30}
-          loading="lazy"
-          decoding="async"
-          class="shrink-0 select-none"
-          style="width: 30px; height: 30px; max-width: none; transform: translate(2px, -7px);"
-        />
-      </span>
-      <span>design doc ready, queued up next.</span>
-    </div>
-  )}
-
-  {heroImg && (
-    <div
-      data-morph-image={project.id}
-      class="mt-8 w-full overflow-hidden rounded-2xl border p-2"
-      style="border-color: var(--line); background: var(--surface);"
-    >
-      {heroClip ? (
-        <video
-          data-hero-clip
-          src={heroClip}
-          poster={heroImg}
-          width={1200}
-          height={548}
-          muted
-          loop
-          playsinline
-          preload="none"
-          aria-label={`${project.data.title} preview`}
-          class="block h-auto w-full rounded-lg"
-        />
-      ) : (
-        <img
-          src={heroImg}
-          width={heroW}
-          height={heroH}
-          style={heroSmall && `background: url(${heroSmall}) center / 100% 100%`}
-          alt={`${project.data.title} preview`}
-          class:list={[
-            'block h-auto w-full rounded-lg',
-            project.data.previewType === 'dendro' && 'brightness-95',
-          ]}
-        />
-      )}
-    </div>
-  )}
-
-  <article class="prose-body mt-8 max-w-[68ch]">
-    <Content />
-  </article>
+  </div>
 </Base>
+
+<style>
+  .status {
+    margin-right: 8px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .body {
+    display: grid;
+    align-items: start;
+    gap: 28px calc(60 * var(--u));
+    grid-template-areas: 'top' 'picture' 'words';
+    margin-top: max(14px, 22 * var(--u));
+  }
+  .top {
+    grid-area: top;
+    display: grid;
+    gap: max(12px, 16 * var(--u));
+  }
+  .picture {
+    grid-area: picture;
+  }
+  .picture :is(img, video) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .words {
+    grid-area: words;
+    max-width: 700px;
+    padding-top: max(20px, 28 * var(--u));
+    border-top: var(--rule);
+  }
+  .now {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 max(20px, 26 * var(--u));
+    color: var(--ink);
+    font-size: max(16px, 17.5 * var(--u));
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  article > :global(:first-child) {
+    margin-top: 0;
+  }
+  @media (min-width: 1100px) {
+    .body {
+      grid-template-areas: 'top picture' 'words picture';
+      grid-template-columns: minmax(400px, 1fr) minmax(0, calc(848 * var(--u)));
+      grid-template-rows: auto 1fr;
+    }
+    /* stays beside the text while it scrolls */
+    .picture {
+      position: sticky;
+      top: 92px;
+    }
+  }
+</style>
 
 <script>
   // Plays by itself. With reduced motion, or a phone that blocks it (low power mode), the still stays with a play button.

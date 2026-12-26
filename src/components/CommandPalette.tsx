@@ -11,7 +11,7 @@ export interface CmdItem {
   href?: string;
   external?: boolean;
   action?: 'copy-email' | 'copy-curl' | 'set-theme' | 'cycle-theme' | 'toggle-blueprint' | 'cube-scramble' | 'cube-solve';
-  themeValue?: 'latte' | 'frappe' | 'macchiato' | 'mocha';
+  themeValue?: 'latte' | 'frappe' | 'macchiato' | 'mocha' | 'blue';
   shortcut?: string[];
 }
 
@@ -43,7 +43,7 @@ const SHORTCUTS: { group: string; rows: Shortcut[] }[] = [
     group: 'actions',
     rows: [
       { label: 'search', keys: '⌘ k', run: 'search' },
-      { label: 'cycle flavor', keys: 't', run: 'theme' },
+      { label: 'cycle theme', keys: 't', run: 'theme' },
       { label: 'blueprint', keys: 'x', run: 'blueprint' },
       { label: 'copy curl', keys: 'c', run: 'curl' },
     ],
@@ -100,7 +100,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
   };
 
   const cycleTheme = () => {
-    const order = ['mocha', 'macchiato', 'frappe', 'latte'] as const;
+    const order = ['mocha', 'macchiato', 'frappe', 'latte', 'blue'] as const;
     const curr = (document.documentElement.dataset.theme || 'mocha') as (typeof order)[number];
     const next = order[(order.indexOf(curr) + 1) % order.length];
     const paletteBtn = document.querySelector<HTMLElement>('[aria-label="Catppuccin theme and accent"]');
@@ -118,7 +118,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
       try { localStorage.setItem('theme', next); } catch {}
       document.dispatchEvent(new CustomEvent('themechange'));
     }
-    showToast(`catppuccin ${next}`);
+    showToast(next === 'blue' ? next : `catppuccin ${next}`);
   };
 
   useEffect(() => {
@@ -431,7 +431,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
         try { localStorage.setItem('theme', item.themeValue); } catch {}
         document.dispatchEvent(new CustomEvent('themechange'));
       }
-      showToast(`switched to catppuccin ${item.themeValue}`);
+      showToast(`switched to ${item.themeValue === 'blue' ? '' : 'catppuccin '}${item.themeValue}`);
       return;
     }
     if (item.href) {
@@ -507,7 +507,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                     className="cursor-pointer border-0 bg-transparent p-0 transition-colors hover:text-[var(--ink)]"
                   >
                     <span className="font-mono-code mr-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>t</span>
-                    cycle flavor
+                    cycle theme
                   </button>
                   <button
                     type="button"

@@ -4,101 +4,107 @@ import LibraryShelf from '../components/LibraryShelf.astro';
 import LinkPeeks from '../components/LinkPeeks.astro';
 import NowPlaying from '../components/NowPlaying.astro';
 import CoverFan from '../components/CoverFan.astro';
+import PageHead from '../components/PageHead.astro';
 import site from '../content/site.json';
 ---
 <Base title="about" description={site.description}>
-  <header class="flex items-center justify-between gap-6 border-b pb-8" style="border-color: var(--line);">
-    <div>
-      <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[38px]" style="color: var(--ink);">
-        about
-      </h1>
-      <p class="mt-2 max-w-[520px] text-[15px] leading-relaxed" style="color: var(--sec);">
-        {site.about.intro}
-      </p>
-    </div>
-    <img
-      src="/avatar.webp"
-      alt="Sujal Taneja"
-      width={68}
-      height={68}
-      class="h-14 w-14 shrink-0 rounded-2xl border object-cover sm:h-[68px] sm:w-[68px]"
-      style="border-color: var(--line-strong);"
-    />
-  </header>
+  <PageHead title="about">
+    <p class="lead intro">{site.about.intro}</p>
+    <img slot="side" src="/avatar.webp" alt="Sujal Taneja" width={256} height={256} class="face" />
+  </PageHead>
 
-  <div class="relative mt-8 max-w-[64ch] space-y-5 text-[15px] leading-relaxed" style="color: var(--sec);">
-    <LinkPeeks />
-    <p>
-      Most recently, I wrapped up a six-month <a href="/work" class="u-link" style="color: var(--accent);">internship at Autodesk on Fusion</a>, working across React, TypeScript, Node.js GraphQL, and the C++ desktop client to help take Task Management from early MVP to launch.
-    </p>
-    <p>
-      Most of my side time goes into building <a href="/projects/tardi" class="u-link" style="color: var(--accent);">tardi</a> (a durable workflow engine on Postgres), reading DDIA, and shipping occasional <a href="/projects/catppuccin-x-chat" class="u-link" style="color: var(--accent);">Catppuccin</a> and open-source fixes for tools I use every day.
-    </p>
-    <LibraryShelf>
+  <section class="row first">
+    <h2>lately</h2>
+    <div class="lately txt">
+      <LinkPeeks />
       <p>
-        Outside of code, I spend time reading <button type="button" data-shelf="manhwas">manhwas</button>, watching <button type="button" data-shelf="movies">movies</button>, listening to <button type="button" data-shelf="music">music</button>, playing with my nephews, tweaking my Linux setup (down to <a href="https://github.com/sujal-taneja/meow-cursors" target="_blank" rel="noopener noreferrer" data-peek="cursors" class="u-link" style="color: var(--accent);">the cursors</a>), and fiddling with a Rubik&apos;s cube.
+        Most recently, I wrapped up a six-month <a href="/work" class="prose-link">internship at Autodesk on Fusion</a>, working across React, TypeScript, Node.js GraphQL, and the C++ desktop client to help take Task Management from early MVP to launch.
       </p>
-    </LibraryShelf>
-  </div>
-
-  <!-- Clean hairline section instead of a boxed card -->
-  <section class="mt-14">
-    <div class="flex items-center gap-2.5 border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">
-      <span>currently</span>
-      <img src="/emojis/typingcat.webp" alt="" aria-hidden="true" width={26} height={26} loading="lazy" decoding="async" class="h-[26px] w-[26px] rounded select-none" />
-    </div>
-    <div class="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
-      <ul class="space-y-3 text-[15px] leading-relaxed" style="color: var(--sec);">
-        <li class="flex items-baseline gap-3">
-          <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
-          <span>building <a href="/projects/tardi" class="u-link" style="color: var(--accent);">tardi</a></span>
-        </li>
-        <li class="flex items-baseline gap-3">
-          <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
-          <span>writing <a href="/notes" class="u-link" style="color: var(--accent);">notes</a> when debugging something interesting</span>
-        </li>
-        <li class="flex items-baseline gap-3">
-          <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
-          <span>looking for new-grad swe roles</span>
-        </li>
-      </ul>
-      <div class="space-y-3">
-        <NowPlaying />
-        <p class="text-[13.5px]" style="color: var(--sec);">
-          more of my songs on <a href="/radio" class="u-link" style="color: var(--accent);">suzie radio →</a>
+      <p>
+        Most of my side time goes into building <a href="/projects/tardi" class="prose-link">tardi</a> (a durable workflow engine on Postgres), reading DDIA, and shipping occasional <a href="/projects/catppuccin-x-chat" class="prose-link">Catppuccin</a> and open-source fixes for tools I use every day.
+      </p>
+      <LibraryShelf>
+        <p>
+          Outside of code, I spend time reading <button type="button" data-shelf="manhwas">manhwas</button>, watching <button type="button" data-shelf="movies">movies</button>, listening to <button type="button" data-shelf="music">music</button>, playing with my nephews, tweaking my Linux setup (down to <a href="https://github.com/sujal-taneja/meow-cursors" target="_blank" rel="noopener noreferrer" data-peek="cursors" class="prose-link">the cursors</a>), and fiddling with a Rubik&apos;s cube.
         </p>
-      </div>
+      </LibraryShelf>
     </div>
   </section>
 
-  <section class="mt-12 flex flex-wrap items-center gap-1.5 text-[13px] sm:gap-2.5">
-    <a
-      href={site.resume}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-astro-prefetch="false"
-      class="cta-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium sm:px-4 sm:py-2"
-    >
-      resume.pdf
-    </a>
-    <a href={site.github} target="_blank" rel="noopener noreferrer" class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2">
-      github <span class="arrow-nudge">↗</span>
-    </a>
-    <a href={site.linkedin} target="_blank" rel="noopener noreferrer" class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2">
-      linkedin <span class="arrow-nudge">↗</span>
-    </a>
-    <button
-      type="button"
-      data-copy-email={site.email}
-      title={`Copy ${site.email}`}
-      class="cta-secondary inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2"
-    >
-      <span data-copy-label>email</span>
-    </button>
+  <section class="row">
+    <h2 class="currently">
+      currently
+      <img src="/emojis/typingcat.webp" alt="" aria-hidden="true" width={30} height={30} loading="lazy" decoding="async" class="h-[30px] w-[30px] rounded select-none" />
+    </h2>
+    <ul class="lead">
+      <li>building <a href="/projects/tardi" class="prose-link">tardi</a></li>
+      <li>writing <a href="/notes" class="prose-link">notes</a> when debugging something interesting</li>
+      <li>looking for new-grad swe roles</li>
+    </ul>
   </section>
 
-  <p class="font-hand mt-10 inline-block text-[22px] select-none" style="color: var(--sec);">
-    thanks for stopping by <span class="inline-block transition-transform duration-150 hover:scale-125" style="color: var(--accent);">&lt;3</span>
-  </p>
+  <section class="row">
+    <h2>listening</h2>
+    <div class="listening">
+      <NowPlaying />
+      <p class="txt">more of my songs on <a href="/radio" class="prose-link">suzie radio →</a></p>
+    </div>
+  </section>
+
+  <section class="row last">
+    <p class="big big-small thanks">thanks for stopping by <span class="heart">&lt;3</span></p>
+  </section>
   <CoverFan />
 </Base>
+
+<style>
+  .face {
+    width: max(72px, 92 * var(--u));
+    height: auto;
+    border-radius: 22%;
+  }
+  .intro {
+    max-width: 30em;
+  }
+  .first {
+    margin-top: max(26px, 34 * var(--u));
+  }
+  .lately {
+    position: relative;
+    display: grid;
+    gap: 1.05em;
+    max-width: 34em;
+    text-wrap: pretty;
+  }
+  .currently {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    align-self: start;
+  }
+  ul {
+    display: grid;
+    gap: max(8px, 10 * var(--u));
+    padding: 0;
+    list-style: none;
+  }
+  .listening {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: max(16px, 20 * var(--u));
+    max-width: 480px;
+  }
+  .last {
+    display: block;
+    padding-bottom: 0;
+  }
+  .heart {
+    display: inline-block;
+    color: var(--accent);
+    transition: transform 150ms ease;
+  }
+  .heart:hover {
+    transform: scale(1.25);
+  }
+</style>

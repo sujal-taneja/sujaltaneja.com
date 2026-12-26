@@ -1,201 +1,165 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import Cube3D from '../components/Cube3D.astro';
+import DateLine from '../components/DateLine.astro';
+import Hero from '../components/Hero.astro';
+import LibraryCard from '../components/LibraryCard.astro';
 import RadioStrip from '../components/RadioStrip.astro';
 import ProjectsShowcase, { type ProjectCardData } from '../components/ProjectsShowcase';
 import site from '../content/site.json';
 
-const allProjects = await getCollection('projects');
-const featuredProjects: ProjectCardData[] = allProjects
-  .filter((p) => p.data.featured)
+const projects: ProjectCardData[] = (await getCollection('projects', (p) => p.data.featured))
   .sort((a, b) => a.data.order - b.data.order)
-  .map((p) => ({
-    slug: p.id,
-    ...p.data,
-  }));
+  .slice(0, 3)
+  .map((p) => ({ slug: p.id, ...p.data }));
 
-const allNotes = await getCollection('notes');
-const featuredNotes = allNotes
-  .filter((n) => !n.data.draft && n.data.featured)
+const notes = (await getCollection('notes', (n) => !n.data.draft && n.data.featured))
   .sort((a, b) => b.data.date.localeCompare(a.data.date))
   .slice(0, 3);
 
-const exp = site.experience[0];
+const job = site.experience[0];
+const parts = [
+  ['board and inline editing', 'React, TypeScript, Zustand'],
+  ['api', 'GraphQL, Node.js'],
+  ['desktop, 50 events measured', 'C++'],
+];
 ---
 <Base>
-  <!-- Hero -->
-  <section class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center sm:gap-10">
-    <div class="max-w-[540px]">
-      <div class="group/name relative inline-block">
-        <h1
-          data-hero-name
-          class="inline-flex items-center gap-2.5 text-[40px] leading-[1.06] font-semibold tracking-[-0.03em] sm:text-[52px]"
-          style="color: var(--ink);"
-        >
-          <span class="hero-name-text">{site.name}</span>
-          <button
-            type="button"
-            data-pikachu
-            aria-label="Pikachu wave"
-            class="inline-flex cursor-pointer items-center border-0 bg-transparent p-0"
-          >
-            <img
-              src="/emojis/pikawave.gif"
-              alt=""
-              aria-hidden="true"
-              width={36}
-              height={36}
-              decoding="async"
-              class="pika-img inline-block h-8 w-8 shrink-0 translate-y-[2px] select-none sm:h-9 sm:w-9"
-            />
-          </button>
-        </h1>
-        <span
-          aria-hidden="true"
-          class="whisper-tip bottom-full left-0 mb-2 font-normal tracking-normal"
-        >
-          /ˈsuː.dʒəl təˈneɪ.dʒɑː/
-        </span>
-      </div>
+  <Hero />
 
-      <p class="mt-5 text-[19px] leading-[1.45] font-medium" style="color: var(--ink);">
-        I like systems that make{' '}
-        <span class="promises-mark relative inline-block">
-          promises
-          <svg
-            viewBox="0 0 96 10"
-            fill="none"
-            aria-hidden="true"
-            class="promises-underline pointer-events-none absolute -bottom-1 left-0 h-[7px] w-full overflow-visible"
-          >
-            <path
-              d="M2 6.8 C 24 2.6, 62 2.4, 94 5.8"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            />
-          </svg>
-        </span>, and figuring out how they keep them.
-      </p>
-
-      <p class="mt-3 text-[15px] leading-relaxed" style="color: var(--sec);">
-        {site.subheadline}
-      </p>
-
-      <div class="mt-7 flex flex-wrap items-center gap-1.5 text-[13px] sm:gap-2.5">
-        <a
-          href={site.resume}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-astro-prefetch="false"
-          class="cta-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium sm:px-4 sm:py-2"
-        >
-          resume.pdf
-        </a>
-        <a
-          href={site.github}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2"
-        >
-          github <span class="arrow-nudge">↗</span>
-        </a>
-        <a
-          href={site.linkedin}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="cta-secondary inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2"
-        >
-          linkedin <span class="arrow-nudge">↗</span>
-        </a>
-        <button
-          type="button"
-          data-copy-email={site.email}
-          title={`Copy ${site.email}`}
-          class="cta-secondary inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-2"
-        >
-          <span data-copy-label>email</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="self-center sm:self-auto">
-      <Cube3D />
-    </div>
-  </section>
-
-  <!-- Experience -->
-  <section class="mt-10 sm:mt-16">
-    <div class="flex items-center justify-between border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">
-      <h2 class="font-normal">experience</h2>
+  <section class="sec work">
+    <div class="sec-top">
+      <h2 style="color: var(--accent);">work</h2>
       <a href="/work" class="u-link tap">all work →</a>
     </div>
-
-    <div class="group relative pt-5">
-      <a href="/work" aria-label="View Autodesk work experience" class="absolute inset-0 z-0"></a>
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h3 class="u-link u-title inline text-[17px] font-semibold tracking-tight" style="color: var(--ink);">
-            {exp.role}
-          </h3>
-          <p class="mt-0.5 text-[14px]" style="color: var(--sec);">{exp.company}</p>
-        </div>
-        <span class="text-[13px] tabular-nums" style="color: var(--faint);">{exp.period}</span>
+    <div class="sides">
+      <div>
+        <a href="/work" class="board" tabindex="-1" aria-hidden="true">
+          <img src="/previews/fusion-kanban.webp" alt="" width={848} height={550} decoding="async" />
+        </a>
+        <DateLine text={job.period} />
       </div>
-
-      <p class="mt-3 max-w-[600px] text-[14px] leading-relaxed" style="color: var(--sec);">
-        Built <a href={exp.linkHref} target="_blank" rel="noopener noreferrer" class="u-link relative z-10" style="color: var(--accent);">{exp.linkLabel} <span class="arrow-nudge">↗</span></a> inside Autodesk Fusion across desktop and web, taking it from early MVP to launch. Featured in the Autodesk University 2026 demo.
-      </p>
-
-      <div class="stack-list mt-3 text-[13px]" style="color: var(--faint);">
-        {exp.stack.map((tech) => (
-          <span>{tech}</span>
-        ))}
+      <div class="words">
+        <h3 class="big big-head"><a href="/work">early MVP<br />to launch</a></h3>
+        <p class="txt">
+          {job.role} at {job.company}. Built{' '}
+          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel} <span class="arrow-nudge">↗</span></a>{' '}
+          inside Fusion, across desktop and web. Shown at Autodesk University 2026.
+        </p>
+        <dl>
+          {parts.map(([what, stack]) => <div><dt>{what}</dt><dd>{stack}</dd></div>)}
+        </dl>
       </div>
     </div>
   </section>
 
-  <!-- Projects -->
-  <section class="mt-16">
-    <div class="flex items-center justify-between border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">
-      <h2 class="font-normal">projects</h2>
+  <section class="projects">
+    <div class="sec-top">
+      <h2>projects</h2>
       <a href="/projects" class="u-link tap">all projects →</a>
     </div>
-
-    <div class="pt-1">
-      <ProjectsShowcase client:load projects={featuredProjects} mode="home" />
-    </div>
+    <ProjectsShowcase client:load projects={projects} mode="home" />
   </section>
 
-  <!-- Notes -->
-  <section class="mt-16">
-    <div class="flex items-center justify-between border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">
-      <h2 class="font-normal">notes</h2>
+  <section class="sec notes">
+    <div class="sec-top">
+      <h2>notes</h2>
       <a href="/notes" class="u-link tap">all notes →</a>
     </div>
-
-    <div class={featuredNotes.length === 1 ? 'mt-5' : 'mt-6 grid grid-cols-1 gap-8 sm:grid-cols-3'}>
-      {featuredNotes.map((note) => (
-        <a
-          href={`/notes/${note.id}`}
-          class="group flex w-full flex-col justify-between gap-2 py-2 sm:flex-row sm:items-baseline sm:gap-6"
-        >
-          <div class="min-w-0 max-w-[62ch]">
-            <h3 class="u-link u-title inline text-[17px] leading-snug font-semibold tracking-tight" style="color: var(--ink);">
-              {note.data.title}
-            </h3>
-            <p class="mt-2 text-[14px] leading-relaxed" style="color: var(--sec);">
-              {note.data.summary}
-            </p>
-          </div>
-          <span class="shrink-0 text-[13px] tabular-nums" style="color: var(--faint);">
-            {note.data.readingTime}
-          </span>
-        </a>
-      ))}
-    </div>
+    {notes.map((note) => (
+      <a href={`/notes/${note.id}`} class="note">
+        <h3 class="big big-line">{note.data.title}</h3>
+      </a>
+    ))}
   </section>
 
-  <RadioStrip />
+  <section class="sec more">
+    <RadioStrip />
+    <LibraryCard />
+  </section>
 </Base>
+
+<style>
+  .sec.work {
+    margin-top: max(40px, 14 * var(--u));
+  }
+  .sides {
+    display: grid;
+    gap: 28px calc(60 * var(--u));
+  }
+  .board {
+    display: block;
+    overflow: hidden;
+  }
+  .board img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .big-head {
+    color: var(--accent);
+  }
+  .big-head a,
+  .note {
+    color: inherit;
+    text-decoration: none;
+  }
+  .words .txt {
+    margin-top: max(16px, 26 * var(--u));
+  }
+  dl {
+    margin: max(24px, 40 * var(--u)) 0 0;
+  }
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: max(10px, 12 * var(--u)) 0;
+    border-top: var(--rule);
+    font-size: max(16px, 18 * var(--u));
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  dt {
+    color: var(--ink);
+  }
+  dd {
+    margin: 0;
+    color: var(--sec);
+    text-align: right;
+  }
+  .projects {
+    margin-top: max(48px, 64 * var(--u));
+  }
+  .sec.notes {
+    margin-top: 0;
+    border-top: 0;
+  }
+  .note {
+    display: block;
+    padding-bottom: 10px;
+  }
+  .note h3 {
+    max-width: 17.5em;
+    transition: color 160ms ease;
+  }
+  .note:hover h3 {
+    color: var(--accent);
+  }
+  .note + .note {
+    margin-top: 32px;
+  }
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 56px 40px;
+    padding-top: max(36px, 44 * var(--u));
+  }
+  @media (min-width: 900px) {
+    .sides {
+      grid-template-columns: calc(848 * var(--u)) minmax(0, 1fr);
+    }
+  }
+</style>

@@ -88,7 +88,7 @@ const shelves = Object.entries(library).map(([key, items]) => ({
     grid-area: 1 / 1;
     --gap: clamp(10px, 3vw, 16px);
     /* explicit, because Firefox and Chrome size max-content differently here */
-    width: calc(var(--n) * 92px + (var(--n) - 1) * var(--gap));
+    width: calc(var(--n) * 104px + (var(--n) - 1) * var(--gap));
     max-width: 100%;
     padding: 20px 0 6px;
     visibility: hidden;
@@ -107,9 +107,9 @@ const shelves = Object.entries(library).map(([key, items]) => ({
     margin-top: 18px;
     padding-bottom: 6px;
     text-align: center;
-    font-size: 13px;
+    font-size: 16px;
     line-height: 1.5;
-    color: var(--faint);
+    color: var(--sec);
   }
   .shelf-more a {
     color: var(--accent);
@@ -155,10 +155,10 @@ const shelves = Object.entries(library).map(([key, items]) => ({
     visibility: visible;
   }
   .shelf-item {
-    flex: 0 1 92px;
+    flex: 0 1 104px;
     min-width: 0;
     text-align: center;
-    font-size: 11.5px;
+    font-size: 13.5px;
     line-height: 1.3;
     opacity: 0;
     transform: translateY(14px) scale(0.86);

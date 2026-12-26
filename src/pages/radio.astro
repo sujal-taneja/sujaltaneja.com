@@ -6,7 +6,7 @@ import site from '../content/site.json';
 const SPANS = 40;
 const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10 ? (i % 5 ? 10 : 15) : 24}`).join('');
 ---
-<Base title="suzie radio" description="The songs Sujal Taneja plays too much." image="/og-radio.jpg">
+<Base title="suzie radio" description="The songs Sujal Taneja plays too much." image="/og-radio.jpg" contact={false}>
   <!-- the list and the first cover are the first things to see here -->
   <link rel="preload" href="/api/radio" as="fetch" crossorigin="anonymous" />
   <link rel="preconnect" href="https://i.scdn.co" crossorigin="anonymous" />
@@ -1060,6 +1060,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   html:has([data-radio]:not([hidden])) {
     --zoom: 1;
     --side: max(clamp(16px, 5vw, 96 * var(--px)), (100vw - 1320 * var(--px)) / 2);
+    --wide: calc(100vw - 2 * var(--side));
   }
   @media (min-width: 1921px) and (min-height: 961px) {
     html:has([data-radio]:not([hidden])) {
@@ -1081,7 +1082,8 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   /* so is the site's top bar, and it lies on the colour of the song */
   html:has([data-radio]:not([hidden])) body > astro-island > header > div {
     zoom: var(--zoom);
-    max-width: calc((100vw - 2 * max(clamp(0px, 5vw - 24 * var(--px), 72 * var(--px)), (100vw - 1320 * var(--px)) / 2 - 24 * var(--px))) / var(--zoom));
+    max-width: calc(var(--wide) / var(--zoom));
+    padding-inline: 0;
   }
   html:has([data-radio]:not([hidden], [data-past])) body > astro-island > header {
     border-color: transparent !important;

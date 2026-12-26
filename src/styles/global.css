@@ -166,6 +166,72 @@
   color-scheme: light;
 }
 
+/* Blue: a theme like the others, and what blueprint mode (x, the compass in the top bar, or ⌘K) turns the page into.
+   Some of the pastels are a little lighter here, to be readable on it */
+html:is(.blueprint-mode, [data-theme="blue"])[data-theme][data-accent] {
+  --rosewater: #f5e0dc;
+  --flamingo: #f2cdcd;
+  --pink: #f5c2e7;
+  --mauve: #d9bdf9;
+  --red: #f8b7c9;
+  --maroon: #f1bbc3;
+  --peach: #fabb93;
+  --yellow: #f9e2af;
+  --green: #a6e3a1;
+  --teal: #94e2d5;
+  --sky: #89dceb;
+  --sapphire: #8dd1ef;
+  --blue: #aac9fb;
+  --lavender: #bcc4fe;
+  --text: #eff1f5;
+  --subtext1: #e4e9f8;
+  --subtext0: #dde4f7;
+  --overlay2: #c3cef2;
+  --overlay1: #b0beed;
+  --overlay0: #9db0ea;
+  --surface2: #8ea2e2;
+  --surface1: #a3b3e8;
+  --surface0: #3a5ccb;
+  --base: #2247bd;
+  --mantle: #1d3da8;
+  --crust: #142a78;
+  --line: #5874d2;
+  --sec: var(--subtext0);
+  --faint: #cdd7f5;
+  --accent-ink: #11111b;
+  --grid: rgb(255 255 255 / 0.05);
+  --grid-fine: rgb(255 255 255 / 0.022);
+  --cube-line: #ffffff;
+  --cube-body: #11111b;
+  color-scheme: dark;
+}
+/* over another theme it brings its own accent */
+html.blueprint-mode[data-theme]:not([data-theme="blue"])[data-accent] {
+  --accent: var(--yellow);
+}
+
+/* The sizes of the whole site. --u is one pixel on a page 1408 wide, and shrinks with the window */
+:root {
+  --pad: clamp(16px, 4.2vw, 64px);
+  --wide: min(1408px, 100vw - 2 * var(--pad));
+  --u: calc(var(--wide) / 1408);
+  --grid: rgb(180 190 254 / 0.055);
+  --grid-fine: rgb(180 190 254 / 0.022);
+  --cube-line: var(--lavender);
+  --cube-body: #11111b;
+  --rule: 2px solid var(--line-strong);
+}
+.quiet {
+  --rule: 1px solid var(--line-strong);
+}
+
+[data-theme="latte"] {
+  --grid: rgb(76 79 105 / 0.07);
+  --grid-fine: rgb(76 79 105 / 0.03);
+  --cube-line: #5c5f77;
+  --cube-body: #767a8e;
+}
+
 @layer base {
   html {
     background: var(--bg);
@@ -205,7 +271,13 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background: var(--bg);
+    /* graph paper, a thin line every 24 pixels and a clearer one every 120 */
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 24px 24px / 120px 120px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 24px 24px / 120px 120px,
+      linear-gradient(var(--grid-fine) 1px, transparent 1px) 24px 24px / 24px 24px,
+      linear-gradient(90deg, var(--grid-fine) 1px, transparent 1px) 24px 24px / 24px 24px,
+      var(--bg);
     color: var(--ink);
     font-size: 15.5px;
     line-height: 1.65;
@@ -277,6 +349,161 @@ a[aria-current="page"] > .nav-link-inner {
 [data-accent="gray"] { --accent: var(--subtext0); }
 /* the light theme's default: its own teal is too pale to read as link text or behind the white on a button */
 [data-theme="latte"][data-accent="teal"] { --accent: #127277; }
+
+/* ---- The look every page shares: big tight names, thick lines, readable text ---- */
+.wrap {
+  width: 100%;
+  max-width: calc(1408px + 2 * var(--pad));
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.big {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.062em;
+  text-wrap: balance;
+}
+.big-page {
+  font-size: max(min(64px, 18.5vw), 144 * var(--u));
+}
+.big-name {
+  font-size: max(60px, 112 * var(--u));
+}
+.big-head {
+  font-size: max(42px, 80 * var(--u));
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+}
+.big-line {
+  font-size: max(34px, 72 * var(--u));
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.big-small {
+  font-size: max(28px, 42 * var(--u));
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+
+.quiet .big-page {
+  font-size: max(38px, 60 * var(--u));
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.quiet .big-name {
+  font-size: max(30px, 44 * var(--u));
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+.quiet .big-line {
+  font-size: max(27px, 38 * var(--u));
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+}
+.quiet .big-small {
+  font-size: max(21px, 26 * var(--u));
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.txt {
+  margin: 0;
+  color: var(--sec);
+  font-size: max(17px, 21 * var(--u));
+  font-weight: 450;
+  line-height: 1.45;
+}
+.lead {
+  margin: 0;
+  color: var(--ink);
+  font-size: max(20px, 28 * var(--u));
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+}
+.small {
+  color: var(--sec);
+  font-size: max(15.5px, 18 * var(--u));
+  font-weight: 500;
+}
+
+.quiet .txt {
+  font-size: max(17px, 19 * var(--u));
+}
+.quiet .lead {
+  font-size: max(18.5px, 22 * var(--u));
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+/* a line across the page with the name of what comes under it */
+.sec {
+  margin-top: max(56px, 84 * var(--u));
+  border-top: var(--rule);
+}
+.sec-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: max(12px, 18 * var(--u)) 0 max(18px, 30 * var(--u));
+  color: var(--sec);
+  font-size: max(15.5px, 18 * var(--u));
+  font-weight: 600;
+}
+.sec-top h2 {
+  margin: 0;
+  font: inherit;
+}
+.sec-top a {
+  color: var(--ink);
+}
+
+/* what it is on the left, and what there is to say about it beside it */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px calc(48 * var(--u));
+  padding: max(20px, 28 * var(--u)) 0;
+  border-top: var(--rule);
+}
+.row > h2 {
+  margin: 0;
+  color: var(--sec);
+  font-size: max(15.5px, 18 * var(--u));
+  font-weight: 600;
+  /* on the line of the first words beside it */
+  line-height: max(24.6px, 30.4 * var(--u));
+}
+@media (min-width: 900px) {
+  .row {
+    grid-template-columns: calc(310 * var(--u)) minmax(0, 1fr);
+  }
+}
+
+/* links beside each other, as readable as the text */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px max(18px, 24 * var(--u));
+  color: var(--ink);
+  font-size: max(16px, 17.5 * var(--u));
+  font-weight: 600;
+}
+.back {
+  display: inline-block;
+  color: var(--sec);
+  font-size: max(15.5px, 17 * var(--u));
+  font-weight: 600;
+}
+@media (max-width: 899px) {
+  .back {
+    margin-bottom: 14px;
+  }
+}
 
 .cta-primary {
   background: var(--accent);
@@ -388,7 +615,7 @@ a[aria-current="page"] > .nav-link-inner {
   font-family: "Caveat", cursive;
 }
 
-/* Delicate hand-drawn underline on hero "promises" (matches Cube3D handwritten arrow) */
+/* The line under "promises" on home draws itself */
 @keyframes drawHandUnderline {
   from {
     stroke-dashoffset: 105;
@@ -441,11 +668,17 @@ a[aria-current="page"] > .nav-link-inner {
   background-color: var(--mantle) !important;
 }
 
+html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code,
+html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
+  color: var(--shiki-mocha) !important;
+  background-color: var(--crust) !important;
+}
+
 /* Prose styling for MDX notes & project write-ups */
 .prose-body {
   color: var(--sec);
-  font-size: 15px;
-  line-height: 1.78;
+  font-size: 17.5px;
+  line-height: 1.72;
 }
 
 .prose-body > * + * {
@@ -453,22 +686,23 @@ a[aria-current="page"] > .nav-link-inner {
 }
 
 .prose-body h2 {
-  margin-top: 2.5rem;
-  margin-bottom: 0.75rem;
-  font-size: 1.25rem;
-  line-height: 1.3;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  margin-top: 3.4rem;
+  margin-bottom: 1rem;
+  font-size: clamp(26px, 2.4vw, 34px);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.04em;
   color: var(--ink);
   scroll-margin-top: 6.5rem;
 }
 
 .prose-body h3 {
-  margin-top: 1.8rem;
-  margin-bottom: 0.5rem;
-  font-size: 1.05rem;
-  line-height: 1.35;
-  font-weight: 600;
+  margin-top: 2.2rem;
+  margin-bottom: 0.6rem;
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.025em;
   color: var(--ink);
   scroll-margin-top: 6.5rem;
 }
@@ -511,8 +745,8 @@ a[aria-current="page"] > .nav-link-inner {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: calc(100% + 2.5rem);
-    width: 224px;
+    left: calc(100% + 3.5rem);
+    width: 236px;
   }
 
   .toc-instead {
@@ -626,8 +860,8 @@ a[aria-current="page"] > .nav-link-inner {
   scrollbar-width: thin;
   scrollbar-color: var(--surface1) transparent;
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  line-height: 1.65;
 }
 
 .prose-body pre::-webkit-scrollbar {
@@ -648,13 +882,101 @@ a[aria-current="page"] > .nav-link-inner {
   mask-image: linear-gradient(to left, transparent, #000 32px);
 }
 
-/* Hovering a project on home fades the others */
-.home-projects > li {
-  transition: opacity 200ms ease;
+/* The projects, one under the other. The whole row opens its page */
+.project-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.project-rows li {
+  display: grid;
+  gap: 22px;
+  padding: 26px 0 30px;
+  border-top: var(--rule);
+  cursor: var(--cursor-pointer, pointer);
+}
+.project-rows li:last-child {
+  border-bottom: var(--rule);
+}
+.project-words .big {
+  display: block;
+  width: fit-content;
+  /* the rounded letters stick out a little on the left, and the tails must not touch the text */
+  margin-left: -0.03em;
+  padding-bottom: 0.12em;
+  color: var(--project);
+  text-decoration: none;
+}
+.project-words .txt {
+  max-width: 31em;
+  margin-top: max(8px, 10 * var(--u));
+}
+.project-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: max(14px, 20 * var(--u)) 0 0;
+  color: var(--sec);
+  font-size: max(15.5px, 17 * var(--u));
+  font-weight: 500;
+}
+.project-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.project-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.project-picture {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 700 / 300;
+}
+.project-picture > img {
+  height: auto;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .project-picture > img {
+  transform: scale(1.025);
+}
+/* dendro's paper is almost the light theme's own */
+[data-theme="latte"]:not(.blueprint-mode) :is(.project-picture, .picture) {
+  outline: 2px solid var(--line-strong);
+  outline-offset: -2px;
+}
+@media (min-width: 900px) {
+  .project-rows li {
+    grid-template-columns: minmax(0, 1fr) calc(700 * var(--u));
+    gap: calc(48 * var(--u));
+    padding: 0;
+  }
+  .project-words {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: calc(28 * var(--u)) 0 calc(24 * var(--u));
+  }
+  .project-picture {
+    aspect-ratio: auto;
+    min-height: calc(272 * var(--u));
+  }
+  .is-all .project-picture {
+    min-height: calc(330 * var(--u));
+  }
 }
 
+/* Pointing at one fades the others */
+.project-rows li > * {
+  transition: opacity 200ms ease;
+}
 @media (hover: hover) {
-  .home-projects:has(> li:hover) > li:not(:hover) {
+  .project-rows:has(> li:hover) > li:not(:hover) > * {
     opacity: 0.5;
   }
 }
@@ -710,7 +1032,7 @@ a[aria-current="page"] > .nav-link-inner {
 .prose-body table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15.5px;
   margin: 1.5rem 0;
 }
 
@@ -742,21 +1064,6 @@ a:hover .arrow-nudge {
 .group:hover .arrow-right-nudge,
 a:hover .arrow-right-nudge {
   transform: translateX(3px);
-}
-
-/* Hang project index numbers into the left margin on wide screens */
-@media (min-width: 960px) {
-  .project-row-head {
-    position: relative;
-    gap: 0;
-  }
-
-  .project-index-num {
-    position: absolute;
-    left: -2.25rem;
-    top: 0.25rem;
-    text-align: right;
-  }
 }
 
 .heading-anchor-target {
@@ -908,26 +1215,6 @@ a:hover .arrow-right-nudge {
   }
 }
 
-/* Pikachu click hop */
-@keyframes pikaHop {
-  0% {
-    transform: translateY(2px) rotate(0deg) scale(1);
-  }
-  30% {
-    transform: translateY(-4px) rotate(-10deg) scale(1.14);
-  }
-  60% {
-    transform: translateY(1px) rotate(8deg) scale(1.04);
-  }
-  100% {
-    transform: translateY(2px) rotate(0deg) scale(1);
-  }
-}
-
-[data-hero-name].pika-zapping .pika-img {
-  animation: pikaHop 360ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 /* Borderless frosted whisper tooltips (footer + name pronunciation) */
 .whisper-tip {
   position: absolute;
@@ -972,29 +1259,18 @@ a:hover .arrow-right-nudge {
   display: none;
 }
 
-/* Blueprint mode, press x or ⌘K. The dimension lines are in Blueprint.astro */
-html.blueprint-mode body {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-html.blueprint-mode :is(main header, main section, main article, main li, main p, main figure, .fan, [data-paws], footer) {
-  outline: 1px dashed color-mix(in srgb, var(--accent) 24%, transparent);
-}
-
-html.blueprint-mode :is([data-morph-image], main canvas, main figure img, .fan-card, .cta-primary, .cta-secondary) {
-  outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
 /* A printed note: black on white, without the parts that only work on screen. Other pages print PrintSheet.astro */
 @media print {
   @page {
     margin: 18mm 16mm;
   }
 
-  html[data-theme][data-accent] {
+  body {
+    background: none !important;
+  }
+
+  html[data-theme][data-accent],
+  html:is(.blueprint-mode, [data-theme="blue"])[data-theme][data-accent] {
     --base: #fff;
     --mantle: #f6f6f6;
     --crust: #fff;
@@ -1005,12 +1281,24 @@ html.blueprint-mode :is([data-morph-image], main canvas, main figure img, .fan-c
     --subtext0: #333;
     --overlay2: #666;
     --accent: #111;
-    color-scheme: light;
+    --line: #ddd;
+    --line-strong: #ccc;
+    --sec: #333;
+    --faint: #555;
+    /* the theme script sets it on the element itself */
+    color-scheme: light !important;
+  }
+
+  .prose-body {
+    font-size: 15px;
   }
 
   html[data-theme] .astro-code,
-  html[data-theme] .astro-code span {
+  html[data-theme] .astro-code span,
+  html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code,
+  html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
     color: var(--shiki-latte) !important;
+    background-color: var(--mantle) !important;
   }
 
   .prose-body :is(pre, figure, blockquote, img) {

@@ -7,8 +7,8 @@ const middle = (covers.length - 1) / 2;
 ---
 <a href="/library" class="fan" data-astro-prefetch="load">
   <span class="fan-text">
-    <span class="fan-title">check out my library</span>
-    <span class="fan-more">my manhwa recommendations <span class="arrow" aria-hidden="true">→</span></span>
+    <span class="big big-small">check out my library</span>
+    <span class="small">my manhwa recommendations <span class="arrow" aria-hidden="true">→</span></span>
   </span>
   <span class="fan-hand" aria-hidden="true">
     {covers.map((src, i) => (
@@ -282,7 +282,7 @@ const middle = (covers.length - 1) / 2;
 
 <style>
   .fan {
-    --w: 148px;
+    --w: max(148px, 176 * var(--u));
     --reach: calc(var(--w) * 4.32);
     --step: 5.4deg;
     display: flex;
@@ -296,18 +296,8 @@ const middle = (covers.length - 1) / 2;
   .fan-text {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-top: 54px;
-  }
-  .fan-title {
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    color: var(--ink);
-  }
-  .fan-more {
-    font-size: 14px;
-    color: var(--accent);
+    gap: 10px;
+    margin-top: calc(var(--w) * 0.36);
   }
   .arrow {
     display: inline-block;
@@ -358,7 +348,6 @@ const middle = (covers.length - 1) / 2;
     height: auto;
     aspect-ratio: 184 / 270;
     object-fit: cover;
-    border-radius: 10px;
     box-shadow: 0 8px 22px -4px rgb(0 0 0 / 0.5);
     transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -372,9 +361,6 @@ const middle = (covers.length - 1) / 2;
   @media (max-width: 819px) {
     .fan {
       --w: clamp(92px, 16.5vw, 134px);
-    }
-    .fan-text {
-      margin-top: calc(var(--w) * 0.36);
     }
   }
   @media (max-width: 559px) {

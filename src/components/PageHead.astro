@@ -1,0 +1,26 @@
+---
+// The top of a page: its name, what it is about, and at the right what else there is to click
+const { title } = Astro.props as { title: string };
+---
+<header class="head">
+  <div>
+    <h1 class="big big-page">{title}</h1>
+    <slot />
+  </div>
+  {Astro.slots.has('side') && <div class="side"><slot name="side" /></div>}
+</header>
+
+<style>
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 20px 48px;
+  }
+  .head > div:first-child {
+    display: grid;
+    justify-items: start;
+    gap: max(10px, 14 * var(--u));
+  }
+</style>

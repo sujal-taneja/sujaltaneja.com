@@ -1,0 +1,119 @@
+---
+// The resume and where to find me. Small beside the text at the top of a page, big at the end of every page.
+import site from '../content/site.json';
+
+const { big = false } = Astro.props as { big?: boolean };
+const outside = { target: '_blank', rel: 'noopener noreferrer' };
+---
+<div class:list={['contact', big ? 'is-big' : 'is-small']}>
+  <a href={site.resume} {...outside} data-astro-prefetch="false" class="resume">resume.pdf</a>
+  <a href={site.github} {...outside}>github <span class="arrow-nudge">↗</span></a>
+  <a href={site.linkedin} {...outside}>linkedin <span class="arrow-nudge">↗</span></a>
+  <button type="button" data-copy-email={site.email} title={`Copy ${site.email}`}><span data-copy-label>email</span></button>
+</div>
+
+<style>
+  .contact {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  a,
+  button {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: var(--cursor-pointer, pointer);
+    transition: color 150ms ease;
+  }
+  a:hover,
+  button:hover,
+  [data-copied] {
+    color: var(--accent);
+  }
+
+  .is-small {
+    gap: 12px max(18px, 22 * var(--u));
+    font-size: max(16px, 17.5 * var(--u));
+  }
+  .is-small :is(a, button):not(.resume) {
+    padding-block: 8px;
+  }
+  .is-small .resume {
+    padding: max(10px, 13 * var(--u)) max(18px, 22 * var(--u));
+    border-radius: 99px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    transition:
+      opacity 150ms ease,
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .is-small .resume:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+  }
+  /* all four in one line on small phones too */
+  @media (max-width: 379px) {
+    .is-small {
+      gap: 8px 11px;
+      font-size: 15px;
+    }
+    .is-small .resume {
+      padding-inline: 15px;
+    }
+  }
+
+  /* away from home they are links like any other */
+  :global(.quiet) .is-small .resume {
+    padding: 8px 0;
+    background: none;
+    color: var(--accent);
+  }
+  :global(.quiet) .is-small .resume:hover {
+    color: var(--ink);
+    opacity: 1;
+    transform: none;
+  }
+
+  .is-big {
+    justify-content: space-between;
+    gap: 14px 40px;
+    padding: max(24px, 34 * var(--u)) 0 max(14px, 20 * var(--u));
+    font-size: max(30px, 40 * var(--u));
+    line-height: 1.2;
+    letter-spacing: -0.045em;
+  }
+  .is-big :is(a, button) {
+    font-weight: 700;
+  }
+  .is-big .resume {
+    color: var(--accent);
+  }
+  .is-big .resume:hover {
+    color: var(--ink);
+  }
+  :global(.quiet) .is-big {
+    justify-content: flex-start;
+    gap: 6px max(24px, 36 * var(--u));
+    padding: max(20px, 24 * var(--u)) 0 0;
+    font-size: max(19px, 22 * var(--u));
+    letter-spacing: -0.02em;
+  }
+  :global(.quiet) .is-big :is(a, button) {
+    padding-block: 4px;
+    font-weight: 600;
+  }
+  @media (max-width: 639px) {
+    .is-big {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      justify-items: start;
+    }
+  }
+</style>

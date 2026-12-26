@@ -18,6 +18,7 @@ const FLAVORS = [
   { id: 'macchiato', label: 'macchiato', base: '#24273a' },
   { id: 'frappe', label: 'frappé', base: '#303446' },
   { id: 'latte', label: 'latte', base: '#eff1f5' },
+  { id: 'blue', label: 'blue', base: '#2247bd' },
 ] as const;
 
 const ACCENTS = [
@@ -60,6 +61,8 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => watchBlueprint(setBlueprint), []);
+  // on the blue theme it only adds the measuring, on the others it also hides their colours
+  const covered = blueprint && theme !== 'blue';
 
   useEffect(() => {
     const syncScroll = () => setScrolled(window.scrollY > 8);
@@ -225,13 +228,13 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
 
   return (
     <header
-      className="sticky top-0 z-40 border-b backdrop-blur-md transition-[border-color] duration-200"
+      className={`sticky top-0 z-40 border-b transition-[border-color,background-color] duration-200 ${scrolled ? 'backdrop-blur-md' : ''}`}
       style={{
         borderColor: scrolled ? 'var(--line)' : 'transparent',
-        backgroundColor: 'color-mix(in srgb, var(--bg) 84%, transparent)',
+        backgroundColor: scrolled ? 'color-mix(in srgb, var(--bg) 84%, transparent)' : 'transparent',
       }}
     >
-      <div className="mx-auto flex h-15 max-w-[820px] items-center justify-between px-4 sm:px-6">
+      <div className="wrap flex h-15 items-center justify-between">
         <a
           href="/"
           onClick={(e) => {
@@ -244,27 +247,27 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
             }
           }}
           aria-label={path === '/' ? 'Pet the cat' : 'Sujal Taneja — Home'}
-          className="flex h-8 items-center transition-opacity hover:opacity-90"
+          className="flex h-8 shrink-0 items-center transition-opacity hover:opacity-90"
           style={{ color: 'var(--ink)' }}
         >
           <motion.img
             src="/avatar.webp"
             alt="Sujal Taneja"
-            width={34}
-            height={34}
+            width={38}
+            height={38}
             animate={
               petting && !reducedMotion
                 ? { scaleX: 1.14, scaleY: 0.86 }
                 : { scaleX: 1, scaleY: 1 }
             }
             transition={{ type: 'spring', stiffness: 520, damping: 22 }}
-            className="h-[34px] w-[34px] origin-bottom rounded-lg border object-cover"
+            className="h-[34px] w-[34px] origin-bottom rounded-lg border object-cover sm:h-[38px] sm:w-[38px] sm:rounded-[10px]"
             style={{ borderColor: 'var(--line-strong)' }}
           />
         </a>
 
-        <div className="flex items-center gap-2 sm:gap-5">
-          <nav aria-label="Main" className="flex items-center gap-2 sm:gap-5">
+        <div className="flex items-center gap-2.5 max-[359px]:gap-1.5 sm:gap-7">
+          <nav aria-label="Main" className="flex items-center gap-2.5 max-[359px]:gap-2 sm:gap-7">
             {items.map((item) => {
               const isActive = path === item.href || path.startsWith(item.href + '/');
               return (
@@ -272,8 +275,8 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className="inline-flex items-center py-2.5 text-[12.5px] transition-colors hover:text-[var(--ink)] sm:py-1 sm:text-[13px]"
-                  style={{ color: isActive ? 'var(--ink)' : 'var(--faint)' }}
+                  className="inline-flex items-center py-2.5 text-[13.5px] font-semibold transition-colors hover:text-[var(--ink)] max-[359px]:text-[12.5px] sm:py-1 sm:text-[17px]"
+                  style={{ color: isActive ? 'var(--ink)' : 'var(--sec)' }}
                 >
                   <span className="nav-link-inner relative inline-block">
                     {item.label}
@@ -282,7 +285,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                         layoutId="nav-active-line"
                         aria-hidden="true"
                         transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] rounded-full"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] rounded-full"
                         style={{ backgroundColor: 'var(--accent)' }}
                       />
                     )}
@@ -292,7 +295,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
             })}
           </nav>
 
-          <span className="h-3.5 w-px" style={{ backgroundColor: 'var(--line)' }} aria-hidden="true" />
+          <span className="h-4 w-px" style={{ backgroundColor: 'var(--line-strong)' }} aria-hidden="true" />
 
           {/* Borderless ghost controls matching nav links */}
           <div className="flex items-center gap-2 sm:gap-3.5">
@@ -304,11 +307,11 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                 aria-expanded={pickerOpen}
                 aria-haspopup="dialog"
                 aria-label="Catppuccin theme and accent"
-                title={`catppuccin ${theme} · ${accent}`}
+                title={covered ? 'blueprint' : `${theme === 'blue' ? '' : 'catppuccin '}${theme} · ${accent}`}
                 className="-m-1.5 flex cursor-pointer items-center gap-1.5 p-2.5 transition-colors hover:text-[var(--ink)] sm:m-0 sm:p-1"
                 style={{ color: pickerOpen ? 'var(--ink)' : 'var(--faint)' }}
               >
-                <Palette size={14} style={{ color: 'var(--accent)' }} />
+                <Palette size={17} style={{ color: 'var(--accent)' }} />
               </button>
 
               <AnimatePresence>
@@ -331,18 +334,18 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                         '0 20px 56px -12px rgba(0, 0, 0, 0.62), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent)',
                     }}
                   >
-                    {/* 4-segment flavor pill bar with animated sliding indicator */}
+                    {/* theme pill bar with animated sliding indicator */}
                     <div
                       className="rounded-xl p-1"
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                        gridTemplateColumns: 'repeat(5, auto)',
                         gap: '2px',
                         backgroundColor: 'color-mix(in srgb, var(--bg) 75%, transparent)',
                       }}
                     >
                       {FLAVORS.map((f) => {
-                        const active = theme === f.id;
+                        const active = !covered && theme === f.id;
                         const isHov = hoveredFlavor === f.id;
                         return (
                           <button
@@ -384,7 +387,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                         className="text-[11.5px] transition-colors duration-150"
                         style={{ color: hoveredAccent ? 'var(--ink)' : 'var(--sec)' }}
                       >
-                        {hoveredAccent ?? accent}
+                        {hoveredAccent ?? (covered ? 'blueprint' : accent)}
                       </span>
                     </div>
 
@@ -396,7 +399,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                       }}
                     >
                       {ACCENTS.map((a) => {
-                        const active = accent === a.id;
+                        const active = !covered && accent === a.id;
                         const isHov = hoveredAccent === a.label;
                         return (
                           <button
@@ -464,7 +467,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
               className="-m-1.5 flex cursor-pointer items-center p-2.5 transition-colors hover:text-[var(--ink)] sm:m-0 sm:p-1"
               style={{ color: blueprint ? 'var(--accent)' : 'var(--faint)' }}
             >
-              <DraftingCompass size={15} />
+              <DraftingCompass size={18} />
             </button>
 
             <button
@@ -472,7 +475,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
               onClick={openCmdK}
               aria-label="Open command palette"
               title="Command palette (⌘K)"
-              className="u-link font-mono-code hidden cursor-pointer text-[12px] sm:inline-block"
+              className="u-link font-mono-code hidden cursor-pointer text-[13px] sm:inline-block"
               style={{ color: 'var(--faint)' }}
             >
               ⌘K

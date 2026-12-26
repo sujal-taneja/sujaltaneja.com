@@ -1,17 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import PawPrints from '../components/PawPrints.astro';
 ---
 <Base title="404" noindex>
-  <div class="py-16">
-    <div class="flex items-center gap-4">
-      <h1 class="text-[48px] font-semibold tracking-[-0.03em]" style="color: var(--ink);">404</h1>
-      <img src="/emojis/this-is-fine.webp" alt="this is fine" width={48} height={46} decoding="async" class="h-12 w-12 rounded-lg select-none" />
-    </div>
-    <p class="mt-2 text-[15.5px]" style="color: var(--sec);">nothing at this route.</p>
-    <a href="/" class="u-link mt-6 inline-block text-[13px]" style="color: var(--accent);">
-      ← back home
-    </a>
-    <PawPrints />
-  </div>
+  <PageHead title="404">
+    <img src="/emojis/this-is-fine.webp" alt="this is fine" width={56} height={54} decoding="async" class="rounded-xl select-none" />
+    <p class="lead">nothing at this route.</p>
+    <p class="links"><a href="/" class="u-link tap">← back home</a></p>
+  </PageHead>
+  <PawPrints />
 </Base>

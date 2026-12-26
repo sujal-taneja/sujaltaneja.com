@@ -155,7 +155,7 @@ export default function NoteReaction({ slug, place = 'end' }: NoteReactionProps)
               borderColor: mine > 0 && !side ? 'color-mix(in srgb, var(--accent) 55%, var(--line-strong))' : undefined,
             }}
           >
-            <svg width={side ? 34 : 16} height={side ? 34 : 16} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <svg width={side ? 34 : 19} height={side ? 34 : 19} viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <defs>
                 <clipPath id={clipId}>
                   <path d="M12 20.6C12 20.6 3.5 15.2 3.5 9.1C3.5 6.2 5.7 4 8.4 4C10 4 11.4 4.8 12 6.1C12.6 4.8 14 4 15.6 4C18.3 4 20.5 6.2 20.5 9.1C20.5 15.2 12 20.6 12 20.6Z" />
@@ -186,7 +186,7 @@ export default function NoteReaction({ slug, place = 'end' }: NoteReactionProps)
             </svg>
 
             <span
-              className={`tabular-nums ${side ? 'text-[17px] font-medium' : 'text-[13px]'}`}
+              className={`tabular-nums ${side ? 'text-[19px] font-semibold' : 'text-[15px] font-semibold'}`}
               style={{ color: mine > 0 ? 'var(--ink)' : 'var(--sec)' }}
             >
               {loaded ? total : '·'}
@@ -194,7 +194,7 @@ export default function NoteReaction({ slug, place = 'end' }: NoteReactionProps)
           </motion.button>
         </div>
 
-        <span className={side ? 'text-[12.5px]' : 'text-[13px]'} style={{ color: 'var(--faint)' }} aria-live="polite">
+        <span className="text-[15px]" style={{ color: 'var(--faint)' }} aria-live="polite">
           {maxed
             ? 'thanks for reading <3'
             : mine >= 6

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import XChatSplit from '../components/XChatSplit';
 
 const allNotes = await getCollection('notes');
@@ -9,47 +10,25 @@ const notes = allNotes
   .sort((a, b) => b.data.date.localeCompare(a.data.date));
 ---
 <Base title="notes" description="Technical write-ups by Sujal Taneja on systems, browser internals, and shipping software.">
-  <header class="border-b pb-8" style="border-color: var(--line);">
-    <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h1 class="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[38px]" style="color: var(--ink);">
-        notes
-      </h1>
-      <a href="/rss.xml" class="u-link text-[13px]" style="color: var(--faint);">
-        rss.xml <span class="arrow-nudge">↗</span>
-      </a>
-    </div>
-    <p class="mt-2 max-w-[540px] text-[15px]" style="color: var(--sec);">
-      write-ups on systems, browser internals, and bugs worth documenting.
-    </p>
-  </header>
+  <PageHead title="notes">
+    <p class="txt">write-ups on systems, browser internals, and bugs worth documenting.</p>
+    <p slot="side" class="links"><a href="/rss.xml" class="u-link tap">rss.xml <span class="arrow-nudge">↗</span></a></p>
+  </PageHead>
 
-  <div class="mt-2 divide-y" style="border-color: var(--line);">
+  <div class="list">
     {notes.map((note) => (
-      <a
-        href={`/notes/${note.id}`}
-        class="group flex flex-col justify-between gap-5 py-7 transition-colors sm:flex-row sm:items-start sm:gap-8"
-        style="border-color: var(--line);"
-      >
-        <div class="min-w-0 flex-1">
-          <h2 class="u-link u-title text-[17px] leading-snug font-semibold tracking-tight" style="color: var(--ink);">
-            {note.data.title}
-          </h2>
-          <p class="mt-2 max-w-[56ch] text-[14px] leading-relaxed" style="color: var(--sec);">
-            {note.data.summary}
+      <a href={`/notes/${note.id}`} class="group note">
+        <div>
+          <h2 class="big big-line">{note.data.title}</h2>
+          <p class="txt">{note.data.summary}</p>
+          <p class="links">
+            <span class="time">{note.data.readingTime}</span>
+            <span>read <span class="arrow-right-nudge">→</span></span>
           </p>
-          <div class="mt-3 flex items-center gap-3 text-[13px] tabular-nums" style="color: var(--faint);">
-            <span>{note.data.readingTime}</span>
-            <span style="color: var(--line-strong);">·</span>
-            <span style="color: var(--accent);">read <span class="arrow-nudge">→</span></span>
-          </div>
         </div>
 
         {note.data.cover && (
-          <div
-            data-morph-image={note.id}
-            class="w-full shrink-0 overflow-hidden rounded-lg border sm:w-44"
-            style="border-color: var(--line); background: var(--surface);"
-          >
+          <div data-morph-image={note.id} class="cover">
             {note.data.cover === '/previews/xchat.webp' ? (
               <div class="aspect-[16/10]" aria-hidden="true">
                 <XChatSplit size="thumb" />
@@ -70,3 +49,45 @@ const notes = allNotes
     ))}
   </div>
 </Base>
+
+<style>
+  .list {
+    margin-top: max(26px, 34 * var(--u));
+  }
+  .note {
+    display: grid;
+    align-items: start;
+    gap: 26px calc(48 * var(--u));
+    padding: max(26px, 40 * var(--u)) 0;
+    border-top: var(--rule);
+    text-decoration: none;
+  }
+  h2 {
+    transition: color 160ms ease;
+  }
+  .note:last-child {
+    padding-bottom: 0;
+  }
+  .note:hover h2 {
+    color: var(--accent);
+  }
+  .note .txt {
+    max-width: 36em;
+    margin-top: max(12px, 16 * var(--u));
+  }
+  .note .links {
+    margin-top: max(14px, 20 * var(--u));
+  }
+  .time {
+    color: var(--sec);
+    font-weight: 500;
+  }
+  .cover {
+    overflow: hidden;
+  }
+  @media (min-width: 900px) {
+    .note {
+      grid-template-columns: minmax(0, 1fr) calc(480 * var(--u));
+    }
+  }
+</style>

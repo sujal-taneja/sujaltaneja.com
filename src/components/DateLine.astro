@@ -1,0 +1,35 @@
+---
+// A dimension line, as in a drawing, with how long it took
+const { text } = Astro.props as { text: string };
+---
+<div class="dates"><span>{text}</span></div>
+
+<style>
+  .dates {
+    --c: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: max(34px, 48 * var(--u));
+    margin-top: max(12px, 16 * var(--u));
+    border-inline: 2px solid var(--c);
+    color: var(--c);
+    font-size: max(18px, 28 * var(--u));
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  /* the line on both sides of the words, with an arrow head at its end */
+  .dates::before,
+  .dates::after {
+    content: '';
+    flex: 1;
+    height: 12px;
+    background:
+      conic-gradient(from 67deg at 0 50%, var(--c) 46deg, transparent 0) 0 0 / 14px 100% no-repeat,
+      linear-gradient(var(--c), var(--c)) 0 50% / 100% 2px no-repeat;
+  }
+  .dates::after {
+    scale: -1 1;
+  }
+</style>

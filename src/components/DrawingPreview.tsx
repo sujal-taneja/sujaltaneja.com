@@ -36,7 +36,7 @@ export default function DrawingPreview({ still, clip, alt }: { still: string; cl
 
   return (
     <div className="relative h-full w-full transition-transform duration-200 group-hover:scale-[1.03]">
-      <img src={still} alt={alt} className="h-full w-full object-cover object-top" loading="lazy" />
+      <img src={still} alt={alt} className="h-full w-full object-cover object-[50%_36%]" loading="lazy" />
       <video
         ref={video}
         src={clip}
@@ -46,7 +46,7 @@ export default function DrawingPreview({ still, clip, alt }: { still: string; cl
         aria-hidden="true"
         tabIndex={-1}
         onPlaying={() => setPlaying(true)}
-        className="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-200"
+        className="absolute inset-0 h-full w-full object-cover object-[50%_36%] transition-opacity duration-200"
         style={{ opacity: playing ? 1 : 0 }}
       />
     </div>

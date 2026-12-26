@@ -1,5 +1,6 @@
 /* Cube stage (model from Autodesk Fusion, exported as OBJ and packed by convert.py): draws the Fusion cube with plain WebGL2, no libraries.
-   Drag spins it; a click turns the face you clicked (shift: anticlockwise); U D L R F B keys too. */
+   Apart: its three layers float over each other, one in colour and the others as line drawings. Dragging looks around it, and it turns back.
+   Together: drag spins it; a click turns the face you clicked (shift: anticlockwise); U D L R F B keys too. */
 export function cubeStage(logic, bin) {
   var calm = matchMedia('(prefers-reduced-motion: reduce)');
   var ORDER = ['U', 'D', 'F', 'B', 'R', 'L'];
@@ -21,7 +22,7 @@ export function cubeStage(logic, bin) {
     L: [88, 91, 112],   // dark neutral
   };
   var COLORS = [null].concat(ORDER.map(function (f) { return lin(FALLBACK[f]); }));
-  var bodyColor = lin([17, 17, 27]);
+  var bodyColor = lin([17, 17, 27]), lineColor, paperColor;
 
   function resolveVar(cs, name, fb) {
     var raw = cs.getPropertyValue(name).trim();
@@ -33,8 +34,8 @@ export function cubeStage(logic, bin) {
   function refreshPalette() {
     var cs = getComputedStyle(document.documentElement);
     var dark = logic.state && logic.state.dark;
-    var accentName = document.documentElement.dataset.accent || 'mauve';
-    var rightColor = (accentName === 'blue' || accentName === 'sapphire' || accentName === 'sky') ? '--peach' : '--blue';
+    var accentName = logic.state.blueprint ? 'yellow' : document.documentElement.dataset.accent || 'mauve';
+    var rightColor = ['peach', 'red', 'maroon', 'flamingo', 'rosewater'].indexOf(accentName) < 0 ? '--peach' : '--blue';
     var backColor = (accentName === 'teal' || accentName === 'green') ? '--lavender' : '--teal';
     var downColor = (accentName === 'yellow' || accentName === 'peach') ? '--pink' : '--yellow';
 
@@ -52,10 +53,12 @@ export function cubeStage(logic, bin) {
       if (!dark && f === 'U') return lin([252, 252, 254]);
       return lin(resolveVar(cs, map[f], FALLBACK[f]));
     }));
-    bodyColor = lin(dark ? resolveVar(cs, '--crust', [17, 17, 27]) : [118, 122, 142]);
+    bodyColor = lin(resolveVar(cs, '--cube-body', [17, 17, 27]));
+    lineColor = resolveVar(cs, '--cube-line', [180, 190, 254]).map(function (v) { return v / 255; });
+    paperColor = resolveVar(cs, '--base', [30, 30, 46]).map(function (v) { return v / 255; });
   }
   refreshPalette();
-  var CUBIE = 1.9, DIST = 25, FOV = 26 * Math.PI / 180;
+  var CUBIE = 1.9, FOV = 26 * Math.PI / 180;
 
   // quaternions [x, y, z, w]
   function qa(ax, a) { var s = Math.sin(a / 2); return [ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(a / 2)]; }
@@ -84,21 +87,39 @@ export function cubeStage(logic, bin) {
   });
 
   var TILT = qa([1, 0, 0], -Math.PI / 2);          // Z-up model, Y-up screen
-  var view = qm(qa([1, 0, 0], 0.5), qa([0, 1, 0], -0.62));
-  var el, paint, buf, gl, prog, U = {}, raf = 0, last = 0, idle = !calm.matches, idleFrom = performance.now(), broken = false;
+  var SHOWN = qm(qa([1, 0, 0], 0.42), qa([0, 1, 0], -0.7));   // how it stands when it's apart
+  var view = SHOWN;
+  var GAP = 2.5;                                    // between two layers
+  var apart = 0, open = false;                      // how far apart it is, and whether it should be
+  var front = 1, ink = [1, 1, 1];                   // the layer in colour (1 is the top one), and how much colour each has
+  var DIST = 31;                                    // from the eye to the middle of the cube, leaves room for the words around it
+  var el, paint, buf, gl, prog, lines, ids, noVao, U = {}, raf = 0, last = 0, idle = false, broken = false;
   var queue = [], turning = null, drag = null, inView = true;
 
-  var VS = '#version 300 es\nin vec3 aPos; in vec3 aNrm; uniform mat3 uRot; uniform vec2 uProj; uniform float uDist;' +
-    'out vec3 vN; out vec3 vV;' +
-    'void main(){ vec3 p = uRot * aPos; vN = uRot * aNrm; vec3 c = vec3(p.xy, p.z - uDist); vV = -c;' +
-    ' gl_Position = vec4(c.x * uProj.x, c.y * uProj.y, (c.z + uDist) * -0.05, -c.z); }';
-  var FS = '#version 300 es\nprecision highp float; in vec3 vN; in vec3 vV; uniform vec3 uCol; uniform float uGloss; out vec4 o;' +
-    'void main(){ vec3 n = normalize(vN), v = normalize(vV);' +
+  var VS = '#version 300 es\nin vec3 aPos; in vec3 aNrm; uniform mat3 uRot; uniform vec3 uOff; uniform vec2 uProj; uniform float uDist;' +
+    'out vec3 vN; out vec3 vV; out vec3 vO;' +
+    'void main(){ vec3 p = uRot * aPos + uOff; vN = uRot * aNrm; vO = aNrm; vec3 c = vec3(p.xy, p.z - uDist); vV = -c;' +
+    ' gl_Position = vec4(c.x * uProj.x, c.y * uProj.y, (c.z + uDist) * -0.03, -c.z); }';
+  var FS = '#version 300 es\nprecision highp float; in vec3 vN; in vec3 vV; in vec3 vO; uniform vec3 uCol; uniform float uGloss; uniform float uInk; uniform float uId; out vec4 o;' +
+    // with an id it paints every side of every piece in a colour of its own, for the lines
+    'void main(){ if (uId > 0.0) { vec3 a = abs(vO); float f = a.x > 0.9 ? 0.2 : a.y > 0.9 ? 0.5 : a.z > 0.9 ? 0.8 : 1.0; o = vec4(fract(uId * 0.137), fract(uId * 0.311), f, 1.0); return; }' +
+    ' vec3 n = normalize(vN), v = normalize(vV);' +
     ' vec3 l1 = normalize(vec3(-0.45, 0.62, 0.65)), l2 = normalize(vec3(0.8, 0.15, 0.35));' +
     ' float hemi = 0.5 + 0.5 * n.y;' +
     ' vec3 c = uCol * (mix(vec3(0.05, 0.045, 0.04), vec3(0.42, 0.4, 0.37), hemi) + 0.9 * max(dot(n, l1), 0.0) + 0.35 * max(dot(n, l2), 0.0));' +
     ' c += uGloss * pow(max(dot(n, normalize(l1 + v)), 0.0), 48.0) * vec3(0.5, 0.48, 0.45);' +
-    ' o = vec4(pow(c, vec3(1.0 / 2.2)), 1.0); }';
+    ' o = vec4(pow(c, vec3(1.0 / 2.2)), uInk); }';
+  // The line drawing: a line wherever two of those colours meet, on paper that hides what is behind
+  var LVS = '#version 300 es\nvoid main(){ gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }';
+  var LFS = '#version 300 es\nprecision highp float; uniform sampler2D uIds; uniform vec3 uLine; uniform vec3 uPaper; uniform int uMore; uniform int uThick; out vec4 o;' +
+    'vec4 at(ivec2 p){ return texelFetch(uIds, clamp(p, ivec2(0), textureSize(uIds, 0) - 1), 0); }' +
+    'bool differ(vec4 a, vec4 b){ vec4 d = abs(a - b); return d.x + d.y + d.z + d.w > 0.14; }' +
+    'void main(){ float line = 0.0, body = 0.0; ivec2 from = ivec2(gl_FragCoord.xy) * uMore;' +
+    ' for (int y = 0; y < uMore; y++) for (int x = 0; x < uMore; x++) { ivec2 p = from + ivec2(x, y); vec4 a = at(p); bool hit = differ(a, at(p + ivec2(1, -1)));' +
+    '  for (int n = 1; n <= uThick; n++) hit = hit || differ(a, at(p + ivec2(n, 0))) || differ(a, at(p + ivec2(0, -n)));' +
+    '  body += a.a; line += hit ? 1.0 : 0.0; }' +
+    ' float all = float(uMore * uMore); line = 0.92 * line / all; body /= all;' +
+    ' o = vec4(mix(mix(uPaper, uLine, 0.07), uLine, line), max(line, body)); }';
 
   function wake() {
     if (gl && gl.isContextLost()) gl = null;
@@ -106,14 +127,22 @@ export function cubeStage(logic, bin) {
     buf = document.createElement('canvas');
     gl = buf.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false });
     if (!gl) { broken = true; return false; }
-    function sh(k, s) { var x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); return x; }
-    prog = gl.createProgram();
-    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-    gl.bindAttribLocation(prog, 0, 'aPos'); gl.bindAttribLocation(prog, 1, 'aNrm');
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { broken = true; gl = null; return false; }
-    gl.useProgram(prog);
-    ['uRot', 'uProj', 'uDist', 'uCol', 'uGloss'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+    function program(vs, fs, names) {
+      var p = gl.createProgram();
+      [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(function (k) { var x = gl.createShader(k[0]); gl.shaderSource(x, k[1]); gl.compileShader(x); gl.attachShader(p, x); });
+      gl.bindAttribLocation(p, 0, 'aPos'); gl.bindAttribLocation(p, 1, 'aNrm');
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+      names.forEach(function (n) { U[n] = gl.getUniformLocation(p, n); });
+      return p;
+    }
+    prog = program(VS, FS, ['uRot', 'uOff', 'uProj', 'uDist', 'uCol', 'uGloss', 'uInk', 'uId']);
+    lines = program(LVS, LFS, ['uIds', 'uLine', 'uPaper', 'uMore', 'uThick']);
+    if (!prog || !lines) { broken = true; gl = null; return false; }
+    ids = { frame: gl.createFramebuffer(), color: gl.createTexture(), depth: gl.createRenderbuffer(), w: 0, h: 0 };
+    gl.bindTexture(gl.TEXTURE_2D, ids.color);
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); });
+    noVao = gl.createVertexArray();
     parts.forEach(function (p) {
       p.vao = gl.createVertexArray(); gl.bindVertexArray(p.vao);
       var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, p.pos, gl.STATIC_DRAW);
@@ -123,7 +152,8 @@ export function cubeStage(logic, bin) {
       var e = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.idx, gl.STATIC_DRAW);
     });
     gl.bindVertexArray(null);
-    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     return true;
   }
 
@@ -132,7 +162,7 @@ export function cubeStage(logic, bin) {
     var y = window.scrollY;
     var dy = y - lastScrollY;
     lastScrollY = y;
-    if (calm.matches || drag || !el || !inView) return;
+    if (calm.matches || drag || !el || !inView || open || apart) return;
     scrollVel = Math.max(-0.08, Math.min(0.08, scrollVel + dy * 0.00045));
     if (Math.abs(scrollVel) > 0.0001) run();
   }
@@ -140,36 +170,112 @@ export function cubeStage(logic, bin) {
 
   function draw(now) {
     var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-    if (idle && !drag) view = qn(qm(qa([0, 1, 0], dt * 0.18), view));
+    settle(dt);
+    if (idle && !drag && !open) view = qn(qm(qa([0, 1, 0], dt * 0.18), view));
     if (!drag && Math.abs(scrollVel) > 0.00005) {
       view = qn(qm(qa([0.85, 0.52, 0], scrollVel * dt * 60), view));
       scrollVel *= Math.pow(0.88, dt * 60);
       if (Math.abs(scrollVel) <= 0.00005) scrollVel = 0;
     }
-    if (!turning && queue.length) start();
+    if (!turning && queue.length && !apart) start();
     if (turning) step(now);
     var cw = el.clientWidth, ch = el.clientHeight, s = Math.min(devicePixelRatio || 1, 2);
     var w = Math.max(2, Math.round(cw * s)), h = Math.max(2, Math.round(ch * s));
     if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
     if (buf.width !== w || buf.height !== h) { buf.width = w; buf.height = h; }
-    gl.viewport(0, 0, w, h);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    var f = 1 / Math.tan(FOV / 2);
-    gl.uniform2f(U.uProj, f * h / w, f); gl.uniform1f(U.uDist, DIST);
-    var body = bodyColor;
-    var vt = qm(view, TILT);
-    parts.forEach(function (p) {
-      gl.uniformMatrix3fv(U.uRot, false, m3(qm(vt, p.q)));
-      gl.bindVertexArray(p.vao);
-      p.groups.forEach(function (g) {
-        gl.uniform3fv(U.uCol, g[2] ? COLORS[g[2]] : body);
-        gl.uniform1f(U.uGloss, g[2] ? 0.5 : 0.25);
-        gl.drawElements(gl.TRIANGLES, g[1], gl.UNSIGNED_SHORT, g[0] * 2);
+    var f = 1 / Math.tan(FOV / 2), vt = qm(view, TILT);
+    // every piece, `each` says which and how
+    var pieces = function (each) {
+      gl.useProgram(prog);
+      gl.uniform2f(U.uProj, f * h / w, f); gl.uniform1f(U.uDist, DIST);
+      parts.forEach(function (p, i) {
+        var layer = Math.round(p.at[2]);
+        gl.uniform1f(U.uInk, ink[layer + 1]);
+        if (each(p, layer, i) === false) return;
+        gl.uniformMatrix3fv(U.uRot, false, m3(qm(vt, p.q)));
+        gl.uniform3fv(U.uOff, qv(vt, [0, 0, layer * GAP * apart]));
+        gl.bindVertexArray(p.vao);
+        p.groups.forEach(function (g, j) {
+          gl.uniform1f(U.uId, each === asIds ? i * 7 + j + 1 : 0);
+          gl.uniform3fv(U.uCol, g[2] ? COLORS[g[2]] : bodyColor);
+          gl.uniform1f(U.uGloss, g[2] ? 0.5 : 0.25);
+          gl.drawElements(gl.TRIANGLES, g[1], gl.UNSIGNED_SHORT, g[0] * 2);
+        });
       });
-    });
+    };
+    var asIds = function () {}, all = function () {};
+    var drawn = ink.some(function (v) { return v < 0.995; });
+    gl.clearColor(0, 0, 0, 0);
+    if (drawn) {
+      // twice the size where the screen is coarse, so the lines come out smooth
+      var more = w * h * 4 < 7e6 ? 2 : 1;
+      if (ids.w !== w * more || ids.h !== h * more) {
+        ids.w = w * more; ids.h = h * more;
+        gl.bindTexture(gl.TEXTURE_2D, ids.color); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, ids.w, ids.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, ids.depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, ids.w, ids.h);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, ids.frame);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ids.color, 0);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, ids.depth);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, ids.frame);
+      gl.viewport(0, 0, ids.w, ids.h);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      pieces(asIds);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, w, h);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(lines); gl.bindVertexArray(noVao);
+      gl.uniform3fv(U.uLine, lineColor); gl.uniform3fv(U.uPaper, paperColor);
+      gl.uniform1i(U.uIds, 0); gl.uniform1i(U.uMore, more); gl.uniform1i(U.uThick, Math.max(1, Math.round(s * more * 1.05)));
+      gl.disable(gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
+      // the depth of everything first, then the colour of what is in front
+      gl.colorMask(false, false, false, false); pieces(all); gl.colorMask(true, true, true, true);
+      gl.enable(gl.BLEND); pieces(function (_, layer) { return ink[layer + 1] > 0.005; }); gl.disable(gl.BLEND);
+    } else {
+      gl.viewport(0, 0, w, h);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      pieces(all);
+    }
     gl.bindVertexArray(null);
     paint.clearRect(0, 0, w, h);
     paint.drawImage(buf, 0, 0);
+    if (logic.moved) logic.moved([1, 0, -1].map(function (layer) {
+      // the middle of the right side of each layer, where its line starts
+      var c = qv(vt, [CUBIE, 0, layer * (CUBIE + GAP * apart)]), z = DIST - c[2];
+      return [(c[0] * f * ch / cw / z * 0.5 + 0.5) * cw, (0.5 - c[1] * f / z * 0.5) * ch];
+    }), apart);
+  }
+
+  // Goes a step closer to being apart or together. It only comes apart once it's solved
+  function settle(dt) {
+    var ready = open && !turning && !queue.length;
+    var by = function (time) { return calm.matches ? 1 : 1 - Math.exp(-dt / time); };
+    apart += ((ready ? 1 : 0) - apart) * by(0.17);
+    if (Math.abs((ready ? 1 : 0) - apart) < 0.0015) apart = ready ? 1 : 0;
+    for (var i = 0; i < 3; i++) {
+      var to = open && (ready || apart) && i !== front + 1 ? 0 : 1;
+      ink[i] += (to - ink[i]) * by(0.11);
+      if (Math.abs(to - ink[i]) < 0.004) ink[i] = to;
+    }
+    if (open && !drag && view !== SHOWN) {
+      var side = view[0] * SHOWN[0] + view[1] * SHOWN[1] + view[2] * SHOWN[2] + view[3] * SHOWN[3] < 0 ? -1 : 1, k = by(0.2);
+      view = qn(view.map(function (v, n) { return v + (side * SHOWN[n] - v) * k; }));
+      if (Math.abs(Math.abs(view[0] * SHOWN[0] + view[1] * SHOWN[1] + view[2] * SHOWN[2] + view[3] * SHOWN[3]) - 1) < 1e-7) view = SHOWN;
+    }
+  }
+  function still() {
+    return apart === (open ? 1 : 0) && (!open || view === SHOWN) && ink.every(function (v, i) { return v === (open && i !== front + 1 ? 0 : 1); });
+  }
+  function setOpen(to, atOnce) {
+    if (to) { idle = false; scrollVel = 0; solve(Math.max(35, Math.min(125, 1400 / (history.length || 1)))); }
+    else idle = !calm.matches;
+    open = to;
+    if (atOnce) {
+      apart = to && !queue.length && !turning ? 1 : 0;
+      if (apart) { view = SHOWN; ink = [0, 1, 2].map(function (i) { return i === front + 1 ? 1 : 0; }); }
+    }
+    if (logic.opened) logic.opened(to);
+    run();
   }
 
   var history = [];
@@ -210,33 +316,6 @@ export function cubeStage(logic, bin) {
     }
   }
 
-  // Shows once what it can do: a few turns, and back again. Touching the cube ends it.
-  var showing = null;
-  function show(done) {
-    if (calm.matches || showing || history.length) { done(); return; }
-    showing = { done: done, solving: false, rest: 0 };
-    scramble(7, 210);
-  }
-  function showOn() {   // after every frame
-    if (!showing || showing.rest || turning || queue.length) return;
-    if (showing.solving) { endShow(); return; }
-    showing.rest = setTimeout(function () {
-      if (!showing) return;
-      showing.rest = 0; showing.solving = true;
-      solve(190);
-    }, 550);
-  }
-  function endShow() {
-    if (!showing) return;
-    var was = showing;
-    showing = null;
-    clearTimeout(was.rest);
-    // the turns it didn't get to are dropped, and the rest can still be undone with a double click
-    if (was.solving) history = queue.map(function (t) { return [t[0], !t[1]]; }).reverse();
-    else history.length -= queue.length;
-    queue.length = 0;
-    was.done();
-  }
   function start() {
     var t = queue.shift(), ax = AX[t[0]];
     var layer = parts.filter(function (p) { return p.at[0] * ax[0] + p.at[1] * ax[1] + p.at[2] * ax[2] > 0.5; });
@@ -277,29 +356,47 @@ export function cubeStage(logic, bin) {
   }
 
   var on = {
-    pointerenter: function () { if (!calm.matches && !drag && !turning) { idle = true; idleFrom = performance.now(); run(); } },
-    pointerdown: function (e) { endShow(); drag = { x: e.clientX, y: e.clientY, moved: 0 }; idle = false; idleFrom = 0; try { el.setPointerCapture(e.pointerId); } catch (x) {} run(); },
+    pointerdown: function (e) { drag = { x: e.clientX, y: e.clientY, moved: 0 }; idle = false; try { el.setPointerCapture(e.pointerId); } catch (x) {} run(); },
     pointermove: function (e) {
       if (!drag) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
       view = qn(qm(qm(qa([1, 0, 0], dy * 0.01), qa([0, 1, 0], dx * 0.01)), view));
     },
-    pointerup: function (e) { if (drag && drag.moved < 6) { var f = pick(e); if (f) turn(f, e.shiftKey); if (e.pointerType === 'touch' && logic.cubeTapped) logic.cubeTapped(); } drag = null; if (!calm.matches) { idle = true; run(); } },
-    pointercancel: function () { drag = null; if (!calm.matches) { idle = true; run(); } },
+    pointerup: function (e) {
+      if (drag && drag.moved < 6) {
+        if (open) setOpen(false);
+        else { var f = pick(e); if (f) turn(f, e.shiftKey); }
+      }
+      drag = null; idle = !calm.matches && !open; run();
+    },
+    pointercancel: function () { drag = null; idle = !calm.matches && !open; run(); },
     dblclick: function () { if (history.length >= 4) solve(); else scramble(10); },
-    keydown: function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return; var f = e.key.toUpperCase(); if (AX[f]) { e.preventDefault(); endShow(); idle = false; turn(f, e.shiftKey); } }
+    keydown: function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var f = e.key.toUpperCase();
+      if (!AX[f]) return;
+      e.preventDefault();
+      if (open) setOpen(false);
+      turn(f, e.shiftKey);
+    }
   };
 
   function tick(now) {
     raf = gl && !gl.isContextLost() ? requestAnimationFrame(tick) : 0;
     if (!raf) return;
-    try { draw(now); showOn(); } catch (x) { broken = true; halt(); }
-    if (!idle && !turning && !queue.length && !drag && Math.abs(scrollVel) <= 0.00005) halt();   // rest when nothing moves
+    try { draw(now); } catch (x) { broken = true; halt(); }
+    if (!idle && !turning && !queue.length && !drag && Math.abs(scrollVel) <= 0.00005 && still()) halt();   // rest when nothing moves
   }
+  function reset() { parts.forEach(function (p, i) { p.at = head.cubies[i].at.slice(); p.q = [0, 0, 0, 1]; }); }
   function run() { if (el && inView && !raf && wake()) { last = performance.now(); raf = requestAnimationFrame(tick); } }
   function halt() { cancelAnimationFrame(raf); raf = 0; }
-  var seen = new IntersectionObserver(function (es) { inView = es[es.length - 1].isIntersecting; if (inView) run(); else halt(); });
+  var seen = new IntersectionObserver(function (es) { 
+    inView = es[es.length - 1].isIntersecting;
+    // out of sight it goes back to being the index
+    if (!inView && !open && el && el.isConnected && !logic.waiting) { history.length = 0; queue.length = 0; turning = null; reset(); setOpen(true, true); }
+    if (inView) run(); else halt();
+  });
   function hold(c) {
     if (el) { for (var k in on) el.removeEventListener(k, on[k]); seen.unobserve(el); }
     el = c;
@@ -316,8 +413,10 @@ export function cubeStage(logic, bin) {
     turn: turn,
     scramble: scramble,
     solve: solve,
-    show: show,
-    endShow: endShow,
-    stop: function () { endShow(); window.removeEventListener('scroll', onScroll); halt(); seen.disconnect(); hold(null); }
+    /** apart or together, at once or on the way */
+    open: setOpen,
+    /** which layer is in colour: 1 is the top one, 0 the middle, -1 the bottom */
+    front: function (layer) { if (front !== layer) { front = layer; run(); } },
+    stop: function () { window.removeEventListener('scroll', onScroll); halt(); seen.disconnect(); hold(null); }
   };
 }

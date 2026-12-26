@@ -27,6 +27,8 @@ export default function XChatSplit({ size }: { size: keyof typeof CROPS }) {
         <img src={SRC} alt="" loading="lazy" decoding="async" style={place(plain)} />
       </div>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full">
+        {/* the themed side has the page's own colour, so it needs an edge */}
+        <path d={`M${cut[0]} 0H0V100H${cut[1]}`} fill="none" stroke="var(--line-strong)" strokeWidth="4" vectorEffect="non-scaling-stroke" />
         <path d={`M${cut[0]} 0L${cut[1]} 100`} stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
