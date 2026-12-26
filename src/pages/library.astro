@@ -2,15 +2,16 @@
 import Base from '../layouts/Base.astro';
 import library from '../content/library.json';
 import read from '../content/manhwas-read.json';
+import { coverOf } from '../scripts/covers';
 
 type Top = { title: string; about: string; note?: string; image: string; href: string };
 const top: Top[] = library.manhwas;
-const rest = read.map((m) => ({
+const rest = await Promise.all(read.map(async (m) => ({
   title: m.title,
   href: m.href ?? `https://anilist.co/manga/${m.anilist}`,
-  image: m.image ?? `/library/shelf/${m.anilist}.webp`,
+  image: await coverOf(m),
   inHand: m.anilist === 105398, // the seventh cover in the fan on home, so it's already loaded when it flies here
-}));
+})));
 const total = top.length + rest.length;
 ---
 <Base title="library" description={`${total} manhwas Sujal Taneja would tell you to read.`} image="/og-library.jpg">
