@@ -15,7 +15,7 @@ interface TableOfContentsProps {
 }
 
 export default function TableOfContents({ headings, variant, note }: TableOfContentsProps) {
-  const [activeSlug, setActiveSlug] = useState('') // none while still in the introduction;
+  const [activeSlug, setActiveSlug] = useState(''); // none while still in the introduction
   const [open, setOpen] = useState(false);
   const mobileRef = useRef<HTMLDivElement>(null);
 
@@ -34,7 +34,8 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
         return;
       }
 
-      const threshold = 140;
+      // a bit below where a jump puts the heading: under the menu bar on narrow screens, higher up beside the index
+      const threshold = window.innerWidth < 1180 ? 180 : 140;
       let current = '';
 
       for (const h of headings) {
@@ -157,7 +158,7 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 border-b py-3 text-left text-[15px] transition-colors"
+        className="flex min-h-[50px] w-full cursor-pointer items-center justify-between gap-3 border-b py-3 text-left text-[15px] transition-colors"
         style={{
           borderColor: open ? 'var(--line-strong)' : 'var(--line)',
           color: 'var(--sec)',

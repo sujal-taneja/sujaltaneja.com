@@ -15,12 +15,17 @@ const { title } = Astro.props as { title: string };
     display: flex;
     flex-wrap: wrap;
     align-items: end;
+    align-items: last baseline;
     justify-content: space-between;
     gap: 20px 48px;
   }
   /* the words of the links stand on the line of the last sentence beside them */
   .side :global(.contact) {
     margin-block: -8px;
+  }
+  /* on the library it stands on the line of the button instead */
+  .side:has(> :global(.by-button)) {
+    align-self: end;
   }
   .head > div:first-child {
     display: grid;

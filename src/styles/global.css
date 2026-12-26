@@ -287,6 +287,11 @@ html:is(.blueprint-mode, [data-theme="blue"]) {
     background: var(--surface2);
   }
 
+  /* no single word alone on the last line, where it can be helped */
+  main :is(p, li, figcaption) {
+    text-wrap: pretty;
+  }
+
   body {
     margin: 0;
     min-height: 100vh;
@@ -434,7 +439,6 @@ a[aria-current="page"] > .nav-link-inner {
   font-size: max(17px, 21 * var(--u));
   font-weight: 450;
   line-height: 1.45;
-  text-wrap: pretty;
 }
 .lead {
   margin: 0;
@@ -521,10 +525,14 @@ html:not([data-mac]) .on-mac {
   color: var(--accent-ink);
   font-weight: 600;
   text-decoration: none;
+  box-shadow: 0 0 0 7px var(--bg); /* covers the logo under it */
   translate: 0 -80px;
 }
 .skip:focus {
   translate: 0;
+}
+main {
+  scroll-margin-top: 61px; /* the top bar */
 }
 main:focus {
   outline: none;
@@ -770,9 +778,11 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 .toc-mobile::before {
   content: '';
   position: absolute;
-  inset: 0 calc(-1 * var(--pad));
+  inset: 0;
   z-index: -1;
   background: var(--bg);
+  box-shadow: 0 0 0 100vmax var(--bg);
+  clip-path: inset(0 -100vmax);
 }
 
 /* clears the navbar and the menu bar under it */
@@ -866,6 +876,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 
 .prose-body :not(pre) > code {
   overflow-wrap: anywhere;
+  font-variant-ligatures: none;
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.84em;
   padding: 0.08rem 0.3rem;
@@ -976,7 +987,6 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 .project-words .txt {
   max-width: 31em;
   margin-top: max(8px, 10 * var(--u));
-  text-wrap: pretty;
 }
 .project-facts {
   display: flex;
@@ -1068,6 +1078,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 
 .code-copy-btn {
   position: absolute;
+  z-index: 1; /* over the fade at the edge */
   top: 0.6rem;
   right: 0.6rem;
   padding: 0.2rem 0.5rem;
