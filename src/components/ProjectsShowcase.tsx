@@ -113,7 +113,7 @@ export default function ProjectsShowcase({ projects, mode }: { projects: Project
                 )}
               </p>
             </div>
-            <div data-morph-image={p.slug} className="project-picture" style={{ background: headline?.paper ?? '#000' }}>
+            <div data-morph-image={p.slug} className={`project-picture ${p.previewType === 'dendro' ? 'on-paper' : ''}`} style={{ background: headline?.paper ?? '#000' }}>
               {headline ? (
                 <img src={headline.src} alt={`the headline of ${p.title}'s page`} style={{ width: headline.width }} loading="lazy" decoding="async" />
               ) : (

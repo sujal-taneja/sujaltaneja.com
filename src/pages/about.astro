@@ -47,7 +47,7 @@ import site from '../content/site.json';
     <h2>listening</h2>
     <div class="listening">
       <NowPlaying />
-      <p class="txt">more of my songs on <a href="/radio" class="prose-link">suzie radio →</a></p>
+      <p class="txt"><span class="more">more of my songs on</span><span class="none">my songs are on</span> <a href="/radio" class="prose-link">suzie radio →</a></p>
     </div>
   </section>
 
@@ -94,6 +94,10 @@ import site from '../content/site.json';
     justify-items: start;
     gap: max(16px, 20 * var(--u));
     max-width: 480px;
+  }
+  .listening > :global([data-now][hidden]) + p .more,
+  .listening > :global([data-now]:not([hidden])) + p .none {
+    display: none;
   }
   .last {
     display: block;

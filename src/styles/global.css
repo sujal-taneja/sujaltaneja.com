@@ -220,6 +220,23 @@ html.blueprint-mode[data-theme]:not([data-theme="blue"])[data-accent] {
   --cube-line: var(--lavender);
   --cube-body: #11111b;
   --rule: 2px solid var(--line-strong);
+  --code-bg: var(--mantle);
+  /* the projects */
+  --tardi: var(--peach);
+  --dendro: var(--teal);
+  --isthatcat: var(--pink);
+  --xchat: var(--mauve);
+  --meow: var(--green);
+}
+/* the light theme's own are too weak to read on it */
+[data-theme="latte"]:not(.blueprint-mode) {
+  --tardi: #c64e09;
+  --dendro: #148087;
+  --isthatcat: #ad5796;
+  --meow: #368624;
+}
+html:is(.blueprint-mode, [data-theme="blue"]) {
+  --code-bg: var(--crust);
 }
 .quiet {
   --rule: 1px solid var(--line-strong);
@@ -484,6 +501,32 @@ a[aria-current="page"] > .nav-link-inner {
   }
 }
 
+html[data-mac] .off-mac,
+html:not([data-mac]) .on-mac {
+  display: none;
+}
+
+/* the first stop of the keyboard, only there while it's on it */
+.skip {
+  position: fixed;
+  top: 10px;
+  left: var(--pad);
+  z-index: 50;
+  padding: 10px 18px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+  translate: 0 -80px;
+}
+.skip:focus {
+  translate: 0;
+}
+main:focus {
+  outline: none;
+}
+
 /* links beside each other, as readable as the text */
 .links {
   display: flex;
@@ -718,13 +761,15 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   z-index: 30;
   margin-top: 1.5rem;
   padding: 0.625rem 0;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg);
 }
-
-.toc-mobile-trigger {
-  background: var(--surface);
+/* solid up to both edges of the screen */
+.toc-mobile::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(-1 * var(--pad));
+  z-index: -1;
+  background: var(--bg);
 }
 
 /* clears the navbar and the menu bar under it */
@@ -863,6 +908,11 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   font-size: 13.5px;
   line-height: 1.65;
 }
+.prose-body pre code {
+  font-family: inherit;
+  /* == stays two signs */
+  font-variant-ligatures: none;
+}
 
 .prose-body pre::-webkit-scrollbar {
   height: 6px;
@@ -877,9 +927,15 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   border-radius: 999px;
 }
 
-.prose-body pre[data-scroll-right] {
-  -webkit-mask-image: linear-gradient(to left, transparent, #000 32px);
-  mask-image: linear-gradient(to left, transparent, #000 32px);
+/* the lines go on to the right. Only they fade, the box stays whole */
+.code-box:has(> pre[data-scroll-right])::after {
+  content: '';
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  width: 40px;
+  border-radius: 0 9px 9px 0;
+  background: linear-gradient(to left, var(--code-bg), transparent);
+  pointer-events: none;
 }
 
 /* The projects, one under the other. The whole row opens its page */
@@ -910,6 +966,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 .project-words .txt {
   max-width: 31em;
   margin-top: max(8px, 10 * var(--u));
+  text-wrap: pretty;
 }
 .project-facts {
   display: flex;
@@ -945,10 +1002,10 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 .group:hover .project-picture > img {
   transform: scale(1.025);
 }
-/* dendro's paper is almost the light theme's own */
-[data-theme="latte"]:not(.blueprint-mode) :is(.project-picture, .picture) {
-  outline: 2px solid var(--line-strong);
-  outline-offset: -2px;
+/* a picture as light as the light theme needs an edge, the others don't */
+[data-theme="latte"]:not(.blueprint-mode) .on-paper {
+  outline: 1px solid var(--line-strong);
+  outline-offset: -1px;
 }
 @media (min-width: 900px) {
   .project-rows li {

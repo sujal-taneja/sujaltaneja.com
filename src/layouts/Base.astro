@@ -233,6 +233,8 @@ const cmdItems: CmdItem[] = [
       window.__setTheme = setFlavor;
       window.__setAccent = setAccent;
       function applyStoredTheme() {
+        // its shortcuts are written with ⌘
+        document.documentElement.toggleAttribute('data-mac', /Mac|iPhone|iPad/.test(navigator.userAgent));
         var override = null;
         var accentOverride = null;
         try {
@@ -298,10 +300,11 @@ const cmdItems: CmdItem[] = [
 </head>
 {/* home is loud. The other pages are about what's on them, so their titles and lines step back */}
 <body class:list={['flex min-h-screen flex-col', path !== '/' && 'quiet']}>
+  <a href="#content" class="skip">skip to content</a>
   <Navbar client:load transition:persist="navbar" items={site.nav} initialPath={path} />
   <CommandPalette client:idle transition:persist="cmdk" items={cmdItems} email={site.email} />
 
-  <main id="content" class="wrap flex flex-1 flex-col pt-12 pb-10 sm:pt-14">
+  <main id="content" tabindex="-1" class="wrap flex flex-1 flex-col pt-12 pb-10 sm:pt-14">
     <div class="flex-1">
       <slot />
     </div>

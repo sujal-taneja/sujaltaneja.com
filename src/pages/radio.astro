@@ -1059,7 +1059,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
      --px is what one pixel of the normal size is there, and --zoom is the same as a plain number */
   html:has([data-radio]:not([hidden])) {
     --zoom: 1;
-    --side: max(clamp(16px, 5vw, 96 * var(--px)), (100vw - 1320 * var(--px)) / 2);
+    --side: max(clamp(16px, 4.2vw, 64 * var(--px)), (100vw - 1408 * var(--px)) / 2); /* as on the other pages */
     --wide: calc(100vw - 2 * var(--side));
   }
   @media (min-width: 1921px) and (min-height: 961px) {

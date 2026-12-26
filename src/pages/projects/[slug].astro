@@ -93,7 +93,7 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
     </div>
 
     {heroImg && (
-      <div data-morph-image={project.id} class="picture">
+      <div data-morph-image={project.id} class:list={['picture', project.id === 'dendro' && 'on-paper']}>
         {heroClip ? (
           <video
             data-hero-clip

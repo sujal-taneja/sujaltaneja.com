@@ -269,10 +269,10 @@ const before = site.headline.split('promises');
   }
   .cube {
     position: absolute;
-    left: calc(-46 * var(--n));
-    top: calc(56 * var(--n));
-    width: calc(284 * var(--n));
-    height: calc(312 * var(--n));
+    left: calc(-41 * var(--n));
+    top: calc(69 * var(--n));
+    width: calc(260 * var(--n));
+    height: calc(286 * var(--n));
   }
   canvas {
     display: block;
@@ -539,14 +539,16 @@ const before = site.headline.split('promises');
     .users b {
       font-size: calc(66 * var(--u));
     }
+    /* under the middle of the cube */
     .made {
-      left: calc(492 * var(--u));
+      left: calc(660 * var(--u));
+      translate: -50%;
       bottom: calc(14 * var(--u));
       font-size: max(14.5px, 16.5 * var(--u));
     }
     .how {
-      position: static;
-      margin-left: 6px;
+      left: calc(100% + 10px);
+      top: 0;
     }
   }
   /* the links in one line would run into the cube */

@@ -42,7 +42,7 @@ const SHORTCUTS: { group: string; rows: Shortcut[] }[] = [
   {
     group: 'actions',
     rows: [
-      { label: 'search', keys: '⌘ k', run: 'search' },
+      { label: 'search', keys: 'mod k', run: 'search' },
       { label: 'cycle theme', keys: 't', run: 'theme' },
       { label: 'blueprint', keys: 'x', run: 'blueprint' },
       { label: 'copy curl', keys: 'c', run: 'curl' },
@@ -155,7 +155,8 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
         return;
       }
 
-      if (e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target)) return;
+      // the first of the path, as a field in a shadow root (the chat in the note) hides behind its host
+      if (e.metaKey || e.ctrlKey || e.altKey || isEditable(e.composedPath()[0])) return;
       // the shortcuts still work while their list is open
       if (openRef.current || document.querySelector('[role="dialog"]:not([data-panel]), dialog[open]')) return;
 
@@ -708,7 +709,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                               className="font-mono-code shrink-0 text-[11px] tracking-wider"
                               style={{ color: active ? 'var(--accent)' : 'var(--faint)' }}
                             >
-                              {row.keys}
+                              {row.keys.replace('mod', document.documentElement.hasAttribute('data-mac') ? '⌘' : 'ctrl')}
                             </span>
                           </button>
                         );

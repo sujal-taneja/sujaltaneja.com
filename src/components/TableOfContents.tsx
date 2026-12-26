@@ -15,7 +15,7 @@ interface TableOfContentsProps {
 }
 
 export default function TableOfContents({ headings, variant, note }: TableOfContentsProps) {
-  const [activeSlug, setActiveSlug] = useState<string>(headings[0]?.slug ?? '');
+  const [activeSlug, setActiveSlug] = useState('') // none while still in the introduction;
   const [open, setOpen] = useState(false);
   const mobileRef = useRef<HTMLDivElement>(null);
 
@@ -35,7 +35,7 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
       }
 
       const threshold = 140;
-      let current = headings[0].slug;
+      let current = '';
 
       for (const h of headings) {
         const el = document.getElementById(h.slug);
@@ -98,6 +98,9 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
     el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     window.history.replaceState(null, '', `#${slug}`);
     setActiveSlug(slug);
+    // the keyboard goes on from there
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
   };
 
   if (variant === 'desktop') {
@@ -146,7 +149,7 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
     );
   }
 
-  const activeHeading = headings.find((h) => h.slug === activeSlug) ?? headings[0];
+  const activeHeading = headings.find((h) => h.slug === activeSlug);
 
   return (
     <div ref={mobileRef} className="toc-mobile">
@@ -164,10 +167,14 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
           <span className="shrink-0 text-[14px]" style={{ color: 'var(--faint)' }}>
             on this page
           </span>
-          <span style={{ color: 'var(--line-strong)' }} aria-hidden="true">·</span>
-          <span className="truncate font-medium" style={{ color: 'var(--ink)' }}>
-            {activeHeading.text}
-          </span>
+          {activeHeading && (
+            <>
+              <span style={{ color: 'var(--line-strong)' }} aria-hidden="true">·</span>
+              <span className="truncate font-medium" style={{ color: 'var(--ink)' }}>
+                {activeHeading.text}
+              </span>
+            </>
+          )}
         </span>
         <span
           className="shrink-0 text-[11px] transition-transform duration-150"
