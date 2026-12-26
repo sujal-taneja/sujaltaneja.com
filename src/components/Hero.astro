@@ -21,16 +21,15 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
 <section class="hero" data-hero>
   <div class="pin" data-pin>
   <div class="me">
-    <div class="name group/name">
+    <div class="name" data-tip="/ˈsuː.dʒəl təˈneɪ.dʒɑː/">
       <h1 class="big">{site.name.split(' ').map((word, i) => <><span data-word={i}>{word}</span>{' '}</>)}</h1>
-      <span aria-hidden="true" class="whisper-tip bottom-full left-0 mb-2">/ˈsuː.dʒəl təˈneɪ.dʒɑː/</span>
     </div>
     <p class="lead" data-lead-line>
       {before[0]}<span class="whitespace-nowrap"><span class="promises">promises<svg viewBox="0 0 96 10" fill="none" preserveAspectRatio="none" aria-hidden="true" class="promises-underline"><path d="M2 6.8 C 24 2.6, 62 2.4, 94 5.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg></span>{before[1][0]}</span>{before[1].slice(1)}
     </p>
     <p class="txt">{site.subheadline}</p>
     <Contact />
-    <p class="tldr-row"><a href="/tldr">in a hurry? all of it on one page <span class="arrow-right-nudge">→</span></a> <span class="keys" aria-hidden="true" title="press g, then t"><kbd>g</kbd> <kbd>t</kbd></span></p>
+    <p class="tldr-row"><a href="/tldr">in a hurry? all of it on one page <span class="arrow-right-nudge">→</span></a> <span class="keys" aria-hidden="true" data-tip="press g, then t"><kbd>g</kbd> <kbd>t</kbd></span></p>
   </div>
 
   <div class="track" data-track>
@@ -53,7 +52,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
         <div class="open"><div>
           <a href="/work" class="title big">Autodesk</a>
           <p class="where">my internship, on Task Management in Fusion</p>
-          <p class="users"><b>MVP to launch</b> <span>shown at Autodesk University 2026</span></p>
+          <p class="users"><b>early MVP to launch</b> <span>shown at Autodesk University 2026</span></p>
           <p class="stack-hint">{job.period}<span> · {job.stack.slice(0, 4).join(', ')}</span></p>
         </div></div>
       </li>
@@ -252,12 +251,17 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
           show(layer === null ? reached() : rows.find((row) => Number(row.dataset.layer) === layer)!);
         };
         // the words are a link wherever they are clicked, not only on the name
-        for (const row of rows)
-          row.addEventListener('click', (e) => {
-            if ((e.target as Element).closest('a, button') || String(getSelection())) return;
+        for (const row of rows) {
+          const follow = (e: MouseEvent) => {
+            if (e.button > 1 || (e.target as Element).closest('a, button') || String(getSelection())) return;
             const { ctrlKey, metaKey, shiftKey } = e;
-            row.querySelector('[data-label]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }));
-          });
+            const isOpen = index.dataset.at === String(rows.indexOf(row));
+            const link = (isOpen && row.querySelector('a.title')) || row.querySelector('[data-label]')!;
+            link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: ctrlKey || e.button === 1, metaKey, shiftKey }));
+          };
+          row.addEventListener('click', follow);
+          row.addEventListener('auxclick', follow);
+        }
         for (const row of rows) {
           row.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show(row));
           row.addEventListener('focusin', () => show(row));
@@ -285,6 +289,9 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
           const at = String(rows.indexOf(row));
           if (index.dataset.at === at) return;
           index.dataset.at = at;
+          followWords();
+        };
+        const followWords = () => {
           cancelAnimationFrame(follow);
           const until = performance.now() + 600;
           const step = () => {
@@ -304,7 +311,15 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
           at = row;
         };
         addEventListener('scroll', scrolled, { passive: true, signal });
-        addEventListener('resize', scrolled, { signal });
+        addEventListener(
+          'resize',
+          () => {
+            scrolled();
+            repaint(); // the cube has another size now, and the words slide to their new places
+            followWords();
+          },
+          { signal }
+        );
         index.addEventListener('pointerleave', () => show(reached()));
         index.addEventListener('focusout', (e) => !index.contains(e.relatedTarget as Node) && show(reached()));
         scrolled();
@@ -345,9 +360,6 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   .name {
     position: relative;
     width: fit-content;
-  }
-  .name .whisper-tip {
-    letter-spacing: 0;
   }
   .lead {
     margin-top: 26px;
@@ -676,7 +688,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   }
   .users b {
     color: var(--ink);
-    font-size: calc(23 * var(--n));
+    font-size: calc(18 * var(--n));
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.04em;

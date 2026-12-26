@@ -406,6 +406,7 @@ export function cubeStage(logic, bin) {
     dblclick: function () { if (history.length >= 4) solve(); else scramble(10); },
     keydown: function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!logic.waiting) setOpen(!open); return; }
       var f = e.key.toUpperCase();
       if (!AX[f]) return;
       e.preventDefault();

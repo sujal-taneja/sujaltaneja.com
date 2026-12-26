@@ -28,8 +28,8 @@ const shelves = Object.entries(library).map(([key, items]) => ({
                   decoding="async"
                   class:list={['shelf-cover', square && 'is-square']}
                 />
-                <span class="shelf-title" title={item.title}>{item.title}</span>
-                {square && <span class="shelf-by" title={item.by}>{item.by}</span>}
+                <span class="shelf-title" data-tip={item.title} data-tip-cut>{item.title}</span>
+                {square && <span class="shelf-by" data-tip={item.by} data-tip-cut>{item.by}</span>}
               </a>
             </li>
           ))}

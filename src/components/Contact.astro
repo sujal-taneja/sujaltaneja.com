@@ -9,7 +9,7 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
   <a href={site.resume} {...outside} data-astro-prefetch="false" class="resume">resume.pdf</a>
   <a href={site.github} {...outside}>github <span class="arrow-nudge">↗</span></a>
   <a href={site.linkedin} {...outside}>linkedin <span class="arrow-nudge">↗</span></a>
-  <button type="button" data-copy-email={site.email} title={`Copy ${site.email}`}><span data-copy-label>email</span></button>
+  <button type="button" data-copy-email={site.email} data-tip={`copy ${site.email}`} aria-description={`copies ${site.email}`}><span data-copy-label>email</span></button>
   {big && <a href="/tldr">one-pager <span class="arrow-right-nudge">→</span></a>}
 </div>
 
@@ -33,10 +33,15 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
     cursor: var(--cursor-pointer, pointer);
     transition: color 150ms ease;
   }
-  a:hover,
-  button:hover,
   [data-copied] {
     color: var(--accent);
+  }
+  /* on a phone a hover would stay after the tap */
+  @media (hover: hover) {
+    a:hover,
+    button:hover {
+      color: var(--accent);
+    }
   }
 
   .is-small {
@@ -53,9 +58,11 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
       color 150ms ease,
       background-color 150ms ease;
   }
-  .is-small :is(a, button):not(.resume):hover {
-    border-color: var(--accent);
-    color: var(--accent);
+  @media (hover: hover) {
+    .is-small :is(a, button):not(.resume):hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
   }
   .is-small .resume {
     padding: 8px 16px;
@@ -119,6 +126,13 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
   :global(.quiet) .is-big :is(a, button) {
     padding-block: 4px;
     font-weight: 600;
+  }
+  /* all five in one line */
+  @media (max-width: 1023px) {
+    .is-big {
+      gap: 14px 24px;
+      font-size: var(--t-xl);
+    }
   }
   @media (max-width: 639px) {
     .is-big {

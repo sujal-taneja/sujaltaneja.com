@@ -147,7 +147,8 @@ export function initHomeSteps(): void {
         btn.type = 'button';
         btn.className = 'step-tick';
         btn.setAttribute('aria-label', `Jump to ${s.label}`);
-        btn.title = s.label;
+        btn.dataset.tip = s.label;
+        btn.dataset.tipSide = 'left';
         btn.addEventListener('click', () => {
           const curStops = getStops();
           if (curStops[idx]) {

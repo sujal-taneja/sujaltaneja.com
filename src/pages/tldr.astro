@@ -21,7 +21,6 @@ import site from '../content/site.json';
   const wire = () => {
     document.querySelector<HTMLButtonElement>('[data-print-sheet]')?.addEventListener('click', () => window.print());
   };
-  wire();
   document.addEventListener('astro:page-load', wire);
 </script>
 

@@ -69,7 +69,7 @@ const contact = [
             {data.previewType === 'xchat' ? <XChatSplit size="thumb" /> : <img src={IMAGES[data.previewType]} alt="" loading="lazy" />}
           </div>
           <div>
-            <h3>{data.title} <small>{STATUS[data.status] ?? (data.links.github && bare(data.links.github))}</small></h3>
+            <h3>{data.title} <small class:list={[!STATUS[data.status] && 'repo']}>{STATUS[data.status] ?? (data.links.github && bare(data.links.github))}</small></h3>
             <p>{data.plain ?? data.summary}</p>
             <small>{data.stack.join(', ')}</small>
           </div>
@@ -88,6 +88,7 @@ const contact = [
     </section>
   )}
 
+  <p class="rest"><a href={screen ? '/' : site.url}>full site at {bare(site.url)}</a></p>
 </div>
 
 <script>
@@ -113,7 +114,14 @@ const contact = [
     margin: 0 auto;
     color: var(--sec);
     font-size: var(--t-sm);
-    line-height: 1.6;
+    line-height: 1.65;
+  }
+  .sheet.is-screen .rest a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 4px;
   }
   .sheet.is-screen h1,
   .sheet.is-screen h3,
@@ -149,21 +157,21 @@ const contact = [
     gap: 16px;
   }
   .sheet.is-screen header {
-    padding-bottom: 28px;
+    padding-bottom: 36px;
     align-items: flex-start;
   }
   .sheet.is-screen .lead {
-    margin: 10px 0 4px;
+    margin: 14px 0 8px;
     font-size: var(--t-lg);
     font-weight: 600;
     line-height: 1.4;
   }
   .sheet.is-screen .contact {
-    margin-top: 8px;
+    margin-top: 16px;
     font-size: var(--t-sm);
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 18px;
+    gap: 8px 20px;
   }
   .sheet.is-screen .contact a {
     color: var(--accent);
@@ -191,11 +199,11 @@ const contact = [
   .sheet.is-screen section {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 8px 24px;
-    padding: 0 0 36px;
+    gap: 14px 24px;
+    padding: 0 0 52px;
   }
   .sheet.is-screen header + section {
-    padding-top: 28px;
+    padding-top: 36px;
     border-top: var(--rule);
   }
   @media (min-width: 640px) {
@@ -204,14 +212,19 @@ const contact = [
     }
   }
   .sheet.is-screen ul {
-    margin: 8px 0 0 18px;
+    margin: 14px 0 0 18px;
     list-style: disc;
   }
   .sheet.is-screen li {
-    margin-top: 5px;
+    margin-top: 10px;
+    padding-left: 2px;
   }
   .sheet.is-screen .launch {
-    margin-top: 10px;
+    margin-top: 18px;
+  }
+  .sheet.is-screen .launch small {
+    display: block;
+    margin-top: 2px;
   }
   .sheet.is-screen .launch a {
     font-weight: 600;
@@ -219,7 +232,16 @@ const contact = [
   }
   .sheet.is-screen .projects {
     display: grid;
-    gap: 14px;
+    gap: 28px;
+  }
+  /* an address doesn't fit beside the picture on a phone */
+  @media (max-width: 559px) {
+    .sheet.is-screen .projects h3 .repo {
+      display: none;
+    }
+  }
+  .sheet.is-screen .projects p {
+    margin: 3px 0 4px;
   }
   .sheet.is-screen .projects > a {
     display: grid;
@@ -393,6 +415,11 @@ const contact = [
       height: 100%;
       object-fit: cover;
       object-position: top;
+    }
+    .rest {
+      margin-top: auto;
+      font-size: 9pt;
+      color: #777;
     }
   }
 </style>

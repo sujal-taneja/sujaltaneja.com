@@ -345,6 +345,7 @@ const cmdItems: CmdItem[] = [
   <Analytics />
 
   <script>
+    import '../scripts/tips';
     // Both of these would run every script on a page twice, and on the radio that is two songs at the same time.
 
     // Leaving a page before it has finished loading: Astro says "loaded" for the new page, and then once more
@@ -499,11 +500,7 @@ const cmdItems: CmdItem[] = [
         btn.dataset.copyWired = '1';
         const isEmail = typeof btn.dataset.copyEmail === 'string';
         const value = (isEmail ? btn.dataset.copyEmail : btn.dataset.copyText) || '';
-        // the label can also be a tooltip right next to the button
-        const label =
-          btn.querySelector<HTMLElement>('[data-copy-label]') ||
-          btn.parentElement?.querySelector<HTMLElement>(':scope > [role="tooltip"][data-copy-label]') ||
-          btn;
+        const label = btn.querySelector<HTMLElement>('[data-copy-label]') || btn;
         label.setAttribute('aria-live', 'polite');
         const original = label.textContent || 'copy';
         let timer: ReturnType<typeof setTimeout> | null = null;

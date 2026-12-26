@@ -149,7 +149,8 @@ export default function NoteReaction({ slug, place = 'end' }: NoteReactionProps)
                 ? `Maximum ${MAX_CLICKS} likes reached. Total likes: ${total}`
                 : `Like this note (${mine} of ${MAX_CLICKS} used, ${total} total)`
             }
-            title={maxed ? 'maxed out <3' : `tap up to ${MAX_CLICKS} times`}
+            data-tip={maxed ? 'maxed out <3' : `tap up to ${MAX_CLICKS} times`}
+            data-tip-stay
             className={`inline-flex items-center select-none ${side ? '-ml-1 gap-2.5 p-1' : 'cta-secondary min-h-[43px] gap-2 rounded-full px-3.5 py-2'} ${maxed ? 'cursor-default' : 'cursor-pointer'}`}
             style={{
               borderColor: mine > 0 && !side ? 'color-mix(in srgb, var(--accent) 55%, var(--line-strong))' : undefined,
