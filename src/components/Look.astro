@@ -121,11 +121,13 @@ const { here } = Astro.props;
         fetch('/api/radio')
           .then(function (r) { return r.ok ? r.json() : null; })
           .catch(function () { return null; });
-      // one after the other: this must never compete with what is on the screen
+      // the pages are small, so all of them at once. Their pictures one page after the other
+      CORE.forEach(function (p) {
+        if (here_() !== p) warmNew(p);
+      });
       CORE.reduce(function (before, p) {
         return before.then(function () {
-          if (here_() === p) return;
-          warmNew(p);
+          if (!pageCache.has(p)) return;
           return pageCache.get(p).then(function (html) {
             if (html && !saving && p !== '/') all(html, /<img[^>]+src="(\/[^"]+\.(?:webp|png|gif|jpg))"/g, 'image');
           });
@@ -138,7 +140,7 @@ const { here } = Astro.props;
     };
     var scheduleWarm = function () {
       // an open tab in the background can wait, and so can everything until the cube is there
-      setTimeout(warmCore, 900);
+      setTimeout(warmCore, 400);
     };
     if (document.readyState === 'complete') scheduleWarm();
     else addEventListener('load', scheduleWarm, { once: true });
