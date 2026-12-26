@@ -1,0 +1,90 @@
+---
+// Says what just happened after a change to the new look, with a way back. Look.astro sets .look-fresh on the first page
+---
+<div class="look-note" role="status">
+  <span class="font-hand">so, this is the new look</span>
+  <button type="button" data-keep>keep it</button>
+  <button type="button" data-look-switch>go back</button>
+</div>
+
+<script>
+  const root = document.documentElement;
+  const done = () => root.classList.remove('look-fresh');
+  if (root.classList.contains('look-fresh')) {
+    // long enough to look around. The footer and the palette still have the way back
+    let timer = setTimeout(done, 16_000);
+    const note = document.querySelector('.look-note')!;
+    note.addEventListener('pointerenter', () => clearTimeout(timer));
+    note.addEventListener('pointerleave', () => (timer = setTimeout(done, 5_000)));
+    note.addEventListener('focusin', () => clearTimeout(timer));
+    note.querySelector('[data-keep]')!.addEventListener('click', done);
+    document.addEventListener('astro:before-swap', done, { once: true });
+  }
+</script>
+
+<style>
+  .look-note {
+    position: fixed;
+    left: 50%;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    z-index: 45;
+    display: none;
+    translate: -50%;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 7px 8px 7px 20px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 12px 40px -12px rgb(0 0 0 / 0.5);
+  }
+  :global(html.look-fresh) .look-note {
+    display: flex;
+    animation: note-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 1500ms both;
+  }
+  .font-hand {
+    margin-right: 10px;
+    font-size: 23px;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+  button {
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 14px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: var(--cursor-pointer, pointer);
+  }
+  button:hover {
+    background: color-mix(in srgb, var(--bg) 12%, transparent);
+  }
+  @keyframes note-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+  @media (max-width: 420px) {
+    .look-note {
+      padding-left: 16px;
+      font-size: 14.5px;
+    }
+    .font-hand {
+      margin-right: 4px;
+      font-size: 20px;
+    }
+    button {
+      padding: 8px 10px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.look-fresh) .look-note {
+      animation: none;
+    }
+  }
+</style>

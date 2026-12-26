@@ -20,10 +20,10 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   <div class="pin" data-pin>
   <div class="me">
     <div class="name group/name">
-      <h1 class="big">{site.name.split(' ').map((word) => <><span>{word}</span>{' '}</>)}</h1>
+      <h1 class="big">{site.name.split(' ').map((word, i) => <><span data-word={i}>{word}</span>{' '}</>)}</h1>
       <span aria-hidden="true" class="whisper-tip bottom-full left-0 mb-2">/ˈsuː.dʒəl təˈneɪ.dʒɑː/</span>
     </div>
-    <p class="lead">
+    <p class="lead" data-lead-line>
       {before[0]}<span class="whitespace-nowrap"><span class="promises">promises<svg viewBox="0 0 96 10" fill="none" preserveAspectRatio="none" aria-hidden="true" class="promises-underline"><path d="M2 6.8 C 24 2.6, 62 2.4, 94 5.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg></span>{before[1][0]}</span>{before[1].slice(1)}
     </p>
     <p class="txt">{site.subheadline}</p>
@@ -305,6 +305,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   }
   h1 span {
     display: block;
+    width: fit-content;
   }
   .name {
     position: relative;

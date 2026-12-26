@@ -450,6 +450,20 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                       className="mt-2.5 flex items-center justify-between border-t px-1 pt-2 text-[11px]"
                       style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}
                     >
+                      <span>this is the new look</span>
+                      <button
+                        type="button"
+                        data-look-switch
+                        className="u-link cursor-pointer transition-colors hover:text-[var(--ink)]"
+                        style={{ color: 'var(--sec)' }}
+                      >
+                        back to the old one →
+                      </button>
+                    </div>
+                    <div
+                      className="mt-1.5 flex items-center justify-between px-1 text-[11px]"
+                      style={{ borderColor: 'var(--line)', color: 'var(--faint)' }}
+                    >
                       <span>like the cursor?</span>
                       <a
                         href="https://github.com/sujal-taneja/meow-cursors"
