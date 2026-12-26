@@ -92,10 +92,20 @@ const { here } = Astro.props;
     addEventListener('beforeunload', clearLook);
 
     // The other pages with their styles and scripts, fetched once this page is done, so that opening one is only drawing it.
-    // From /new/, which needs no cookie. Their pictures are most of the weight, so those wait until a link is pointed at,
-    // touched or focused
+    // From /new/, which needs no cookie. Then the pictures each page opens with, a few at a time. A link that is pointed
+    // at, touched or focused gets its pictures first
     var pageCache = (window.__newPageCache = window.__newPageCache || new Map());
     var fetched = (window.__fetched = window.__fetched || new Set());
+    // held on to, so that the browser keeps them ready to draw
+    var kept_ = (window.__keptPictures = window.__keptPictures || []);
+    // a picture that is here already has no reason to wait for its turn
+    document.addEventListener('astro:before-swap', function (e) {
+      e.newDocument.querySelectorAll('img[loading="lazy"]').forEach(function (img) {
+        if (!fetched.has(img.getAttribute('src'))) return;
+        img.loading = 'eager';
+        img.decoding = 'sync';
+      });
+    });
     var early = function (href, as) {
       if (!href || fetched.has(href)) return;
       fetched.add(href);
@@ -105,7 +115,8 @@ const { here } = Astro.props;
         if (as === 'cover') img.crossOrigin = 'anonymous';
         img.fetchPriority = 'low';
         img.src = href;
-        return;
+        kept_.push(img);
+        return new Promise(function (done) { img.onload = img.onerror = done; });
       }
       var link = document.createElement('link');
       link.rel = as === 'script' ? 'modulepreload' : 'prefetch';
@@ -157,30 +168,62 @@ const { here } = Astro.props;
         warmNew(new URL(a.href).pathname);
       });
     };
-    // the pictures at the top of a page, and for the radio the covers it opens with
+    // the pictures a page opens with, as a list of [address, kind]
+    var picturesOf = function (p) {
+      if (p === '/radio')
+        return Promise.resolve(window.__radioPrefetch).then(function (data) {
+          var songs = (data && data.months && data.months[0] && data.months[0].songs) || [];
+          if (!songs.length) return [];
+          // the dial goes round, so the songs left of the first one are the last ones of the list
+          var side = Math.min(Math.ceil(innerWidth / 96 / 2) + 1, songs.length >> 1);
+          var list = [[songs[0].image, 'cover'], [songs[0].large, 'cover']];
+          for (var i = 1; i <= side; i++) list.push([songs[i % songs.length].image, 'cover'], [songs[songs.length - i].image, 'cover']);
+          return list;
+        });
+      return Promise.resolve(pageCache.get(p)).then(function (html) {
+        var main = html && html.split(/<main\s/)[1]; // this script has the word in it too
+        var found = main ? main.split('</main>')[0].match(/<img[^>]+src="\/[^"]+\.(?:webp|png|gif|jpg)"/g) || [] : [];
+        return found.slice(0, p === '/about' ? 20 : 8).map(function (img) {
+          return [img.match(/src="([^"]+)"/)[1], 'image'];
+        });
+      });
+    };
+    var saving = function () {
+      var line = navigator.connection;
+      return !!line && (line.saveData || /2g|3g/.test(line.effectiveType || ''));
+    };
+    // a page somebody is about to open
     var warmPictures = function (rawPath) {
       if (navigator.connection && navigator.connection.saveData) return;
       var p = rawPath.replace(/\/$/, '') || '/';
       if (p === location.pathname || !pageCache.has(p)) return;
-      pageCache.get(p).then(function (html) {
-        var main = html && html.split(/<main\s/)[1]; // this script has the word in it too
-        var found = main ? main.split('</main>')[0].match(/<img[^>]+src="\/[^"]+\.(?:webp|png|gif|jpg)"/g) || [] : [];
-        found.slice(0, 8).forEach(function (img) {
-          early(img.match(/src="([^"]+)"/)[1], 'image');
-        });
+      picturesOf(p).then(function (list) {
+        list.forEach(function (one) { early(one[0], one[1]); });
       });
-      if (p === '/radio' && window.__radioPrefetch)
-        window.__radioPrefetch.then(function (data) {
-          var songs = (data && data.months && data.months[0] && data.months[0].songs) || [];
-          songs.slice(0, 9).forEach(function (song, i) {
-            if (i < 2) early(song.large, 'cover');
-            early(song.image, 'cover');
-          });
-        });
+    };
+    // all the others, three pictures at a time. On a slow line or with data saving only the ones above
+    var warmRest = function () {
+      if (saving()) return;
+      var pages = CORE.filter(function (p) { return p !== '/' && p !== location.pathname; });
+      pageCache.forEach(function (_, p) { if (!CORE.includes(p)) pages.push(p); });
+      Promise.all(pages.map(picturesOf)).then(function (lists) {
+        var queue = [].concat.apply([], lists);
+        var next = function () {
+          var one = queue.shift();
+          if (!one) return;
+          Promise.resolve(early(one[0], one[1])).then(next);
+        };
+        next();
+        next();
+        next();
+      });
     };
     var scheduleWarm = function () {
       // an open tab in the background can wait, and so can everything until the cube is there
-      setTimeout(warmCore, 400);
+      setTimeout(function () {
+        warmCore();
+        warmRest();
+      }, 400);
     };
     if (document.readyState === 'complete') scheduleWarm();
     else addEventListener('load', scheduleWarm, { once: true });
