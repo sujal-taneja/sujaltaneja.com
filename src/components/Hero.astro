@@ -42,20 +42,18 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     <svg class="leads" aria-hidden="true">
       {[0, 1, 2].map(() => <g data-lead><path pathLength="1" /><circle r="5" /></g>)}
     </svg>
+    {/* only the layer that is lit tells more, the others are just their names */}
     <ol class="index" data-index data-at="0">
       <li data-layer="1" data-on>
         <a href="/work" class="label" data-label>work</a>
-        <a href="/work" class="title big first">Task Management</a>
         <div class="open"><div>
-          <p class="where">my internship at Autodesk, on Fusion</p>
+          <a href="/work" class="title big">Autodesk</a>
+          <p class="where">my internship, on Task Management in Fusion</p>
           <p class="users"><b>1,000+</b> <span>users in<br />4 weeks</span></p>
         </div></div>
       </li>
       <li data-layer="0">
         <a href="/projects" class="label" data-label>projects</a>
-        <p class="title big big-small brief">
-          {projects.map((p, i) => <><a href={`/projects/${p.id}`}>{name(p)}</a>{i < projects.length - 1 && ', '}</>)}
-        </p>
         <div class="open"><div>
           {projects.map((p) => (
             <a href={`/projects/${p.id}`} class="one">
@@ -71,19 +69,17 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
       <li data-layer="-1">
         <a href="/notes" class="label" data-label>notes</a>
         {note && (
-          <>
-            <a href={`/notes/${note.id}`} class="title big big-small">{note.data.short ?? note.data.title}</a>
-            <div class="open"><div>
-              <p class="where">{note.data.title}</p>
-              <p class="facts"><span>{noteFacts(note.data)}</span> <a href={`/notes/${note.id}`} class="u-link" tabindex="-1" aria-hidden="true">read →</a></p>
-            </div></div>
-          </>
+          <div class="open"><div>
+            <a href={`/notes/${note.id}`} class="title big">{note.data.short ?? note.data.title}</a>
+            <p class="where">{note.data.title}</p>
+            <p class="facts"><span>{noteFacts(note.data)}</span> <a href={`/notes/${note.id}`} class="u-link" tabindex="-1" aria-hidden="true">read →</a></p>
+          </div></div>
         )}
       </li>
     </ol>
     <p class="made">
       cube made in fusion <span aria-hidden="true">·</span> <button type="button" data-play>play with it</button>
-      <span class="how" data-how><span class="mouse">click a face to turn it</span><span class="finger">tap a face to turn it</span></span>
+      <span class="how" data-how><span class="mouse">click a face to turn it, right click takes it apart</span><span class="finger">tap a face to turn it</span></span>
     </p>
   </div>
   </div>
@@ -94,7 +90,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
 <script>
   import { cubeStage } from '../scripts/cube-stage.js';
   import { pawCursor } from '../scripts/paw-cursor';
-  import { stopAt } from '../scripts/pinned';
+  import { goToStop, stopAt } from '../scripts/pinned';
   import openPaw from '../assets/cursors/grab.svg?raw';
   import closedPaw from '../assets/cursors/grabbing.svg?raw';
 
@@ -177,12 +173,20 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
         measure();
         const cube = cubeStage(logic, bin.slice(0));
         const apart = (atOnce: boolean) => {
+          clearTimeout(timer);
           logic.waiting = false;
           seen = true;
           cube.open(true, atOnce);
         };
+        // The first time it shows that it's a real one: a few turns, solved again, and then it comes apart
+        const [turns, pace] = [5, 115];
         if (seen) apart(true);
-        else timer = window.setTimeout(apart, 650, false);
+        else if (matchMedia('(prefers-reduced-motion: reduce)').matches) timer = window.setTimeout(apart, 650, false);
+        else
+          timer = window.setTimeout(() => {
+            cube.scramble(turns, pace);
+            timer = window.setTimeout(apart, turns * pace + 200, false);
+          }, 450);
 
         play.addEventListener('click', () => {
           clearTimeout(timer);
@@ -226,12 +230,21 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
         }
         // Beside the text everything stays, on phones and tablets only the cube with its words
         const wide = matchMedia('(min-width: 1024px)');
-        const reached = () => {
-          const at = wide.matches
-            ? stopAt(hero, hero.querySelector('[data-pin]')!, 3)
-            : stopAt(hero.querySelector('[data-track]')!, hero.querySelector('[data-stage]')!, 3);
-          return rows[at ?? 0];
-        };
+        const stays = (): [Element, Element] =>
+          wide.matches
+            ? [hero, hero.querySelector('[data-pin]')!]
+            : [hero.querySelector('[data-track]')!, hero.querySelector('[data-stage]')!];
+        const reached = () => rows[stopAt(...stays(), 3) ?? 0];
+        // a closed name leads to its layer, the open one to its page
+        rows.forEach((row, i) =>
+          row.querySelector('[data-label]')!.addEventListener('click', (e) => {
+            const { ctrlKey, metaKey, shiftKey } = e as MouseEvent;
+            if (index.dataset.at === String(i) || ctrlKey || metaKey || shiftKey || stopAt(...stays(), 3) === null) return;
+            e.preventDefault();
+            e.stopPropagation();
+            goToStop(...stays(), 3, i);
+          })
+        );
         // the words of the layer open and the others move, and the lines follow them
         let follow = 0;
         const open = (row: HTMLElement) => {
@@ -251,6 +264,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
         const scrolled = () => {
           const row = reached();
           open(row);
+          if (!seen && row !== rows[0]) apart(false); // no time for the turns
           // a new stop wins over the mouse that happens to rest on the words
           if (row !== at || !pointedAt()) show(row);
           at = row;
@@ -283,7 +297,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   }
   /* the cube stays while this passes */
   .track {
-    height: calc(var(--s) + 110svh);
+    height: calc(var(--s) + 140svh);
     margin-top: 20px;
   }
   h1 {
@@ -409,16 +423,18 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   .index {
     --px: var(--n);
     --one: 4;
-    --two: 196;
-    --three: 338;
+    --two: 226;
+    --three: 344;
   }
   .index[data-at='1'] {
-    --two: 104;
+    --one: 48;
+    --two: 112;
     --three: 352;
   }
   .index[data-at='2'] {
-    --two: 104;
-    --three: 214;
+    --one: 40;
+    --two: 118;
+    --three: 196;
   }
   .index li {
     transition: top 450ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -453,12 +469,6 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     visibility: visible;
     opacity: 1;
     transition-delay: 0s, 160ms, 0s;
-  }
-  .index[data-at='1'] .brief {
-    display: none;
-  }
-  .index:not([data-at='0']) .first {
-    font-size: calc(26 * var(--n));
   }
   .one {
     display: block;
@@ -497,25 +507,32 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   .label {
     display: block;
     width: fit-content;
-    color: var(--sec);
-    font-size: max(15.5px, 18 * var(--u));
-    font-weight: 600;
-    line-height: 1.4;
-  }
-  .title {
-    display: block;
-    margin-top: 6px;
+    color: var(--ink);
+    font-size: calc(24 * var(--n));
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
     transition:
       color 200ms ease,
       font-size 450ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .title.big-small {
-    font-size: calc(26 * var(--n));
+  .index[data-at='0'] li:nth-child(1) .label,
+  .index[data-at='1'] li:nth-child(2) .label,
+  .index[data-at='2'] li:nth-child(3) .label {
+    font-size: max(15.5px, 18 * var(--u));
+    letter-spacing: 0;
   }
-  .first {
-    font-size: calc(28.5 * var(--n));
-    line-height: 0.95;
-    letter-spacing: -0.05em;
+  .title {
+    display: block;
+    width: fit-content;
+    margin-top: 6px;
+    padding-bottom: 0.06em;
+    font-size: calc(39 * var(--n));
+    transition: color 200ms ease;
+  }
+  /* two words, two lines on phones */
+  li:nth-child(3) .title {
+    font-size: calc(33 * var(--n));
   }
   [data-on] :is(.label, .title) {
     color: var(--accent);
@@ -616,7 +633,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   @media (min-width: 1024px) {
     .hero {
       --h: min(var(--u), var(--s) / 775);
-      height: calc(var(--s) + 110svh);
+      height: calc(var(--s) + 140svh);
       margin-top: -56px;
     }
     .pin {
@@ -667,42 +684,36 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     }
     .index {
       --px: var(--h);
-      --one: 56;
+      --one: 62;
       --two: 424;
-      --three: 594;
+      --three: 606;
     }
     .index[data-at='1'] {
-      --two: 206;
-      --three: 616;
+      --one: 96;
+      --two: 196;
+      --three: 612;
     }
     .index[data-at='2'] {
-      --two: 206;
-      --three: 372;
+      --one: 96;
+      --two: 262;
+      --three: 404;
     }
     .index li {
       left: calc(956 * var(--u));
       right: 0;
       margin-top: var(--down);
     }
-    .first {
+    .label {
+      font-size: calc(40 * var(--h));
+    }
+    .title {
       margin-top: calc(10 * var(--h));
-      font-size: calc(77 * var(--h));
-      line-height: 0.9;
-      letter-spacing: -0.055em;
-    }
-    .index:not([data-at='0']) .first {
-      font-size: calc(44 * var(--h));
-      line-height: 1;
-    }
-    .title.big-small {
-      margin-top: calc(8 * var(--h));
-      font-size: calc(44 * var(--h));
-      line-height: 1;
+      font-size: calc(103 * var(--h));
       /* a wide scrollbar must not break it into two lines */
       white-space: nowrap;
     }
-    .index[data-at='2'] li:nth-child(3) .title {
-      font-size: calc(77 * var(--h));
+    li:nth-child(3) .title {
+      font-size: calc(69 * var(--h));
     }
     .where {
       margin-top: calc(14 * var(--h));
@@ -760,8 +771,8 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
       font-size: max(14.5px, 16.5 * var(--h));
     }
     .how {
-      left: calc(100% + 10px);
-      top: 0;
+      left: 50%;
+      translate: -50%;
     }
   }
   /* too low for one thing per screen: all of it as it was, one after the other */
@@ -795,6 +806,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     canvas,
     [data-lead],
     .title,
+    .label,
     .open,
     .index li {
       transition: none;

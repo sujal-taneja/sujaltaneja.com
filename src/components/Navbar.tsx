@@ -476,12 +476,11 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
               type="button"
               onClick={openCmdK}
               aria-label="Open command palette"
-              title="Command palette"
+              title="Command palette (⌘ or Ctrl, and K)"
               className="u-link font-mono-code hidden cursor-pointer text-[13.5px] whitespace-nowrap sm:inline-block"
               style={{ color: 'var(--faint)' }}
             >
-              <span className="on-mac">⌘K</span>
-              <span className="off-mac">Ctrl K</span>
+              ⌘K
             </button>
           </div>
         </div>

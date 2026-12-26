@@ -20,11 +20,6 @@ const notes = (await getCollection('notes', (n) => !n.data.draft && n.data.featu
   .slice(0, 3);
 
 const job = site.experience[0];
-const parts = [
-  ['board and inline editing', 'React, TypeScript, Zustand'],
-  ['api', 'GraphQL, Node.js'],
-  ['desktop telemetry, 50 events', 'C++'],
-];
 ---
 <Base>
   <Hero />
@@ -42,15 +37,14 @@ const parts = [
         <DateLine text={job.period} />
       </div>
       <div class="words">
-        <h3 class="big big-head"><a href="/work">early MVP<br />to launch</a></h3>
+        <h3 class="big big-head"><a href="/work">{job.company}</a></h3>
+        <p class="lead">{job.role}, {job.team}</p>
         <p class="txt">
-          {job.role} at {job.company}. Helped build{' '}
+          Helped take{' '}
           <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel}&nbsp;<span class="arrow-nudge">↗</span></a>{' '}
-          inside Fusion, across desktop and web. Shown at Autodesk University 2026.
+          from early MVP to launch, across desktop and web. Shown at Autodesk University 2026.
         </p>
-        <dl>
-          {parts.map(([what, stack]) => <div><dt>{what}</dt><dd>{stack}</dd></div>)}
-        </dl>
+        <p class="with">{job.stack.join(', ')}</p>
       </div>
     </div>
   </section>
@@ -116,6 +110,7 @@ const parts = [
     height: auto;
   }
   .big-head {
+    font-size: max(56px, 112 * var(--u));
     color: var(--accent);
   }
   .big-head a,
@@ -126,26 +121,17 @@ const parts = [
   .words .txt {
     margin-top: max(16px, 26 * var(--u));
   }
-  dl {
-    margin: max(24px, 40 * var(--u)) 0 0;
+  .words {
+    align-self: center;
   }
-  dl div {
-    display: flex;
-    justify-content: space-between;
-    gap: 20px;
-    padding: max(10px, 12 * var(--u)) 0;
-    border-top: var(--rule);
-    font-size: max(16px, 18 * var(--u));
-    font-weight: 500;
-    line-height: 1.4;
+  .words .lead {
+    margin-top: max(8px, 12 * var(--u));
   }
-  dt {
-    color: var(--ink);
-  }
-  dd {
-    margin: 0;
+  .with {
+    margin: max(16px, 24 * var(--u)) 0 0;
     color: var(--sec);
-    text-align: right;
+    font-size: max(15.5px, 17 * var(--u));
+    font-weight: 500;
   }
   .note {
     display: block;
@@ -189,12 +175,6 @@ const parts = [
       margin-top: 40px;
       padding-top: 36px;
       border-top: var(--rule);
-    }
-  }
-  @media (max-width: 639px) {
-    /* on /work anyway */
-    dl {
-      display: none;
     }
   }
   @media (min-width: 900px) {

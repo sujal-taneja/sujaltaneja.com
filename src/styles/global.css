@@ -508,11 +508,6 @@ a[aria-current="page"] > .nav-link-inner {
   }
 }
 
-html[data-mac] .off-mac,
-html:not([data-mac]) .on-mac {
-  display: none;
-}
-
 /* the first stop of the keyboard, only there while it's on it */
 .skip {
   position: fixed;
@@ -811,8 +806,8 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: calc(100% + 3.5rem);
-    width: 236px;
+    right: calc(100% + 40px);
+    left: calc(-1 * var(--in));
   }
 
   .toc-instead {

@@ -96,7 +96,7 @@ const cmdItems: CmdItem[] = [
 ];
 ---
 <!doctype html>
-<html lang="en" data-theme="mocha" data-accent="mauve">
+<html lang="en" data-theme="blue" data-accent="yellow">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -141,8 +141,9 @@ const cmdItems: CmdItem[] = [
         } catch (e) {}
         return defaultAccentFor(flavor);
       }
+      // for everybody who hasn't picked one
       function autoFlavor() {
-        return matchMedia('(prefers-color-scheme: light)').matches ? 'latte' : 'mocha';
+        return 'blue';
       }
       // Setting these restyles the whole page once more, so a change of theme paints first and the cursor follows.
       // Without a mouse there is no cursor to colour.
@@ -266,18 +267,6 @@ const cmdItems: CmdItem[] = [
         }
       }
       applyStoredTheme();
-      try {
-        var lightMq = matchMedia('(prefers-color-scheme: light)');
-        var onSchemeChange = function () {
-          try {
-            if (localStorage.getItem('theme')) return;
-          } catch (e) {}
-          setFlavor(autoFlavor(), { persist: false, transition: true });
-        };
-        if (lightMq.addEventListener) {
-          lightMq.addEventListener('change', onSchemeChange);
-        }
-      } catch (e) {}
       document.addEventListener('DOMContentLoaded', function () { updateCustomCursors(); });
       if (!window.__consoleHello) {
         window.__consoleHello = true;

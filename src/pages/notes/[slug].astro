@@ -45,7 +45,7 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     </article>
 
     <div class="mt-14 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-7" style="border-top: var(--rule);">
-      {/* on wide screens the hearts are under the index */}
+      {/* on wide screens the hearts are under the index, at the left */}
       <div class:list={[tocHeadings.length > 0 && 'toc-instead']}>
         <NoteReaction client:visible slug={note.id} />
       </div>
@@ -91,10 +91,11 @@ const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
       grid-template-columns: minmax(0, 1fr) calc(560 * var(--u));
     }
   }
-  /* the text starts where it does on the other pages, as long as the index still fits beside it */
+  /* like the rows of the other pages: the index is the label at the left, the text starts at the second column */
   @media (min-width: 1180px) {
     .column {
-      margin-left: clamp(0px, 100% - 980px, 358 * var(--u));
+      --in: calc(358 * var(--u));
+      margin-left: var(--in);
     }
   }
 </style>

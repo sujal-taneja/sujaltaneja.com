@@ -35,9 +35,10 @@ export function cubeStage(logic, bin) {
     var cs = getComputedStyle(document.documentElement);
     var dark = logic.state && logic.state.dark;
     var accentName = logic.state.blueprint ? 'yellow' : document.documentElement.dataset.accent || 'mauve';
-    var rightColor = ['peach', 'red', 'maroon', 'flamingo', 'rosewater'].indexOf(accentName) < 0 ? '--peach' : '--blue';
-    var backColor = (accentName === 'teal' || accentName === 'green') ? '--lavender' : '--teal';
-    var downColor = (accentName === 'yellow' || accentName === 'peach') ? '--pink' : '--yellow';
+    // The side you see next to the accent is a darker shade of it. The two behind stay away from orange and green,
+    // which next to the white top make a flag
+    var backColor = ['blue', 'sky', 'sapphire', 'lavender'].indexOf(accentName) < 0 ? '--sapphire' : '--pink';
+    var downColor = ['mauve', 'pink', 'lavender'].indexOf(accentName) < 0 ? '--mauve' : '--yellow';
 
     // Only ONE neutral face (L = slate) so no two adjacent faces can ever look like the same gray
     var map = {
@@ -45,13 +46,14 @@ export function cubeStage(logic, bin) {
       D: downColor,
       F: accentName === 'gray' ? '--accent' : '--' + accentName, // the palette's own colour, --accent can be darkened for text
       B: backColor,
-      R: rightColor,
+      R: accentName === 'gray' ? '--accent' : '--' + accentName,
       L: dark ? '--surface1' : '--subtext1',
     };
 
     COLORS = [null].concat(ORDER.map(function (f) {
       if (!dark && f === 'U') return lin([252, 252, 254]);
-      return lin(resolveVar(cs, map[f], FALLBACK[f]));
+      var c = resolveVar(cs, map[f], FALLBACK[f]);
+      return lin(f === 'R' ? c.map(function (v) { return v * 0.72; }) : c);
     }));
     bodyColor = lin(resolveVar(cs, '--cube-body', [17, 17, 27]));
     lineColor = resolveVar(cs, '--cube-line', [180, 190, 254]).map(function (v) { return v / 255; });
@@ -356,7 +358,7 @@ export function cubeStage(logic, bin) {
   }
 
   var on = {
-    pointerdown: function (e) { drag = { x: e.clientX, y: e.clientY, moved: 0 }; idle = false; try { el.setPointerCapture(e.pointerId); } catch (x) {} run(); },
+    pointerdown: function (e) { if (e.button) return; drag = { x: e.clientX, y: e.clientY, moved: 0 }; idle = false; try { el.setPointerCapture(e.pointerId); } catch (x) {} run(); },
     pointermove: function (e) {
       if (!drag) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -370,6 +372,8 @@ export function cubeStage(logic, bin) {
       }
       drag = null; idle = !calm.matches && !open; run();
     },
+    // the right button, or a long press, takes it apart and puts it together
+    contextmenu: function (e) { e.preventDefault(); drag = null; if (!logic.waiting) setOpen(!open); },
     pointercancel: function () { drag = null; idle = !calm.matches && !open; run(); },
     dblclick: function () { if (history.length >= 4) solve(); else scramble(10); },
     keydown: function (e) {
