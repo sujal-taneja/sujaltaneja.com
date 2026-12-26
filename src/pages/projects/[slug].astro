@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { shareCard } from '../../scripts/share-card';
 
 export async function getStaticPaths() {
   const projects = await getCollection('projects');
@@ -44,7 +45,7 @@ const [heroW, heroH] = HERO_SIZE[project.data.previewType] ?? [];
 const heroSmall = ['tardi', 'dendro'].includes(project.data.previewType) && `/previews/${project.data.previewType}-small.webp`;
 const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat-game.mp4' : null;
 ---
-<Base title={project.data.title} description={project.data.summary}>
+<Base title={project.data.title} description={project.data.summary} image={shareCard(project.id)}>
   <a href="/projects" class="u-link tap inline-block text-[13px]" style="color: var(--faint);">
     ← all projects
   </a>

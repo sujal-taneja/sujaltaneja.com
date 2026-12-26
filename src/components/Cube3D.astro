@@ -48,14 +48,15 @@
         stroke-linejoin="round"
       />
     </svg>
-    <span class="hand-label-wrap">
-      <span class="font-hand hand-label hand-label-default">made in fusion btw</span>
-      <span class="font-hand hand-label hand-label-hover">click · drag · dbl-click</span>
+    <span class="hand-labels">
+      <span class="font-hand hand-label">made in fusion btw</span>
+      <span class="font-hand hand-label hand-hint"><span class="mouse">click · drag · dbl-click</span><span class="finger">tap · drag</span></span>
     </span>
   </div>
 </div>
 
 <script>
+  import { cubeShow } from '../scripts/cube-show';
   import { cubeStage } from '../scripts/cube-stage.js';
   import { pawCursor } from '../scripts/paw-cursor';
   import openPaw from '../assets/cursors/grab.svg?raw';
@@ -131,14 +132,32 @@
             drawPaws();
           });
         };
-        const onScramble = () => stage.scramble(10);
-        const onSolve = () => stage.solve();
+        const onScramble = () => {
+          stage.endShow();
+          stage.scramble(10);
+        };
+        const onSolve = () => {
+          stage.endShow();
+          stage.solve();
+        };
+        // it plays by itself once, and from then on the hint says that people can too
+        const hint = () => {
+          cubeShow.end();
+          box.classList.add('hinted');
+        };
+        let showTimer = 0;
+        if (cubeShow.state === 'over') hint();
+        else {
+          cubeShow.start();
+          showTimer = window.setTimeout(() => stage.show(hint), 700);
+        }
         document.addEventListener('themechange', onPalette);
         document.addEventListener('accentchange', onPalette);
         document.addEventListener('cube-scramble', onScramble);
         document.addEventListener('cube-solve', onSolve);
         cleanup = () => {
           disposed = true;
+          clearTimeout(showTimer);
           document.removeEventListener('themechange', onPalette);
           document.removeEventListener('accentchange', onPalette);
           document.removeEventListener('cube-scramble', onScramble);
@@ -146,7 +165,7 @@
           stage.stop();
         };
       })
-      .catch(() => {});
+      .catch(() => cubeShow.end());
   }
 
   document.addEventListener('astro:page-load', mountCube);
@@ -229,30 +248,32 @@
     opacity: 1;
     color: var(--sec);
   }
-  .hand-label-wrap {
-    position: relative;
-    display: inline-grid;
-    align-items: center;
+  .hand-labels {
+    display: grid;
     justify-items: center;
+    gap: 3px;
   }
-  .hand-label-wrap > .hand-label {
-    grid-area: 1 / 1;
-    transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .hand-label-hover {
-    opacity: 0;
-    transform: translateY(3px);
+  /* comes in once the cube has shown what it does, and stays */
+  .hand-hint {
     color: var(--accent);
-  }
-  .c3:hover .hand-label-default,
-  .c3:has(:focus-visible) .hand-label-default {
     opacity: 0;
-    transform: translateY(-3px);
+    transform: translateY(-4px);
+    transition: opacity 300ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .c3:hover .hand-label-hover,
-  .c3:has(:focus-visible) .hand-label-hover {
+  .hinted .hand-hint {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
+  }
+  .finger {
+    display: none;
+  }
+  @media (hover: none) {
+    .mouse {
+      display: none;
+    }
+    .finger {
+      display: inline;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .wire-loader svg {
@@ -260,12 +281,7 @@
     }
     .c3.ready:hover canvas,
     canvas:active,
-    .hand-label-default,
-    .hand-label-hover,
-    .c3:hover .hand-label-default,
-    .c3:has(:focus-visible) .hand-label-default,
-    .c3:hover .hand-label-hover,
-    .c3:has(:focus-visible) .hand-label-hover {
+    .hand-hint {
       transform: none !important;
       transition: none !important;
     }
@@ -296,7 +312,7 @@
       align-items: flex-start;
       gap: 0px;
     }
-    .hand-label-wrap {
+    .hand-labels {
       justify-items: start;
     }
     .hand-arrow-bottom {
@@ -318,7 +334,7 @@
       width: 176px;
       height: 176px;
       margin-top: -6px;
-      margin-bottom: 12px;
+      margin-bottom: 26px;
     }
     .hand-note {
       top: calc(100% - 20px);

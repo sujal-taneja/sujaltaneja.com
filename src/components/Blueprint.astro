@@ -1,5 +1,5 @@
 ---
-// Blueprint mode (press x, or ⌘K): the page as a CAD drawing. Whatever is under the pointer gets its width and height
+// Blueprint mode (press x, the compass in the top bar, or ⌘K): the page as a CAD drawing. Whatever is under the pointer gets its width and height
 // drawn as dimension lines. The dashed outlines are in global.css.
 ---
 <div class="bp" data-bp aria-hidden="true">
@@ -37,6 +37,11 @@
   }
 
   document.addEventListener('pointermove', (e) => {
+    pointer = { x: e.clientX, y: e.clientY };
+    measure();
+  });
+  // a finger only points when it taps
+  document.addEventListener('pointerdown', (e) => {
     pointer = { x: e.clientX, y: e.clientY };
     measure();
   });

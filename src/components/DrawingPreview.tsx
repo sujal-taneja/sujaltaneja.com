@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-// The still, and on hovering the row, a short clip of the same drawing being made. The clip ends on the still, and is
-// only downloaded on the first hover. Touch screens and reduced motion keep the still.
+// The still, and a short clip of the same drawing being made. It plays when the row comes into view, and again on
+// hovering it. The clip ends on the still, and is only downloaded when it's needed. Reduced motion keeps the still.
 export default function DrawingPreview({ still, clip, alt }: { still: string; clip: string; alt: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -10,20 +10,27 @@ export default function DrawingPreview({ still, clip, alt }: { still: string; cl
     const v = video.current;
     const row = v?.closest('li');
     if (!v || !row) return;
-    const start = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const play = () => {
+      if (!v.paused && !v.ended) return; // already drawing, let it finish
       v.currentTime = 0;
       v.play().catch(() => {});
     };
-    const stop = () => {
-      v.pause();
-      setPlaying(false);
-    };
-    row.addEventListener('pointerenter', start);
-    row.addEventListener('pointerleave', stop);
+    const hover = (e: PointerEvent) => e.pointerType === 'mouse' && play();
+    // all of it on screen, and not only at the very bottom, where nobody is looking yet
+    const seen = new IntersectionObserver(
+      ([picture]) => {
+        if (picture.isIntersecting) return play();
+        v.pause();
+        setPlaying(false);
+      },
+      { threshold: 0.95, rootMargin: '0px 0px -18% 0px' }
+    );
+    seen.observe(v);
+    row.addEventListener('pointerenter', hover);
     return () => {
-      row.removeEventListener('pointerenter', start);
-      row.removeEventListener('pointerleave', stop);
+      seen.disconnect();
+      row.removeEventListener('pointerenter', hover);
     };
   }, []);
 

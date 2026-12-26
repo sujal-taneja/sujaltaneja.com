@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { navigate } from 'astro:transitions/client';
+import { toggleBlueprint } from '../scripts/blueprint';
 
 export interface CmdItem {
   id: string;
@@ -96,11 +97,6 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
     const cmd = 'curl -L sujaltaneja.com';
     navigator.clipboard?.writeText(cmd).catch(() => {});
     showToast(`copied ${cmd}`);
-  };
-
-  const toggleBlueprint = () => {
-    const on = document.documentElement.classList.toggle('blueprint-mode');
-    showToast(on ? 'blueprint on · press x to exit' : 'blueprint off');
   };
 
   const cycleTheme = () => {

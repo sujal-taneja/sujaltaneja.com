@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Check, Palette } from 'lucide-react';
+import { DraftingCompass, Palette } from 'lucide-react';
+import { toggleBlueprint, watchBlueprint } from '../scripts/blueprint';
 
 export interface NavItem {
   label: string;
@@ -50,12 +51,15 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [petting, setPetting] = useState(false);
+  const [blueprint, setBlueprint] = useState(false);
   const petCountRef = useRef<number | null>(null);
   const petMineRef = useRef<number>(0);
   const petQueueRef = useRef(0);
   const petFlushRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => watchBlueprint(setBlueprint), []);
 
   useEffect(() => {
     const syncScroll = () => setScrolled(window.scrollY > 8);
@@ -450,6 +454,18 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                 )}
               </AnimatePresence>
             </div>
+
+            <button
+              type="button"
+              onClick={toggleBlueprint}
+              aria-pressed={blueprint}
+              aria-label="Blueprint mode"
+              title="blueprint (x)"
+              className="-m-1.5 flex cursor-pointer items-center p-2.5 transition-colors hover:text-[var(--ink)] sm:m-0 sm:p-1"
+              style={{ color: blueprint ? 'var(--accent)' : 'var(--faint)' }}
+            >
+              <DraftingCompass size={15} />
+            </button>
 
             <button
               type="button"

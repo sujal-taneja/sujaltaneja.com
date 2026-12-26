@@ -219,6 +219,8 @@ const SIDES = [66, 134];
 </style>
 
 <script>
+  import { cubeShow } from '../scripts/cube-show';
+
   const WAIT = 2000; // the line has to be on screen this long
   const TALK = 5500;
   let said = false; // back on this page from another one the cat is just there, a reload starts over
@@ -258,8 +260,11 @@ const SIDES = [66, 134];
       ([line]) => {
         clearTimeout(coming);
         if (!line.isIntersecting) return;
-        coming = wait(said ? 500 : WAIT, () => {
+        coming = wait(said ? 500 : WAIT, async () => {
           seen.disconnect();
+          // one at a time: the cube first, unless it is out of sight and waits itself
+          if (cubeShow.state !== 'over') await Promise.race([cubeShow.over, new Promise((r) => wait(5000, () => r(0)))]);
+          if (signal.aborted) return;
           on('up');
           wait(still ? 0 : 1000, () => on('calm')); // it's up, from here on it can stretch
           if (said) return;

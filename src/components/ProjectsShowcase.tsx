@@ -24,10 +24,10 @@ export interface ProjectCardData {
   };
 }
 
-// -small ones are 3x the size they show at here, the project pages use the full pictures
+// These two are only the headline, big enough to read here. The project pages show the whole picture
 const PREVIEW_IMAGES: Record<ProjectCardData['previewType'], string> = {
-  tardi: '/previews/tardi-small.webp',
-  dendro: '/previews/dendro-small.webp',
+  tardi: '/previews/tardi-headline.webp',
+  dendro: '/previews/dendro-headline.webp',
   xchat: '/previews/xchat.webp',
   meow: '/previews/meow.svg',
   isthatcat: '/previews/isthatcat-small.webp',
@@ -104,7 +104,7 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
             <div className="flow-root sm:flex sm:items-start sm:justify-between sm:gap-8">
               <div
                 data-morph-image={p.slug}
-                className={`float-right mt-1 mb-2 ml-4 aspect-[16/10] w-[124px] overflow-hidden rounded-[10px] border sm:order-last sm:float-none sm:m-0 sm:shrink-0 sm:rounded-xl ${isExplorer ? 'sm:w-44' : 'sm:w-40'}`}
+                className={`float-right mt-1 mb-2 ml-4 aspect-[16/10] w-[144px] overflow-hidden rounded-[10px] border sm:order-last sm:float-none sm:m-0 sm:shrink-0 sm:rounded-xl ${isExplorer ? 'sm:w-64' : 'sm:w-52'}`}
                 style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface)' }}
               >
                 {p.previewType === 'xchat' ? (

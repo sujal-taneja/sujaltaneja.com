@@ -190,7 +190,7 @@ export function cubeStage(logic, bin) {
     }
     run();
   }
-  function scramble(count) {
+  function scramble(count, duration) {
     var n = count || 10;
     var lastFace = history.length ? history[history.length - 1][0] : '';
     for (var i = 0; i < n; i++) {
@@ -198,16 +198,44 @@ export function cubeStage(logic, bin) {
       var f = choices[Math.floor(Math.random() * choices.length)];
       var prime = Math.random() < 0.5;
       lastFace = f;
-      turn(f, prime, { duration: 120, maxQueue: 64 });
+      turn(f, prime, { duration: duration || 120, maxQueue: 64 });
     }
   }
-  function solve() {
+  function solve(duration) {
     if (!history.length) return;
     var undo = history.slice().reverse();
     history.length = 0;
     for (var i = 0; i < undo.length; i++) {
-      turn(undo[i][0], !undo[i][1], { duration: 125, maxQueue: 128, solving: true });
+      turn(undo[i][0], !undo[i][1], { duration: duration || 125, maxQueue: 128, solving: true });
     }
+  }
+
+  // Shows once what it can do: a few turns, and back again. Touching the cube ends it.
+  var showing = null;
+  function show(done) {
+    if (calm.matches || showing || history.length) { done(); return; }
+    showing = { done: done, solving: false, rest: 0 };
+    scramble(7, 210);
+  }
+  function showOn() {   // after every frame
+    if (!showing || showing.rest || turning || queue.length) return;
+    if (showing.solving) { endShow(); return; }
+    showing.rest = setTimeout(function () {
+      if (!showing) return;
+      showing.rest = 0; showing.solving = true;
+      solve(190);
+    }, 550);
+  }
+  function endShow() {
+    if (!showing) return;
+    var was = showing;
+    showing = null;
+    clearTimeout(was.rest);
+    // the turns it didn't get to are dropped, and the rest can still be undone with a double click
+    if (was.solving) history = queue.map(function (t) { return [t[0], !t[1]]; }).reverse();
+    else history.length -= queue.length;
+    queue.length = 0;
+    was.done();
   }
   function start() {
     var t = queue.shift(), ax = AX[t[0]];
@@ -250,7 +278,7 @@ export function cubeStage(logic, bin) {
 
   var on = {
     pointerenter: function () { if (!calm.matches && !drag && !turning) { idle = true; idleFrom = performance.now(); run(); } },
-    pointerdown: function (e) { drag = { x: e.clientX, y: e.clientY, moved: 0 }; idle = false; idleFrom = 0; try { el.setPointerCapture(e.pointerId); } catch (x) {} run(); },
+    pointerdown: function (e) { endShow(); drag = { x: e.clientX, y: e.clientY, moved: 0 }; idle = false; idleFrom = 0; try { el.setPointerCapture(e.pointerId); } catch (x) {} run(); },
     pointermove: function (e) {
       if (!drag) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -260,13 +288,13 @@ export function cubeStage(logic, bin) {
     pointerup: function (e) { if (drag && drag.moved < 6) { var f = pick(e); if (f) turn(f, e.shiftKey); if (e.pointerType === 'touch' && logic.cubeTapped) logic.cubeTapped(); } drag = null; if (!calm.matches) { idle = true; run(); } },
     pointercancel: function () { drag = null; if (!calm.matches) { idle = true; run(); } },
     dblclick: function () { if (history.length >= 4) solve(); else scramble(10); },
-    keydown: function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return; var f = e.key.toUpperCase(); if (AX[f]) { e.preventDefault(); idle = false; turn(f, e.shiftKey); } }
+    keydown: function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return; var f = e.key.toUpperCase(); if (AX[f]) { e.preventDefault(); endShow(); idle = false; turn(f, e.shiftKey); } }
   };
 
   function tick(now) {
     raf = gl && !gl.isContextLost() ? requestAnimationFrame(tick) : 0;
     if (!raf) return;
-    try { draw(now); } catch (x) { broken = true; halt(); }
+    try { draw(now); showOn(); } catch (x) { broken = true; halt(); }
     if (!idle && !turning && !queue.length && !drag && Math.abs(scrollVel) <= 0.00005) halt();   // rest when nothing moves
   }
   function run() { if (el && inView && !raf && wake()) { last = performance.now(); raf = requestAnimationFrame(tick); } }
@@ -288,6 +316,8 @@ export function cubeStage(logic, bin) {
     turn: turn,
     scramble: scramble,
     solve: solve,
-    stop: function () { window.removeEventListener('scroll', onScroll); halt(); seen.disconnect(); hold(null); }
+    show: show,
+    endShow: endShow,
+    stop: function () { endShow(); window.removeEventListener('scroll', onScroll); halt(); seen.disconnect(); hold(null); }
   };
 }
