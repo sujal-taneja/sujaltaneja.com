@@ -34,13 +34,13 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
             <div class="under">
               <a class="singer" data-singer target="_blank" rel="noopener noreferrer"></a>
               <div class="keys">
-                <button type="button" data-prev aria-label="previous song" title="previous (←)">
+                <button type="button" data-prev aria-label="previous song" data-tip="previous" data-tip-keys="left" data-tip-stay>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z" /></svg>
                 </button>
-                <button type="button" class="play" data-play aria-label="play" title="play (space)">
+                <button type="button" class="play" data-play aria-label="play" data-tip="play" data-tip-keys="space" data-tip-stay>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-off" d="M7.5 4.8v14.4L19.5 12z" /><path class="is-on" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z" /></svg>
                 </button>
-                <button type="button" data-next aria-label="next song" title="next (→)">
+                <button type="button" data-next aria-label="next song" data-tip="next" data-tip-keys="right" data-tip-stay>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 5H18v14h-2.4zM4 5l10.5 7L4 19z" /></svg>
                 </button>
               </div>
@@ -199,7 +199,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       play.toggleAttribute('data-on', busy());
       play.toggleAttribute('data-wait', busy() && !playing);
       play.setAttribute('aria-label', busy() ? 'pause' : 'play');
-      play.title = `${busy() ? 'pause' : 'play'} (space)`;
+      play.dataset.tip = busy() ? 'pause' : 'play';
     }
 
     /** The handwriting next to the buttons. On a phone the playlist takes its place when there's nothing to say */
@@ -721,7 +721,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       const link = el<HTMLAnchorElement>('singer');
       link.textContent = singer(song);
       link.href = song.url;
-      link.title = `${song.title}, ${song.artist}, on spotify`;
+      link.dataset.tip = `${song.title}, ${song.artist}, on spotify`;
       // the small one is already there from the dial, the sharp one takes a moment
       cover.src = song.image;
       cover.hidden = false;
@@ -980,7 +980,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
           button.type = 'button';
           const date = new Date(`${month.id}-15T12:00:00`);
           button.textContent = month.id === 'now' ? 'now' : date.toLocaleDateString('en-US', { month: 'short' }).toLowerCase();
-          button.title = month.id === 'now' ? 'these days' : date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toLowerCase();
+          button.dataset.tip = month.id === 'now' ? 'these days' : date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toLowerCase();
           button.setAttribute('aria-pressed', String(i === 0));
           button.addEventListener('click', (e) => {
             for (const other of row.children) other.setAttribute('aria-pressed', String(other === button));

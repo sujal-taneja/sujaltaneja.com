@@ -1,6 +1,5 @@
 ---
 // The clock, the radio, the library, curl, rss and llms.txt in the footer. Only curl has a tooltip, since the word alone doesn't say what it does.
-// It uses .whisper-tip from global.css and opens on hover or keyboard focus.
 // The feed only has notes in it, so rss only shows on the notes pages.
 const onNotes = /^\/notes(\/|$)/.test(Astro.url.pathname);
 const onRadio = /^\/radio(\/|$)/.test(Astro.url.pathname);
@@ -15,12 +14,9 @@ const onRadio = /^\/radio(\/|$)/.test(Astro.url.pathname);
 )}
 <a href="/library" class="u-link tap" style="color: var(--faint);">library</a>
 <span class="dot">·</span>
-<span class="tip-host">
-  <button type="button" data-copy-text="curl -L sujaltaneja.com" aria-describedby="curl-tip" class="u-link tap cursor-pointer border-0 bg-transparent p-0" style="color: var(--faint);">
-    curl
-  </button>
-  <span id="curl-tip" role="tooltip" data-copy-label class="whisper-tip">this site, in your terminal. click to copy</span>
-</span>
+<button type="button" data-copy-text="curl -L sujaltaneja.com" data-tip="this site, in your terminal. click to copy" aria-description="copies a command that shows this site in your terminal" class="u-link tap cursor-pointer border-0 bg-transparent p-0" style="color: var(--faint);">
+  curl
+</button>
 <span class="dot">·</span>
 {onNotes && (
   <>
@@ -57,16 +53,5 @@ const onRadio = /^\/radio(\/|$)/.test(Astro.url.pathname);
   }
   .clock {
     white-space: nowrap;
-  }
-  .tip-host {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-  }
-  .whisper-tip {
-    bottom: 100%;
-    /* sticks out no further than llms.txt does, or the page would scroll sideways */
-    right: -56px;
-    margin-bottom: 10px;
   }
 </style>

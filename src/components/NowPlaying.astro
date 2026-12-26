@@ -65,7 +65,8 @@
       el('status').textContent = song.playing ? 'playing right now' : `last played, ${ago(song.playedAt!)}`;
       for (const key of ['title', 'artist'] as const) {
         el(key).textContent = song[key];
-        el(key).title = song[key];
+        el(key).dataset.tip = song[key];
+        el(key).dataset.tipCut = '';
       }
       const image = el<HTMLImageElement>('image');
       if (song.image && image.src !== song.image) image.src = song.image;

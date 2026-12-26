@@ -310,7 +310,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                 aria-expanded={pickerOpen}
                 aria-haspopup="dialog"
                 aria-label="Catppuccin theme and accent"
-                title={`catppuccin ${theme} · ${accent}`}
+                data-tip={`catppuccin ${theme} · ${accent}`}
                 className="-m-1.5 flex cursor-pointer items-center gap-1.5 p-2.5 transition-colors hover:text-[var(--ink)] sm:m-0 sm:p-1"
                 style={{ color: pickerOpen ? 'var(--ink)' : 'var(--faint)' }}
               >
@@ -400,7 +400,6 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                           <button
                             key={a.id}
                             type="button"
-                            title={a.label}
                             aria-label={`Accent ${a.label}`}
                             aria-pressed={active}
                             onClick={() => selectAccent(a.id)}
@@ -470,7 +469,8 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
               onClick={toggleBlueprint}
               aria-pressed={blueprint}
               aria-label="Blueprint mode"
-              title="blueprint (x)"
+              data-tip="blueprint"
+              data-tip-keys="x"
               className="-m-1.5 flex cursor-pointer items-center p-2.5 transition-colors hover:text-[var(--ink)] sm:m-0 sm:p-1"
               style={{ color: blueprint ? 'var(--accent)' : 'var(--faint)' }}
             >
@@ -481,7 +481,8 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
               type="button"
               onClick={openCmdK}
               aria-label="Open command palette"
-              title="Command palette (⌘K)"
+              data-tip="search"
+              data-tip-keys="mod k"
               className="u-link font-mono-code hidden cursor-pointer text-[12px] sm:inline-block"
               style={{ color: 'var(--faint)' }}
             >
