@@ -1,6 +1,6 @@
 // What the radio (/radio) and its strip on the homepage share.
 
-export type Song = { id: string; title: string; artist: string; image: string; large: string; url: string };
+export type Song = { id: string; title: string; artist: string; image: string; large: string; url: string; ms?: number };
 export type Playback = { playingURI?: string; isPaused: boolean; duration: number; position: number };
 export type Player = {
   addListener(name: 'playback_update', run: (e: { data: Playback }) => void): void;
@@ -9,6 +9,7 @@ export type Player = {
   play(): void;
   pause(): void;
   resume(): void;
+  seek(seconds: number): void;
   destroy(): void;
 };
 export type SpotifyApi = {
