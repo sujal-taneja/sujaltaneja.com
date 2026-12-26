@@ -18,10 +18,10 @@ import site from '../content/site.json';
       currently
       <img src="/emojis/typingcat.webp" alt="" aria-hidden="true" width={30} height={30} loading="lazy" decoding="async" class="h-[30px] w-[30px] rounded select-none" />
     </h2>
-    <ul class="lead">
-      <li>looking for new-grad software engineering roles</li>
-      <li>building <a href="/projects/tardi" class="prose-link">tardi</a></li>
-      <li>writing <a href="/notes" class="prose-link">notes</a> when debugging something interesting</li>
+    <ul class="txt">
+      <li><span>looking for new-grad software engineering roles</span></li>
+      <li><span>building <a href="/projects/tardi" class="prose-link">tardi</a></span></li>
+      <li><span>writing <a href="/notes" class="prose-link">notes</a> when debugging something interesting</span></li>
     </ul>
   </section>
 
@@ -51,8 +51,8 @@ import site from '../content/site.json';
     </div>
   </section>
 
-  <section class="row last">
-    <p class="big big-small thanks">thanks for stopping by <span class="heart">&lt;3</span></p>
+  <section class="last">
+    <p class="font-hand thanks">thanks for stopping by <span class="heart">&lt;3</span></p>
   </section>
   <CoverFan />
 </Base>
@@ -67,7 +67,7 @@ import site from '../content/site.json';
     max-width: 30em;
   }
   .first {
-    margin-top: max(26px, 34 * var(--u));
+    margin-top: 48px;
   }
   .lately {
     position: relative;
@@ -83,9 +83,24 @@ import site from '../content/site.json';
   }
   ul {
     display: grid;
-    gap: max(8px, 10 * var(--u));
+    gap: 8px;
+    margin: 0;
     padding: 0;
     list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  li::before {
+    content: '';
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    translate: 0 -2px;
   }
   .listening {
     display: grid;
@@ -99,11 +114,17 @@ import site from '../content/site.json';
     display: none;
   }
   .last {
-    display: block;
-    padding-bottom: 0;
+    margin-top: 60px;
+  }
+  .thanks {
+    margin: 0;
+    color: var(--ink);
+    font-size: 32px;
+    line-height: 1.2;
   }
   .heart {
     display: inline-block;
+    color: var(--accent);
     transition: transform 150ms ease;
   }
   .heart:hover {

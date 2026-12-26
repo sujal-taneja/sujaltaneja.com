@@ -207,7 +207,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme][data-accent] {
   --cube-body: #11111b;
   color-scheme: dark;
 }
-/* The other pages are for reading, so there the same blue is darker and almost without its grid */
+/* The other pages are for reading, so there the same blue is darker */
 @media screen {
   html.quiet[data-theme="blue"]:not(.blueprint-mode)[data-accent] {
     --surface2: #7f94dc;
@@ -217,8 +217,6 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme][data-accent] {
     --mantle: #132562;
     --crust: #0e1b4a;
     --line: #37539f;
-    --grid: rgb(255 255 255 / 0.028);
-    --grid-fine: transparent;
   }
 }
 /* over another theme it brings its own accent */
@@ -226,10 +224,13 @@ html.blueprint-mode[data-theme]:not([data-theme="blue"])[data-accent] {
   --accent: var(--yellow);
 }
 
-/* The sizes of the whole site. --u is one pixel on a page 1408 wide, and shrinks with the window */
+/* The sizes of the whole site. --u is one pixel of the drawings, which are 1408 wide, and shrinks with the page */
 :root {
   --pad: clamp(16px, 4.2vw, 64px);
-  --wide: min(1408px, 100vw - 2 * var(--pad));
+  --site: 1240px;
+  --wide: min(var(--site), 100vw - 2 * var(--pad));
+  --main: var(--wide); /* how much of it the page itself uses */
+  --round: 14px;
   --u: calc(var(--wide) / 1408);
   --grid: rgb(180 190 254 / 0.055);
   --grid-fine: rgb(180 190 254 / 0.022);
@@ -392,7 +393,7 @@ a[aria-current="page"] > .nav-link-inner {
 /* ---- The look every page shares: big tight names, thick lines, readable text ---- */
 .wrap {
   width: 100%;
-  max-width: calc(1408px + 2 * var(--pad));
+  max-width: calc(var(--site) + 2 * var(--pad));
   margin-inline: auto;
   padding-inline: var(--pad);
 }
@@ -478,7 +479,7 @@ a[aria-current="page"] > .nav-link-inner {
   letter-spacing: -0.015em;
 }
 
-/* a line across the page with the name of what comes under it */
+/* a part of the page with its name on top. The line above it is only for parts that share a screen */
 .sec {
   margin-top: max(56px, 84 * var(--u));
   border-top: var(--rule);
@@ -521,6 +522,41 @@ a[aria-current="page"] > .nav-link-inner {
   .row {
     grid-template-columns: calc(310 * var(--u)) minmax(0, 1fr);
   }
+}
+
+/* The pages to read: one column in the middle, everything under each other, space instead of lines */
+html.narrow {
+  --main: min(800px, 100vw - 2 * var(--pad));
+}
+html.narrow:not(.blueprint-mode) body {
+  background: var(--bg);
+}
+.narrow main {
+  max-width: calc(800px + 2 * var(--pad));
+}
+.narrow .row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0;
+  border: 0;
+}
+.narrow .row + .row,
+.narrow .sec {
+  margin-top: 56px;
+  border: 0;
+}
+.narrow .sec-top {
+  padding: 0 0 18px;
+}
+.narrow :is(.row > h2, .sec-top) {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.narrow :is(.txt, .lead) {
+  max-width: 680px;
 }
 
 /* the first stop of the keyboard, only there while it's on it */
@@ -675,6 +711,12 @@ main:focus {
 .font-hand {
   font-family: "Caveat", cursive;
 }
+/* the small line under a name */
+.hand {
+  color: var(--sec);
+  font-size: 23px;
+  line-height: 1.1;
+}
 
 /* The line under "promises" on home draws itself */
 @keyframes drawHandUnderline {
@@ -821,8 +863,13 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
     position: absolute;
     top: 0;
     bottom: 0;
-    right: calc(100% + 40px);
-    left: calc(-1 * var(--in));
+    right: calc(100% + 44px);
+    width: 212px;
+  }
+
+  /* moves the page to the right where the index wouldn't fit beside it */
+  main:has(.toc-desktop) {
+    margin-left: max((100vw - 800px) / 2 - var(--pad), 256px);
   }
 
   .toc-instead {
@@ -984,17 +1031,14 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 }
 .project-rows li {
   display: grid;
-  gap: 22px;
-  padding: 26px 0 30px;
-  border-top: var(--rule);
+  gap: 18px;
   cursor: var(--cursor-pointer, pointer);
 }
-.project-rows li:last-child {
-  padding-bottom: 0;
+.project-rows li + li {
+  margin-top: 52px;
 }
-/* on home the line of the section stands above its name */
-.sec > :is(astro-island, div) > .project-rows > li:first-child {
-  border-top: 0;
+.project-rows .xchat-edges {
+  display: none;
 }
 .project-words .big {
   display: block;
@@ -1039,7 +1083,8 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 .project-open:hover {
   color: var(--accent);
 }
-.is-all .project-open {
+.is-all .project-stack {
+  order: 1;
   flex-basis: 100%;
 }
 .project-picture {
@@ -1047,7 +1092,8 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   display: grid;
   place-items: center;
   overflow: hidden;
-  aspect-ratio: 700 / 300;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--round);
   background: #0c0b0a; /* tardi's own */
 }
 .project-picture > img {
@@ -1062,27 +1108,11 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   outline: 1px solid var(--line-strong);
   outline-offset: -1px;
 }
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   .project-rows li {
-    grid-template-columns: minmax(0, 1fr) calc(700 * var(--u));
-    gap: calc(48 * var(--u));
-    padding: 0;
-  }
-  .project-words {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: calc(28 * var(--u)) 0 calc(24 * var(--u));
-  }
-  .project-picture {
-    aspect-ratio: auto;
-    min-height: calc(272 * var(--u));
-  }
-  .is-all .project-picture {
-    min-height: calc(330 * var(--u));
-  }
-  .project-rows .xchat-edges {
-    display: none;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: center;
+    gap: 40px;
   }
 }
 
@@ -1455,4 +1485,13 @@ a:hover .arrow-right-nudge {
     position: absolute;
     inset: -11px -7px;
   }
+}
+
+/* the headings part it well enough */
+.narrow .prose-body hr {
+  display: none;
+}
+/* In a note the text keeps its reading width, code and pictures may use the whole column */
+.narrow .prose-body > :not(.code-box, figure, table, astro-island) {
+  max-width: 680px;
 }

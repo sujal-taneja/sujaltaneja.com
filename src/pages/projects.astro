@@ -64,11 +64,11 @@ const linkAttrs = (href: string) => (href.startsWith('/') ? { href } : { href, t
 
 <style>
   .list {
-    margin-top: max(26px, 34 * var(--u));
+    margin-top: 44px;
   }
   ul {
     display: grid;
-    gap: 48px calc(48 * var(--u));
+    gap: 48px 40px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -78,6 +78,7 @@ const linkAttrs = (href: string) => (href.startsWith('/') ? { href } : { href, t
     place-items: center;
     aspect-ratio: 1.95;
     overflow: hidden;
+    border-radius: var(--round);
     background: #f1f5f7;
   }
   .dendro img {

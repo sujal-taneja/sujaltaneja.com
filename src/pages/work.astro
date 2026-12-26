@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import Contact from '../components/Contact.astro';
-import DateLine from '../components/DateLine.astro';
 import ImageZoom from '../components/ImageZoom.astro';
 import PageHead from '../components/PageHead.astro';
 import site from '../content/site.json';
@@ -17,60 +16,46 @@ const MARKS = [
 <Base title="work" description="Where Sujal Taneja works, and what he has shipped there: Task Management in Autodesk Fusion.">
   <PageHead title="work">
     <p class="txt">where i&apos;ve worked, and what i shipped there.</p>
-    <Contact slot="side" />
+    <Contact />
   </PageHead>
 
   {site.experience.map((job) => (
-    <section class="sec job">
-      <div class="sides">
-        <div class="who">
-          <h2 class="big big-name company">{job.company}</h2>
-          <p class="lead role">{job.role}, {job.team}</p>
-        </div>
-        <div class="board">
-          <a
-            href="/previews/fusion-kanban.webp"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-astro-prefetch="false"
-            data-zoom
-            class="on-paper block cursor-zoom-in"
-          >
-            <img
-              src="/previews/fusion-kanban.webp"
-              alt="Autodesk Fusion Task Management Kanban board with Backlog, To do, In progress, and Done columns"
-              width={848}
-              height={550}
-              decoding="async"
-              class="block h-auto w-full"
-            />
-          </a>
-          <DateLine text={job.period} />
-        </div>
-        <div class="what">
-          <p class="txt summary">{job.summary}</p>
-          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="group launch">
-            <span class="lead"><span class="u-link u-title">Introducing Task Management for <span class="whitespace-nowrap">Fusion <span class="arrow-nudge">↗</span></span></span></span>
-            <span class="small">{job.launch.source}</span>
-          </a>
-        </div>
-      </div>
+    <section class="job">
+      <h2 class="big big-name">{job.company}</h2>
+      <p class="lead">{job.role}, {job.team}</p>
+      <p class="small">{job.period}</p>
+      <p class="txt summary">{job.summary}</p>
+      <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="group launch">
+        <span class="u-link u-title">Introducing Task Management for <span class="whitespace-nowrap">Fusion <span class="arrow-nudge">↗</span></span></span>
+        <span class="small">{job.launch.source}</span>
+      </a>
+      <a
+        href="/previews/fusion-kanban.webp"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-astro-prefetch="false"
+        data-zoom
+        class="board on-paper block cursor-zoom-in"
+      >
+        <img
+          src="/previews/fusion-kanban.webp"
+          alt="Autodesk Fusion Task Management Kanban board with Backlog, To do, In progress, and Done columns"
+          width={848}
+          height={550}
+          decoding="async"
+          class="block h-auto w-full"
+        />
+      </a>
 
       <ul class="marks">
         {job.highlights.map((text, i) => (
-          <li class="row">
-            <p class="mark">
-              <span class="big big-small">{MARKS[i][0]}</span>
-              <span class="small">{MARKS[i][1]}</span>
-            </p>
+          <li>
+            <h3><b>{MARKS[i][0]}</b> {MARKS[i][1]}</h3>
             <p class="txt">{text}</p>
           </li>
         ))}
-        <li class="row">
-          <h3 class="small">built with</h3>
-          <p class="txt">{job.stack.join(', ')}</p>
-        </li>
       </ul>
+      <p class="small">built with {job.stack.join(', ')}</p>
     </section>
   ))}
 
@@ -79,61 +64,56 @@ const MARKS = [
 
 <style>
   .job {
-    margin-top: max(26px, 34 * var(--u));
-    padding-top: max(22px, 30 * var(--u));
+    margin-top: 48px;
   }
-  .sides {
-    display: grid;
-    gap: 24px calc(48 * var(--u));
+  .lead {
+    margin-top: 6px;
   }
-  .role {
-    margin-top: max(6px, 8 * var(--u));
+  .small {
+    margin: 0;
+  }
+  .lead + .small {
+    margin-top: 4px;
+  }
+  .summary {
+    margin-top: 18px;
   }
   .launch {
-    display: grid;
-    justify-items: start;
-    gap: 10px;
-    margin-top: max(24px, 34 * var(--u));
-    padding-top: max(18px, 26 * var(--u));
-    border-top: var(--rule);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 14px;
+    width: fit-content;
+    margin-top: 14px;
+    color: var(--ink);
+    font-size: max(17px, 19 * var(--u));
+    font-weight: 600;
     text-decoration: none;
   }
+  .board {
+    margin-top: 32px;
+    overflow: hidden;
+    border-radius: var(--round);
+  }
   .marks {
-    margin: max(32px, 40 * var(--u)) 0 0;
+    display: grid;
+    gap: 30px;
+    margin: 40px 0 34px;
     padding: 0;
     list-style: none;
   }
-  .marks .row:last-child {
-    padding-bottom: 0;
-  }
-  .marks .txt {
-    max-width: 37em;
-    color: var(--ink);
-  }
-  .mark {
-    display: grid;
-    align-content: start;
-    gap: max(6px, 8 * var(--u));
-    margin: 0;
-  }
   h3 {
-    margin: 0;
-    font-weight: 600;
-    line-height: max(24.6px, 30.4 * var(--u));
+    margin: 0 0 6px;
+    color: var(--sec);
+    font-size: max(15.5px, 18 * var(--u));
+    font-weight: 500;
+    line-height: 1.35;
   }
-  @media (min-width: 900px) {
-    .sides {
-      grid-template: 'board who' auto 'board what' 1fr / calc(660 * var(--u)) minmax(0, 1fr);
-      row-gap: max(14px, 20 * var(--u));
-    }
-    .board {
-      grid-area: board;
-    }
-    .who {
-      grid-area: who;
-    }
-    .what {
-      grid-area: what;
-    }
+  h3 b {
+    margin-right: 6px;
+    color: var(--ink);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 </style>

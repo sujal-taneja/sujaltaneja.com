@@ -16,7 +16,7 @@ const total = top.length + rest.length;
 ---
 <Base title="library" description={`${total} manhwas Sujal Taneja would tell you to read.`} image="/og-library.jpg">
   <PageHead title="library">
-    <p class="txt">my top recommendations. 20,000+ chapters, then i stopped counting.</p>
+    <p class="txt">my top recommendations. <span class="font-hand counted">20,000+ chapters, then i stopped counting</span></p>
 
     <!-- shuffles through the covers and lands on one. the row keeps its height, so nothing moves -->
     <div class="flex min-h-[66px] items-center gap-5" data-picker>
@@ -28,7 +28,7 @@ const total = top.length + rest.length;
         <img data-pick-cover alt="" width={44} height={64} class="pick-cover shrink-0" />
         <span class="min-w-0">
           <span data-pick-title class="line-clamp-2 text-[16px] leading-tight font-semibold" style="color: var(--ink);"></span>
-          <span data-pick-line class="mt-1 block truncate text-[15px] leading-tight" style="color: var(--accent);"></span>
+          <span data-pick-line class="font-hand block truncate text-[20px] leading-tight" style="color: var(--accent);"></span>
         </span>
       </a>
       <span class="sr-only" role="status" data-pick-status></span>
@@ -75,8 +75,8 @@ const total = top.length + rest.length;
     <p class="text-[15px]" style="color: var(--faint);">
       covers belong to their artists and publishers. each one links to the series.
     </p>
-    <p class="small flex items-center gap-2.5 whitespace-nowrap select-none" aria-hidden="true">
-      to be continued... (=^･ω･^=)
+    <p class="flex items-center gap-2.5 whitespace-nowrap select-none" style="color: var(--sec);" aria-hidden="true">
+      <span class="font-hand text-[24px] leading-none">to be continued...</span> (=^･ω･^=)
     </p>
   </div>
 </Base>
@@ -171,6 +171,13 @@ const total = top.length + rest.length;
     opacity: 0.9;
     transform: translateY(-1px);
   }
+  .counted {
+    display: inline-block;
+    margin-left: 4px;
+    font-size: 23px;
+    line-height: 1;
+    rotate: -1.5deg;
+  }
   .result[hidden] {
     display: none;
   }
@@ -200,6 +207,7 @@ const total = top.length + rest.length;
     display: block;
     height: auto;
     aspect-ratio: 230 / 337;
+    border-radius: 6px;
     object-fit: cover;
     background: var(--surface-2);
     transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -221,22 +229,18 @@ const total = top.length + rest.length;
 
   .top {
     display: grid;
-    column-gap: calc(60 * var(--u));
-    margin-top: max(26px, 34 * var(--u));
-  }
-  .top li {
-    border-top: var(--rule);
+    gap: 36px 40px;
+    margin-top: 44px;
   }
   .top .book {
     display: flex;
-    gap: max(18px, 28 * var(--u));
+    gap: 20px;
     height: 100%;
-    padding: max(22px, 32 * var(--u)) 0;
   }
   .top .cover {
     flex-shrink: 0;
     align-self: start;
-    width: max(118px, 160 * var(--u));
+    width: 124px;
   }
   .about {
     display: flex;
@@ -249,10 +253,6 @@ const total = top.length + rest.length;
     margin-top: auto;
   }
 
-  .rest {
-    /* the covers above it already leave some room */
-    margin-top: max(34px, 52 * var(--u));
-  }
   .rest ul {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -273,11 +273,6 @@ const total = top.length + rest.length;
     .rest ul {
       grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 36px 22px;
-    }
-  }
-  @media (min-width: 1100px) {
-    .rest ul {
-      grid-template-columns: repeat(8, minmax(0, 1fr));
     }
   }
   @media (prefers-reduced-motion: reduce) {

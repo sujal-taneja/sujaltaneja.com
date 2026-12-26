@@ -117,7 +117,6 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     display: flex;
     flex-direction: column;
     height: var(--s);
-    border-top: var(--rule);
   }
   ul {
     display: flex;
@@ -196,6 +195,7 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     height: min(58vw, var(--s) - 372px);
     min-height: 120px;
     overflow: hidden;
+    border-radius: var(--round);
     background: #0c0b0a; /* tardi's own */
     clip-path: inset(100% 0 0);
     pointer-events: none;

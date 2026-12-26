@@ -82,6 +82,7 @@ const job = site.experience[0];
     flex-direction: column;
     min-height: calc(100svh - 61px);
     margin-top: 0;
+    border-top: 0;
     padding-bottom: 32px;
   }
   .sides {
@@ -96,13 +97,16 @@ const job = site.experience[0];
   }
   .last .sec.notes {
     margin-top: 0;
+    border-top: 0;
   }
   .last .sec.more {
     margin-top: max(40px, 48 * var(--u));
+    border-top: 0;
   }
   .board {
     display: block;
     overflow: hidden;
+    border-radius: var(--round);
   }
   .board img {
     display: block;
@@ -173,8 +177,7 @@ const job = site.experience[0];
     .more > :global(.shelf) {
       width: 100%;
       margin-top: 40px;
-      padding-top: 36px;
-      border-top: var(--rule);
+      padding-top: 0;
     }
   }
   @media (min-width: 900px) {

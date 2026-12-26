@@ -11,7 +11,7 @@
   <span class="text">
     <span class="status">
       <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span data-now-status></span>
+      <span class="font-hand" data-now-status></span>
     </span>
     <span class="line title" data-now-title></span>
     <span class="line artist" data-now-artist></span>
@@ -117,18 +117,15 @@
     display: flex;
     align-items: center;
     gap: 20px;
-    width: 100%;
-    padding: 14px;
-    border: 2px solid var(--line-strong);
-    background: var(--surface);
-    transition: border-color 200ms ease;
+    width: fit-content;
+    max-width: 100%;
+    text-decoration: none;
   }
   .now[hidden] {
     display: none;
   }
-  .now:hover,
-  .now:focus-visible {
-    border-color: var(--accent);
+  .now:hover .title {
+    color: var(--accent);
   }
   .sleeve {
     position: relative;
@@ -162,7 +159,7 @@
     box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
     /* two soft shines so the spin is visible, grooves, then the label */
     background:
-      radial-gradient(circle, var(--surface) 0 5%, var(--accent) 5.5% 30%, transparent 30.5%),
+      radial-gradient(circle, var(--bg) 0 5%, var(--accent) 5.5% 30%, transparent 30.5%),
       conic-gradient(transparent 0 8%, rgb(255 255 255 / 0.22) 14%, transparent 20% 58%, rgb(255 255 255 / 0.22) 64%, transparent 70%),
       repeating-radial-gradient(circle, #15151c 0 1.5px, #24242e 1.5px 3px);
     animation: now-spin 2.4s linear infinite paused;
@@ -184,11 +181,9 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    padding-right: 26px;
-    font-size: 15px;
-    font-weight: 500;
-    line-height: 1.3;
-    color: var(--faint);
+    font-size: 21px;
+    line-height: 1.1;
+    color: var(--sec);
   }
   .now[data-playing] .status {
     color: var(--accent);
@@ -231,6 +226,7 @@
     letter-spacing: -0.015em;
     line-height: 1.35;
     color: var(--ink);
+    transition: color 150ms ease;
   }
   .artist {
     font-size: 15px;
@@ -256,12 +252,12 @@
     transform-origin: left;
   }
   .logo {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    width: 21px;
-    height: 21px;
-    fill: var(--ink);
+    flex-shrink: 0;
+    align-self: center;
+    width: 22px;
+    height: 22px;
+    margin-left: 10px;
+    fill: var(--sec);
   }
   @keyframes now-spin {
     to {

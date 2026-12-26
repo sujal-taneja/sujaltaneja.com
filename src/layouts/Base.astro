@@ -97,7 +97,7 @@ const cmdItems: CmdItem[] = [
 ---
 <!doctype html>
 {/* home is loud. The other pages are about what's on them, so their titles, lines and colours step back */}
-<html lang="en" class:list={[path !== '/' && 'quiet']} data-theme="blue" data-accent="yellow">
+<html lang="en" class:list={[path !== '/' && 'quiet', path !== '/' && path !== '/radio' && 'narrow']} data-theme="blue" data-accent="yellow">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />

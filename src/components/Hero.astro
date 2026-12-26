@@ -78,7 +78,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
       </li>
     </ol>
     <p class="made">
-      cube made in fusion <span aria-hidden="true">·</span> <button type="button" data-play>play with it</button>
+      <span class="font-hand hand">cube made in fusion</span> <span aria-hidden="true">·</span> <button type="button" data-play>play with it</button>
       <span class="how" data-how><span class="mouse">click a face to turn it, right click takes it apart</span><span class="finger">tap a face to turn it</span></span>
     </p>
   </div>
@@ -591,6 +591,10 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     font-weight: 500;
     white-space: nowrap;
   }
+  .made .hand {
+    font-size: 21px;
+    line-height: 1;
+  }
   .made button {
     border: 0;
     padding: 0;
@@ -611,6 +615,8 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     position: absolute;
     left: 0;
     top: calc(100% + 2px);
+    max-width: calc(100vw - 2 * var(--pad));
+    overflow: hidden;
     opacity: 0;
     transition: opacity 300ms ease;
   }
