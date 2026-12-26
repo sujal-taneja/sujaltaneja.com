@@ -158,11 +158,21 @@ const cmdItems: CmdItem[] = [
         var cs = getComputedStyle(document.documentElement);
         var base = cs.getPropertyValue('--base').trim() || '#1e1e2e';
         var accent = cs.getPropertyValue('--accent').trim() || '#cba6f7';
+        // Blue brings a dark line for them, or they would have the colour of the page: a white arrow, and paws in the accent.
+        // It is drawn outside the shape, to keep the light part big. The other themes have none
+        var line = cs.getPropertyValue('--cursor-line').trim();
+        var outside = line && '2.6" paint-order="stroke';
+        var arrowFill = line ? cs.getPropertyValue('--text').trim() : base;
+        var pawFill = line ? accent : base;
+        var ink = line || accent;
         var arrowPath = 'M4.5 3.5C4.5 2.85 5.28 2.52 5.75 2.98L16.35 13.35C16.95 13.94 16.53 14.95 15.7 14.95L10.75 14.95C10.35 14.95 9.97 15.1 9.68 15.37L6.12 18.62C5.48 19.2 4.5 18.75 4.5 17.9Z';
-        var arrowSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="' + arrowPath + '" fill="' + base + '" stroke="' + accent + '" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/></svg>';
-        var pawSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><g transform="rotate(-14 13 13)"><path d="M8.5 22C6.2 21 4.2 18.2 4.2 14.2C4.2 11.2 5.4 8.5 7.4 8.2C8.1 5.6 10.2 4.2 12.6 4.4C14.6 4.2 16.9 5.5 17.8 8.0C20.1 8.3 21.6 11.0 21.4 14.2C21.2 18.2 19.2 21 16.8 22Z" fill="' + base + '" stroke="' + accent + '" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="7.4" cy="11.8" rx="1.45" ry="2.0" transform="rotate(-20 7.4 11.8)" fill="' + accent + '"/><ellipse cx="10.8" cy="8.4" rx="1.55" ry="2.2" transform="rotate(-6 10.8 8.4)" fill="' + accent + '"/><ellipse cx="15.0" cy="8.4" rx="1.55" ry="2.2" transform="rotate(6 15.0 8.4)" fill="' + accent + '"/><ellipse cx="18.3" cy="11.8" rx="1.45" ry="2.0" transform="rotate(20 18.3 11.8)" fill="' + accent + '"/><path d="M9.4 16.2C9.4 14.2 11.0 13.0 12.9 13.0C14.8 13.0 16.4 14.2 16.4 16.2C16.4 17.8 15.2 18.9 13.8 18.9C13.2 18.9 12.9 18.5 12.9 18.5C12.9 18.5 12.6 18.9 12.0 18.9C10.6 18.9 9.4 17.8 9.4 16.2Z" fill="' + accent + '"/></g></svg>';
+        var arrowSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="' + arrowPath + '" fill="' + arrowFill + '" stroke="' + ink + '" stroke-width="' + (outside || '1.65') + '" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+        var pawSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><g transform="rotate(-14 13 13)"><path d="M8.5 22C6.2 21 4.2 18.2 4.2 14.2C4.2 11.2 5.4 8.5 7.4 8.2C8.1 5.6 10.2 4.2 12.6 4.4C14.6 4.2 16.9 5.5 17.8 8.0C20.1 8.3 21.6 11.0 21.4 14.2C21.2 18.2 19.2 21 16.8 22Z" fill="' + pawFill + '" stroke="' + ink + '" stroke-width="' + (outside || '1.6') + '" stroke-linejoin="round"/><ellipse cx="7.4" cy="11.8" rx="1.45" ry="2.0" transform="rotate(-20 7.4 11.8)" fill="' + ink + '"/><ellipse cx="10.8" cy="8.4" rx="1.55" ry="2.2" transform="rotate(-6 10.8 8.4)" fill="' + ink + '"/><ellipse cx="15.0" cy="8.4" rx="1.55" ry="2.2" transform="rotate(6 15.0 8.4)" fill="' + ink + '"/><ellipse cx="18.3" cy="11.8" rx="1.45" ry="2.0" transform="rotate(20 18.3 11.8)" fill="' + ink + '"/><path d="M9.4 16.2C9.4 14.2 11.0 13.0 12.9 13.0C14.8 13.0 16.4 14.2 16.4 16.2C16.4 17.8 15.2 18.9 13.8 18.9C13.2 18.9 12.9 18.5 12.9 18.5C12.9 18.5 12.6 18.9 12.0 18.9C10.6 18.9 9.4 17.8 9.4 16.2Z" fill="' + ink + '"/></g></svg>';
+        var zoomSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><path d="M11 4.8A6.2 6.2 0 1 1 11 17.2A6.2 6.2 0 1 1 11 4.8ZM13.5 15.5L15.5 13.5L21.6 19.6A1.4 1.4 0 0 1 19.6 21.6Z" fill="' + pawFill + '" stroke="' + ink + '" stroke-width="' + outside + '" stroke-linejoin="round"/><path d="M8.2 11H13.8" stroke="' + ink + '" stroke-width="2" stroke-linecap="round"/></svg>';
         document.documentElement.style.setProperty('--cursor-default', 'url("data:image/svg+xml,' + encodeURIComponent(arrowSvg) + '") 4 3, default');
         document.documentElement.style.setProperty('--cursor-pointer', 'url("data:image/svg+xml,' + encodeURIComponent(pawSvg) + '") 9 4, pointer');
+        // the zoomed picture. An empty value takes it away again
+        document.documentElement.style.setProperty('--cursor-zoom', line && 'url("data:image/svg+xml,' + encodeURIComponent(zoomSvg) + '") 11 11, zoom-out');
       }
       function updateMetaThemeColor() {
         var meta = document.querySelector('meta[name="theme-color"]');

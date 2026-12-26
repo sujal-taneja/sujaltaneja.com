@@ -55,53 +55,53 @@ export default function ProjectsShowcase({ projects, mode }: { projects: Project
   return (
     <ul className={`project-rows ${all ? 'is-all' : ''}`}>
       {projects.map((p) => (
-          <li
-            key={p.slug}
-            onClick={(e) => {
-              // someone selecting text isn't asking to open it
-              if (!window.getSelection()?.isCollapsed) return;
-              // links inside the row handle themselves
-              if (!(e.target as HTMLElement).closest('a')) navigate(`/projects/${p.slug}`);
-            }}
-            className="group"
-            style={{ '--project': PROJECT_COLOR[p.previewType] } as React.CSSProperties}
-          >
-            <div className="project-words">
-              <a href={`/projects/${p.slug}`} className="big big-name">
-                {p.title}
-              </a>
-              <p className="txt">{p.plain ?? p.summary}</p>
-              <p className="project-facts">
-                <span className="project-status">
-                  {all && p.status === 'wip' && <img src="/emojis/kirby-vibing.webp" alt="" aria-hidden="true" width={24} height={24} loading="lazy" decoding="async" className="h-6 w-6 select-none" />}
-                  {statusLabel(p)}
+        <li
+          key={p.slug}
+          onClick={(e) => {
+            // someone selecting text isn't asking to open it
+            if (!window.getSelection()?.isCollapsed) return;
+            // links inside the row handle themselves
+            if (!(e.target as HTMLElement).closest('a')) navigate(`/projects/${p.slug}`);
+          }}
+          className="group"
+          style={{ '--project': PROJECT_COLOR[p.previewType] } as React.CSSProperties}
+        >
+          <div className="project-words">
+            <a href={`/projects/${p.slug}`} className="big big-name">
+              {p.title}
+            </a>
+            <p className="txt">{p.plain ?? p.summary}</p>
+            <p className="project-facts">
+              <span className="project-status">
+                {all && p.status === 'wip' && <img src="/emojis/kirby-vibing.webp" alt="" aria-hidden="true" width={24} height={24} loading="lazy" decoding="async" className="h-6 w-6 select-none" />}
+                {statusLabel(p)}
+              </span>
+              {all ? (
+                <span className="project-stack">
+                  {p.stack.map((tech) => (
+                    <span key={tech}>
+                      {LOGOS[tech] && (
+                        <svg className="stack-logo" aria-hidden="true">
+                          <use href={`/logos.svg#${LOGOS[tech]}`} />
+                        </svg>
+                      )}
+                      {tech}
+                    </span>
+                  ))}
                 </span>
-                {all ? (
-                  <span className="project-stack">
-                    {p.stack.map((tech) => (
-                      <span key={tech}>
-                        {LOGOS[tech] && (
-                          <svg className="stack-logo" aria-hidden="true">
-                            <use href={`/logos.svg#${LOGOS[tech]}`} />
-                          </svg>
-                        )}
-                        {tech}
-                      </span>
-                    ))}
-                  </span>
-                ) : (
-                  <span>{p.stack.slice(0, 3).join(', ')}</span>
-                )}
-                {/* the name above is the link for the keyboard and for screen readers */}
-                <a href={`/projects/${p.slug}`} tabIndex={-1} aria-hidden="true" className="project-open">
-                  open <span className="arrow-right-nudge">→</span>
-                </a>
-              </p>
-            </div>
-            <div data-morph-image={p.slug} className="project-picture">
-              <Picture project={p} />
-            </div>
-          </li>
+              ) : (
+                <span>{p.stack.slice(0, 3).join(', ')}</span>
+              )}
+              {/* the name above is the link for the keyboard and for screen readers */}
+              <a href={`/projects/${p.slug}`} tabIndex={-1} aria-hidden="true" className="project-open">
+                open <span className="arrow-right-nudge">→</span>
+              </a>
+            </p>
+          </div>
+          <div data-morph-image={p.slug} className="project-picture">
+            <Picture project={p} />
+          </div>
+        </li>
       ))}
     </ul>
   );

@@ -43,7 +43,7 @@ const before = site.headline.split('promises');
       <li data-layer="0">
         <a href="/projects" class="label" data-label>projects</a>
         <p class="title big big-small">
-          {projects.map((p, i) => <><a href={`/projects/${p.id}`}>{p.data.short ?? p.data.title}</a>{i < projects.length - 1 && ', '}</>)}
+          {projects.map((p, i) => <><a href={`/projects/${p.id}`}>{(p.data.short ?? p.data.title).replaceAll(' ', '\u00a0')}</a>{i < projects.length - 1 && ', '}</>)}
         </p>
       </li>
       <li data-layer="-1">

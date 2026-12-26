@@ -83,31 +83,31 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
 
     {heroImg && (
       <figure>
-      <div data-morph-image={project.id} class:list={['picture', project.id === 'dendro' && 'on-paper']}>
-        {heroClip ? (
-          <video
-            data-hero-clip
-            src={heroClip}
-            poster={heroImg}
-            width={1200}
-            height={548}
-            muted
-            loop
-            playsinline
-            preload="none"
-            aria-label={`${project.data.title} preview`}
-          />
-        ) : (
-          <img
-            src={heroImg}
-            width={heroW}
-            height={heroH}
-            style={heroSmall && `background: url(${heroSmall}) center / 100% 100%`}
-            alt={`${project.data.title} preview`}
-          />
-        )}
-      </div>
-      {project.data.caption && <figcaption class="small">{project.data.caption}</figcaption>}
+        <div data-morph-image={project.id} class:list={['picture', project.id === 'dendro' && 'on-paper']}>
+          {heroClip ? (
+            <video
+              data-hero-clip
+              src={heroClip}
+              poster={heroImg}
+              width={1200}
+              height={548}
+              muted
+              loop
+              playsinline
+              preload="none"
+              aria-label={`${project.data.title} preview`}
+            />
+          ) : (
+            <img
+              src={heroImg}
+              width={heroW}
+              height={heroH}
+              style={heroSmall && `background: url(${heroSmall}) center / 100% 100%`}
+              alt={`${project.data.title} preview`}
+            />
+          )}
+        </div>
+        {project.data.caption && <figcaption class="small">{project.data.caption}</figcaption>}
       </figure>
     )}
   </div>

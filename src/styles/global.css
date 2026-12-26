@@ -199,6 +199,8 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme][data-accent] {
   --sec: var(--subtext0);
   --faint: #cdd7f5;
   --accent-ink: #11111b;
+  /* with this line around them, the arrow is white and the paws are filled with the accent */
+  --cursor-line: var(--crust);
   --grid: rgb(255 255 255 / 0.05);
   --grid-fine: rgb(255 255 255 / 0.022);
   --cube-line: #ffffff;
@@ -636,7 +638,7 @@ main:focus {
   border: 1px solid transparent;
   color: var(--faint);
   font-size: 11.5px;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
 
@@ -1076,7 +1078,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   font-size: 11px;
   line-height: 1.4;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   opacity: 0;
   transition: opacity 140ms ease, color 140ms ease, border-color 140ms ease;
 }
@@ -1147,7 +1149,7 @@ a:hover .arrow-right-nudge {
 
 .heading-anchor-target {
   position: relative;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 
 .heading-anchor-btn {
@@ -1162,7 +1164,7 @@ a:hover .arrow-right-nudge {
   font-weight: 500;
   color: var(--accent);
   opacity: 0;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   vertical-align: baseline;
   transition: opacity 150ms ease;
 }
