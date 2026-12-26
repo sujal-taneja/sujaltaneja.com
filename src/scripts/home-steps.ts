@@ -3,7 +3,7 @@
 // Fixes:
 // - Never hijacks Space on focused buttons/links/summary, never scrolls behind open modals
 // - Handles BOTH discrete notched mouse wheels (without deadlocking) and two-finger trackpad inertia tails
-// - Respects pinch-zoom, horizontal RadioStrip drags ([data-strip]/[data-dial]), and assembled cube drags ([data-together])
+// - Respects pinch-zoom, horizontal RadioStrip drags ([data-strip]/[data-dial]) and sideways drags of the cube
 // - Supports Home/End even mid-animation, guards held ArrowDown/Up repeats, and renders a subtle CAD step rail on desktop.
 import { TOP, stopAt } from './pinned';
 
@@ -307,9 +307,8 @@ export function initHomeSteps(): void {
       // Don't hijack panning while user is pinch-zoomed in
       if (window.visualViewport && window.visualViewport.scale > 1.01) return;
       const el = e.target instanceof Element ? e.target : null;
-      // Respect horizontal RadioStrip drags, and only skip cube canvas when cube is assembled for interactive play
+      // Respect horizontal RadioStrip drags. On the cube a swipe up or down still goes on, sideways it spins
       if (el?.closest('[data-strip], [data-dial]')) return;
-      if (el?.closest('canvas') && hero.hasAttribute('data-together')) return;
       if (!getStops().length) return;
       touchStartY = e.touches[0].clientY;
       touchStartX = e.touches[0].clientX;

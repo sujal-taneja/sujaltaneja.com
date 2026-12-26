@@ -96,7 +96,7 @@ export function cubeStage(logic, bin) {
   var GAP = 2.5;                                    // between two layers
   var apart = 0, open = false;                      // how far apart it is, and whether it should be
   var front = 1, ink = [1, 1, 1];                   // the layer in colour (1 is the top one), and how much colour each has
-  var DIST = 31;                                    // from the eye to the middle of the cube, leaves room for the words around it
+  var eye = function () { return 26.5 + 10.5 * apart; };  // how far away it stands, further off when it's apart so all of it fits
   var el, paint, buf, gl, prog, lines, ids, noVao, U = {}, raf = 0, last = 0, idle = false, spin = 0, broken = false;
   var SPIN = 12; // seconds
   var queue = [], turning = null, drag = null, inView = true;
@@ -181,7 +181,7 @@ export function cubeStage(logic, bin) {
     else if (!drag && !open) {
       spin += real;
       if (spin >= SPIN) idle = false;
-      else view = qn(qm(qa([0, 1, 0], dt * 0.18 * Math.min(1, (SPIN - spin) / 2)), view));
+      else view = qn(qm(view, qa([0, 1, 0], dt * 0.18 * Math.min(1, (SPIN - spin) / 2)))); // around its own middle, so it stays upright
     }
     if (!drag && Math.abs(scrollVel) > 0.00005) {
       view = qn(qm(qa([0.85, 0.52, 0], scrollVel * dt * 60), view));
@@ -198,7 +198,7 @@ export function cubeStage(logic, bin) {
     // every piece, `each` says which and how
     var pieces = function (each) {
       gl.useProgram(prog);
-      gl.uniform2f(U.uProj, f * h / w, f); gl.uniform1f(U.uDist, DIST);
+      gl.uniform2f(U.uProj, f * h / w, f); gl.uniform1f(U.uDist, eye());
       parts.forEach(function (p, i) {
         var layer = Math.round(p.at[2]);
         gl.uniform1f(U.uInk, ink[layer + 1]);
@@ -250,16 +250,6 @@ export function cubeStage(logic, bin) {
     gl.bindVertexArray(null);
     paint.clearRect(0, 0, w, h);
     paint.drawImage(buf, 0, 0);
-    if (logic.moved) logic.moved([1, 0, -1].map(function (layer) {
-      // where its line starts: on the outermost tile of its right side, so it never crosses the cube
-      var up = layer * (CUBIE + GAP * apart), side = CUBIE + 0.95;
-      var at = function (p) {
-        var c = qv(vt, p), z = DIST - c[2];
-        return [(c[0] * f * ch / cw / z * 0.5 + 0.5) * cw, (0.5 - c[1] * f / z * 0.5) * ch];
-      };
-      var a = at([side, CUBIE, up]), b = at([side, -CUBIE, up]);
-      return a[0] > b[0] ? a : b;
-    }), apart);
   }
 
   // Goes a step closer to being apart or together. It only comes apart once it's solved
@@ -288,6 +278,7 @@ export function cubeStage(logic, bin) {
     open = to;
     if (atOnce) {
       apart = to && !queue.length && !turning ? 1 : 0;
+      if (!to) ink = [1, 1, 1];
       if (apart) { view = SHOWN; ink = [0, 1, 2].map(function (i) { return i === front + 1 ? 1 : 0; }); }
     }
     if (logic.opened) logic.opened(to);
@@ -353,7 +344,7 @@ export function cubeStage(logic, bin) {
     var r = el.getBoundingClientRect(), f = Math.tan(FOV / 2);
     var x = ((e.clientX - r.left) / r.width) * 2 - 1, y = 1 - ((e.clientY - r.top) / r.height) * 2;
     var inv = qc(qm(view, TILT));
-    var o = qv(inv, [0, 0, DIST]), d = qv(inv, [x * f * r.width / r.height, y * f, -1]);
+    var o = qv(inv, [0, 0, eye()]), d = qv(inv, [x * f * r.width / r.height, y * f, -1]);
     var best = null;
     parts.forEach(function (p) {
       var c = p.at.map(function (v) { return v * CUBIE; }), t0 = -1e9, t1 = 1e9, ax = -1, sg = 0;
@@ -375,7 +366,7 @@ export function cubeStage(logic, bin) {
   function layerAt(e) {
     var r = el.getBoundingClientRect(), f = Math.tan(FOV / 2);
     var x = ((e.clientX - r.left) / r.width) * 2 - 1, y = 1 - ((e.clientY - r.top) / r.height) * 2;
-    var inv = qc(qm(view, TILT)), o = qv(inv, [0, 0, DIST]), d = qv(inv, [x * f * r.width / r.height, y * f, -1]);
+    var inv = qc(qm(view, TILT)), o = qv(inv, [0, 0, eye()]), d = qv(inv, [x * f * r.width / r.height, y * f, -1]);
     var best = null, near = 1e9;
     [1, 0, -1].forEach(function (layer) {
       var t0 = -1e9, t1 = 1e9;
@@ -433,13 +424,12 @@ export function cubeStage(logic, bin) {
     try { draw(now); } catch (x) { broken = true; halt(); }
     if (!idle && !turning && !queue.length && !drag && Math.abs(scrollVel) <= 0.00005 && still()) halt();   // rest when nothing moves
   }
-  function reset() { parts.forEach(function (p, i) { p.at = head.cubies[i].at.slice(); p.q = [0, 0, 0, 1]; }); }
   function run() { if (el && inView && !raf && wake()) { last = performance.now(); raf = requestAnimationFrame(tick); } }
   function halt() { cancelAnimationFrame(raf); raf = 0; }
   var seen = new IntersectionObserver(function (es) { 
     inView = es[es.length - 1].isIntersecting;
-    // out of sight it goes back to being the index
-    if (!inView && !open && el && el.isConnected && !logic.waiting) { history.length = 0; queue.length = 0; turning = null; reset(); setOpen(true, true); }
+    // out of sight it goes back together
+    if (!inView && open && el && el.isConnected && !logic.waiting) setOpen(false, true);
     if (inView) run(); else halt();
   });
   function hold(c) {
