@@ -17,7 +17,7 @@ const before = site.headline.split('promises');
       <span aria-hidden="true" class="whisper-tip bottom-full left-0 mb-2">/ˈsuː.dʒəl təˈneɪ.dʒɑː/</span>
     </div>
     <p class="lead">
-      {before[0]}<span class="promises">promises<svg viewBox="0 0 96 10" fill="none" preserveAspectRatio="none" aria-hidden="true" class="promises-underline"><path d="M2 6.8 C 24 2.6, 62 2.4, 94 5.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg></span>{before[1]}
+      {before[0]}<span class="whitespace-nowrap"><span class="promises">promises<svg viewBox="0 0 96 10" fill="none" preserveAspectRatio="none" aria-hidden="true" class="promises-underline"><path d="M2 6.8 C 24 2.6, 62 2.4, 94 5.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg></span>{before[1][0]}</span>{before[1].slice(1)}
     </p>
     <p class="txt">{site.subheadline}</p>
     <Contact />
@@ -404,6 +404,18 @@ const before = site.headline.split('promises');
     font-weight: 700;
     line-height: 0.8;
     letter-spacing: -0.06em;
+  }
+
+  /* the smallest phones: two lines, or the number runs into the next name */
+  @media (max-width: 340px) {
+    .where {
+      margin-top: 4px;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+    }
+    .users {
+      margin-top: 7px;
+    }
   }
 
   .made {

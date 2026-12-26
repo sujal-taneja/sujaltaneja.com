@@ -44,7 +44,7 @@ const parts = [
         <h3 class="big big-head"><a href="/work">early MVP<br />to launch</a></h3>
         <p class="txt">
           {job.role} at {job.company}. Helped build{' '}
-          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel} <span class="arrow-nudge">↗</span></a>{' '}
+          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel}&nbsp;<span class="arrow-nudge">↗</span></a>{' '}
           inside Fusion, across desktop and web. Shown at Autodesk University 2026.
         </p>
         <dl>
@@ -151,6 +151,9 @@ const parts = [
   .note:hover h3 {
     color: var(--accent);
   }
+  .note:last-child {
+    padding-bottom: 0;
+  }
   .note + .note {
     margin-top: 32px;
   }
@@ -163,7 +166,7 @@ const parts = [
     padding-top: max(36px, 44 * var(--u));
   }
   /* under each other, the library starts with a line too */
-  @media (max-width: 899px) {
+  @media (max-width: 1159px) {
     .more {
       gap: 0;
     }

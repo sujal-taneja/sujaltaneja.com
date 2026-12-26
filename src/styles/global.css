@@ -979,6 +979,9 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   border-top: var(--rule);
   cursor: var(--cursor-pointer, pointer);
 }
+.project-rows li:last-child {
+  padding-bottom: 0;
+}
 /* on home the line of the section stands above its name */
 .sec > :is(astro-island, div) > .project-rows > li:first-child {
   border-top: 0;
@@ -1067,6 +1070,9 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   }
   .is-all .project-picture {
     min-height: calc(330 * var(--u));
+  }
+  .project-rows .xchat-edges {
+    display: none;
   }
 }
 

@@ -52,6 +52,12 @@ import library from '../content/library.json';
   .shelf:hover .arrow {
     transform: translateX(3px);
   }
+  /* under the radio instead of beside it: name first, like there */
+  @media (max-width: 1159px) {
+    .shelf {
+      flex-direction: row;
+    }
+  }
   @media (max-width: 639px) {
     .shelf {
       width: 100%;
