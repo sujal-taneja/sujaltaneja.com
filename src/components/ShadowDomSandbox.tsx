@@ -240,7 +240,7 @@ export default function ShadowDomSandbox() {
             font: inherit;
             font-size: 11.5px;
             font-weight: 600;
-            cursor: pointer;
+            cursor: var(--cursor-pointer, pointer);
             background: var(--x-bubble-out);
             color: var(--x-bubble-out-fg);
             transition: opacity 150ms ease;
@@ -432,7 +432,7 @@ export default function ShadowDomSandbox() {
           </div>
         </div>
 
-        <div ref={hostRef} className="min-h-[214px]" />
+        <div ref={hostRef} className="min-h-[240px]" />
       </div>
 
       <figcaption className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]" style={{ color: 'var(--faint)' }}>

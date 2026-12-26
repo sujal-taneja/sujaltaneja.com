@@ -19,7 +19,12 @@
     return slugOn(from, to) ?? slugOn(to, from);
   }
 
-  const find = (doc: Document, slug: string) => [...doc.querySelectorAll<HTMLElement>(`[data-morph-image="${slug}"]`)];
+  // must be on screen, or the image would fly in from nowhere, or out to it
+  const find = (slug: string) =>
+    [...document.querySelectorAll<HTMLElement>(`[data-morph-image="${slug}"]`)].findLast((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.bottom > 60 && r.top < innerHeight;
+    });
   const clear = () =>
     document
       .querySelectorAll<HTMLElement>('[data-morph-image]')
@@ -31,20 +36,18 @@
     clear();
     active = undefined;
     const slug = morphing(path(e.from), path(e.to), e.navigationType);
-    // must be on screen, or the image would fly in from nowhere
-    const image = slug && find(document, slug).findLast((el) => {
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && r.bottom > 60 && r.top < innerHeight;
-    });
+    const image = slug && find(slug);
     if (!image) return;
     active = slug;
     image.style.setProperty('view-transition-name', NAME);
   });
 
   document.addEventListener('astro:before-swap', (e) => {
-    if (!active) return;
-    find(e.newDocument, active)[0]?.style.setProperty('view-transition-name', NAME);
-    e.viewTransition.finished.finally(clear);
+    if (active) e.viewTransition.finished.finally(clear);
+  });
+  // here the new page is already scrolled to its place
+  document.addEventListener('astro:after-swap', () => {
+    if (active) find(active)?.style.setProperty('view-transition-name', NAME);
   });
 </script>
 

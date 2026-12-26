@@ -29,7 +29,7 @@ import site from '../content/site.json';
   <div class="relative mt-8 max-w-[64ch] space-y-5 text-[15px] leading-relaxed" style="color: var(--sec);">
     <LinkPeeks />
     <p>
-      Most recently, I wrapped up a six-month <a href="/work" class="u-link" style="color: var(--accent);">internship at Autodesk on Fusion</a>, working across React, TypeScript, Node.js GraphQL, and the C++ desktop client to help take Task Management from early MVP to launch.
+      Most recently, I spent six months as an <a href="/work" class="u-link" style="color: var(--accent);">intern at Autodesk, on Fusion</a>. I built Kanban and inline editing for Task Management in React and TypeScript, extended the GraphQL behind them, and added telemetry to the C++ desktop client. It launched in October and reached 1,000+ users in four weeks.
     </p>
     <p>
       Most of my side time goes into building <a href="/projects/tardi" class="u-link" style="color: var(--accent);">tardi</a> (a durable workflow engine on Postgres), reading DDIA, and shipping occasional <a href="/projects/catppuccin-x-chat" class="u-link" style="color: var(--accent);">Catppuccin</a> and open-source fixes for tools I use every day.
@@ -59,13 +59,13 @@ import site from '../content/site.json';
         </li>
         <li class="flex items-baseline gap-3">
           <span class="inline-block h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style="background: var(--accent);"></span>
-          <span>looking for new-grad swe roles</span>
+          <span>looking for new-grad software engineering roles</span>
         </li>
       </ul>
-      <div class="space-y-3">
+      <div class="listening space-y-3">
         <NowPlaying />
         <p class="text-[13.5px]" style="color: var(--sec);">
-          more of my songs on <a href="/radio" class="u-link" style="color: var(--accent);">suzie radio →</a>
+          <span class="more">more of my songs on</span><span class="none">my songs are on</span> <a href="/radio" class="u-link" style="color: var(--accent);">suzie radio →</a>
         </p>
       </div>
     </div>
@@ -102,3 +102,11 @@ import site from '../content/site.json';
   </p>
   <CoverFan />
 </Base>
+
+<style>
+  /* "more" only when there is a song above it */
+  .listening > :global([data-now][hidden]) ~ p .more,
+  .listening > :global([data-now]:not([hidden])) ~ p .none {
+    display: none;
+  }
+</style>

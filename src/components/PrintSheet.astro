@@ -95,6 +95,16 @@ const contact = [
   <footer><a href={site.url}>the rest is at {bare(site.url)}</a></footer>
 </div>
 
+<script>
+  // The sheet is hidden, so its lazy pictures would never load, and once printing starts it's too late
+  const load = () => document.querySelectorAll<HTMLImageElement>('.sheet img').forEach((img) => (img.loading = 'eager'));
+  const later = () => ('requestIdleCallback' in window ? requestIdleCallback(load) : setTimeout(load, 1500));
+  document.addEventListener('astro:page-load', () => {
+    if (document.readyState === 'complete') later();
+    else addEventListener('load', later, { once: true });
+  });
+</script>
+
 <style>
   .sheet {
     display: none;

@@ -50,7 +50,7 @@ const cmdItems: CmdItem[] = [
   ...site.nav.map((n) => ({
     id: `page-${n.label}`,
     label: n.label,
-    sublabel: n.href === '/work' ? 'Autodesk · Fusion PLM · Task Management' : undefined,
+    sublabel: n.href === '/work' ? 'Autodesk · Fusion · Task Management' : undefined,
     group: 'pages' as const,
     href: n.href,
     shortcut: NAV_SHORTCUTS[n.href],
@@ -246,7 +246,7 @@ const cmdItems: CmdItem[] = [
           lightMq.addEventListener('change', onSchemeChange);
         }
       } catch (e) {}
-      document.addEventListener('DOMContentLoaded', function () { updateCustomCursors(); });
+      document.addEventListener('DOMContentLoaded', function () { updateMetaThemeColor(); updateCustomCursors(); });
       if (!window.__consoleHello) {
         window.__consoleHello = true;
         console.log(
@@ -277,10 +277,11 @@ const cmdItems: CmdItem[] = [
   </script>
 </head>
 <body class="flex min-h-screen flex-col">
+  <a href="#content" class="skip">skip to content</a>
   <Navbar client:load transition:persist="navbar" items={site.nav} initialPath={path} />
   <CommandPalette client:idle transition:persist="cmdk" items={cmdItems} email={site.email} />
 
-  <main id="content" class="mx-auto flex w-full max-w-[820px] flex-1 flex-col px-4 pt-12 pb-12 sm:px-6 sm:pt-14 sm:pb-12">
+  <main id="content" tabindex="-1" class="mx-auto flex w-full max-w-[820px] flex-1 flex-col px-4 pt-12 pb-12 sm:px-6 sm:pt-14 sm:pb-12">
     <div class="flex-1">
       <slot />
     </div>
@@ -330,6 +331,8 @@ const cmdItems: CmdItem[] = [
     // gets loaded from scratch
     const build = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name="build"]')?.content;
     document.addEventListener('astro:before-preparation', (e) => {
+      // a page that is still scrolling would go on scrolling the next one
+      scrollTo({ top: scrollY, behavior: 'instant' });
       const load = e.loader;
       e.loader = async () => {
         await load();
@@ -495,7 +498,8 @@ const cmdItems: CmdItem[] = [
         const copySection = async () => {
           const url = `${window.location.origin}${window.location.pathname}#${h.id}`;
           try {
-            window.history.replaceState(null, '', `#${h.id}`);
+            // its state is Astro's, without it the back button changes only the address
+            window.history.replaceState(window.history.state, '', `#${h.id}`);
             await navigator.clipboard.writeText(url);
             h.dataset.copied = 'true';
             btn.textContent = 'copied!';

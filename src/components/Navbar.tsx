@@ -296,7 +296,13 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
 
           {/* Borderless ghost controls matching nav links */}
           <div className="flex items-center gap-2 sm:gap-3.5">
-            <div className="relative" ref={pickerRef}>
+            <div
+              className="relative"
+              ref={pickerRef}
+              onBlur={(e) => {
+                if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setPickerOpen(false);
+              }}
+            >
               <button
                 ref={triggerRef}
                 type="button"

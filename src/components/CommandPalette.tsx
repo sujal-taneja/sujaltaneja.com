@@ -155,7 +155,8 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
         return;
       }
 
-      if (e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target)) return;
+      // the first of the path, as a field in a shadow root (the chat in the note) hides behind its host
+      if (e.metaKey || e.ctrlKey || e.altKey || isEditable(e.composedPath()[0])) return;
       // the shortcuts still work while their list is open
       if (openRef.current || document.querySelector('[role="dialog"]:not([data-panel]), dialog[open]')) return;
 
@@ -233,7 +234,9 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
   const modal = open || help;
   useEffect(() => {
     if (!modal) return;
-    const before = document.activeElement as HTMLElement | null;
+    let before = document.activeElement as HTMLElement | null;
+    // the field in the note's chat demo sits in a shadow root of its own
+    while (before?.shadowRoot?.activeElement) before = before.shadowRoot.activeElement as HTMLElement;
     const root = document.documentElement;
     root.style.overflow = 'hidden';
     root.style.scrollbarGutter = 'stable';

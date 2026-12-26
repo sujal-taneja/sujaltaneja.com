@@ -82,7 +82,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       the music comes out of here <span class="whitespace-nowrap" style="color: var(--accent);" aria-hidden="true">(=^･ω･^=)♪</span><br />
       <span style="color: var(--faint);">songs and covers from spotify. a singer's name opens the song.</span>
     </p>
-    <div class="player" data-player></div>
+    <div class="player" data-player data-playlist={site.playlist?.split('/').pop()}></div>
   </div>
 </Base>
 
@@ -90,7 +90,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   import { loadApi, visit, type Playback, type Player, type Song, type SpotifyApi } from '../scripts/suzie-radio';
 
   type Month = { id: string; songs: Song[] };
-  type Deck = { player: Player; box: HTMLElement; song: string; ready: boolean };
+  type Deck = { player: Player; box: HTMLElement; song: string; ready: boolean; roused?: boolean };
 
   const FIRST = 88;
   const WIDTH = 20; // the scale goes from 88 to 108
@@ -171,6 +171,18 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     let patience = 0; // how long it may take
     let joining = false; // Spotify's player is on its way
     let settle = 0;
+    // In the background (another tab, or a phone in someone's pocket) browsers only let a player go on that has already
+    // played while the page was on the screen. One with a new song counts as a new player, so both decks stay silent there.
+    // Spotify's player with my whole playlist changes songs by itself and is allowed to: that's the tape. It plays
+    // from the first song on. When someone picks another one, it winds itself to the song after that and takes over there.
+    let tape: Deck | null = null;
+    let taped: Song[] = []; // the songs on it
+    let awake = false; // it has played while the page was on the screen
+    let wound = { position: 0, duration: 0, isPaused: true }; // how far it is in its song
+    let goal = ''; // the song it's winding to
+    let winding = 0; // when it was last told to
+    let rewound = true; // false while it's on its way back to the first song
+    let stuck = false; // it went silent in the background, and goes on when someone is back
     let quiet = 0; // until when a player that starts late gets paused again
     // It's a radio, so it's on when you walk in. Browsers keep a page silent until someone clicks on it,
     // so that only works coming from another page here. Otherwise the first click anywhere does it.
@@ -233,13 +245,17 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     // Scrolling with a mouse doesn't count as a click for browsers. Then this is only a try, and the invitation stays
     function begin(asked = on || touched()) {
       quiet = 0;
+      stuck = false;
       if (asked && !on) {
         on = true;
         say('');
       }
+      rouse();
       if (!deck) join();
       // a player that is still loading loses this, it gets told again when it's ready
-      else if (started === loaded && started) deck.player.resume();
+      // between two songs a tape that is told to go on would start over
+      else if (deck === tape && goal && !wound.isPaused) keys();
+      else if (deck === tape || (started === loaded && started)) deck.player.resume();
       else if (deck.ready) deck.player.play();
       waiting = true;
       clearTimeout(patience);
@@ -250,6 +266,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     /** Some browsers don't allow it, then the next song shouldn't start by surprise either */
     function refused() {
       waiting = false;
+      stuck = proved && document.hidden;
       if (!proved) on = false; // so the next click tries it again
       if (!on) invite();
       keys();
@@ -265,11 +282,12 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       waiting = false;
       if (!on) return invite();
       clearTimeout(rescue);
-      for (const old of [deck, spare]) {
+      for (const old of new Set([deck, spare, tape])) {
         old?.player.destroy();
         old?.box.remove();
       }
-      deck = spare = null;
+      deck = spare = tape = null;
+      awake = false;
       single = false;
       on = false;
       say("no sound, spotify <br />didn't load here");
@@ -287,10 +305,12 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       }
       loaded = songs[current].id;
       started = '';
-      addDeck(songs[current], (made) => {
+      const whole = !tape && songs === taped && current === 0;
+      addDeck(whole ? null : songs[current], (made) => {
         joining = false;
-        deck = made;
-        made.box.inert = false;
+        front(made);
+        if (whole) tape = made;
+        else if (!tape && taped.length) addDeck(null, (other) => (tape = other));
         const moved = songs[current].id !== loaded;
         if (moved) load(songs[current], busy());
         else if (on ? waiting : !visit.still && free === touched()) begin(on);
@@ -311,14 +331,132 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     function put(on: Deck, song: Song) {
       on.song = song.id;
       on.ready = false;
+      on.roused = false;
       on.player.loadEntity(uri(song));
     }
 
-    function trade() {
-      [deck, spare] = [spare, deck];
-      if (deck) deck.box.inert = false;
-      if (spare) spare.box.inert = true;
+    /** Puts a player where you see and hear it */
+    function front(next: Deck) {
+      if (deck) deck.box.inert = true;
+      deck = next;
+      deck.box.inert = false;
     }
+
+    function trade() {
+      const old = deck === tape ? null : deck;
+      if (spare) front(spare);
+      spare = old;
+    }
+
+    // ---- the tape ----
+
+    /** Lets it play for a moment too short to hear, while the page is on the screen */
+    function rouse() {
+      if (!tape?.ready || tape === deck || awake || document.hidden || !touched()) return;
+      tape.player.resume();
+      // with full songs Spotify only allows one player at a time, and the tape may have stopped the other one
+      setTimeout(() => {
+        if (!signal.aborted && on && !playing && performance.now() > quiet && deck !== tape) deck?.player.resume();
+      }, 1500);
+    }
+
+    const track = (id = tape?.song) => taped.findIndex((song) => song.id === id);
+    const clips = () => clock.duration > 0 && clock.duration < 31_000;
+
+    /** How many songs it has to go through. It only runs forwards, but it can start over */
+    function steps(song: Song) {
+      const way = taped.indexOf(song) - track();
+      return way < 0 ? taped.indexOf(song) + 1 : way;
+    }
+
+    /** The song it can get to in the background. Full songs can't be wound ahead of time, so there it has to be near */
+    function reach(song: Song) {
+      return clips() || steps(song) <= 6 ? song : taped[wrap(track() + 1, taped.length)];
+    }
+
+    /** At the start of this song, ready to go */
+    const parked = (song: Song) => !!tape?.ready && awake && !goal && tape.song === song.id && wound.position < 3000;
+
+    /** Takes it to a song. Every song on the way plays for about a hundredth of a second */
+    function wind(song: Song) {
+      const way = taped.indexOf(song) - track();
+      if (!tape || goal === song.id || (!way && wound.position < 3000)) return;
+      goal = song.id;
+      winding = 0;
+      rewound = way >= 0;
+      if (!way) tape.player.seek(1);
+      else if (!rewound) tape.player.play();
+      else if (wound.isPaused) {
+        tape.player.resume();
+        if (!wound.duration) return;
+        winding = performance.now();
+        tape.player.seek(Math.ceil(wound.duration / 1000));
+      }
+    }
+
+    /** Which song it's playing. With clips Spotify says so, with full songs only that it's my playlist */
+    function onTape({ playingURI = '', position, duration }: Playback) {
+      const at = taped.findIndex(({ id }) => id === tape?.song);
+      const id = playingURI.split('spotify:track:')[1];
+      if (id) return taped.some((song) => song.id === id) ? id : tape!.song;
+      const restarted = position < 3000 && wound.position > wound.duration - 3000;
+      if (!wound.duration || (Math.abs(duration - wound.duration) < 50 && !restarted)) return tape!.song;
+      const next = taped.map((_, n) => taped[wrap(at + 1 + n, taped.length)]);
+      return (next.find(({ ms }) => !ms || Math.abs(ms - duration) < 2000) ?? next[0]).id;
+    }
+
+    /** The tape went on to another song by itself, so the page follows */
+    function follow(data: Playback) {
+      if (!tape || !data.duration) return;
+      const id = data.playingURI?.split('spotify:track:')[1];
+      if (!rewound) {
+        // late news about the song it's leaving. Full songs don't say which one they are, only how far they are
+        if (id ? id === tape.song : data.position > 1000) return;
+        rewound = true;
+        wound = { position: 0, duration: 0, isPaused: false };
+        tape.song = '';
+      }
+      const song = tape.song || id ? onTape(data) : taped[0].id;
+      const moved = song !== tape.song;
+      tape.song = song;
+      wound = data;
+      if (!data.isPaused && !document.hidden) awake = true;
+      // there, or past it because Spotify doesn't have that song any more
+      if (track(goal) <= track(song)) goal = '';
+      if (goal) {
+        // the end of a song is the only way to the next one
+        if (data.isPaused || data.position > data.duration - 1000 || (!moved && performance.now() - winding < 1500)) return;
+        winding = performance.now();
+        tape.player.seek(Math.ceil(data.duration / 1000));
+        if (tape !== deck) return;
+        clearTimeout(patience);
+        patience = window.setTimeout(refused, 8000);
+      } else if (tape === deck && moved && song !== loaded) {
+        const here = songs[current].id === loaded && !drag && !rolling;
+        loaded = started = song;
+        if (here) tune(songs.findIndex(({ id }) => id === song), { ride: true });
+        // after the last song it goes back to the first one and waits there
+        if (playing && data.isPaused) {
+          playing = false;
+          begin();
+        }
+      }
+    }
+
+    /** Spotify couldn't load the playlist. The radio works without it, only not in the background */
+    function untape() {
+      if (!tape) return;
+      tape.player.destroy();
+      tape.box.remove();
+      taped = [];
+      goal = '';
+      awake = false;
+      if (deck === tape) deck = null;
+      tape = null;
+      if (!deck) join();
+    }
+
+    // ---- one song after the other ----
 
     function load(song: Song, play = true) {
       if (!play) rest();
@@ -326,14 +464,31 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
         if (play && !busy()) begin();
         return;
       }
+      const pocket = play && document.hidden && awake && songs === taped;
+      if (pocket && reach(song) !== song) return tune(taped.indexOf(reach(song)));
+      // the next one played for a moment while the page was on the screen, so it may start in the background too
+      const roused = spare?.ready && spare.roused && spare.song === song.id;
       loaded = song.id;
       started = '';
       clearTimeout(rescue);
-      if (spare?.ready && spare.song === song.id) {
+      if (tape && (pocket ? !roused : play && songs === taped && deck !== tape && parked(song))) {
+        if (deck !== tape) {
+          deck.player.pause();
+          // two for single songs are enough
+          if (spare) {
+            deck.player.destroy();
+            deck.box.remove();
+          } else spare = deck;
+          front(tape);
+        }
+        wind(song);
+      } else if (spare?.ready && spare.song === song.id) {
+        const first = deck !== tape;
         deck.player.pause();
         trade();
         // the first one was allowed to play, so if this one isn't, go back to that one and stay there
-        if (play && proved) rescue = window.setTimeout(() => {
+        if (play && proved && first) rescue = window.setTimeout(() => {
+          if (document.hidden) return void (stuck = true);
           const quiet = deck;
           trade();
           single = true;
@@ -343,6 +498,16 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
           if (deck) put(deck, song);
           begin();
         }, 4000);
+      } else if (deck === tape) {
+        // the tape can't jump, so this song gets a player of its own
+        deck.player.pause();
+        deck.box.inert = true;
+        deck = null;
+        if (spare) {
+          front(spare);
+          if (spare.song !== song.id) put(spare, song);
+          spare = null;
+        } else if (!play) join();
       } else put(deck, song);
       playing = false;
       clock.position = 0;
@@ -369,9 +534,17 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     /** Gets the next song ready on the other deck */
     function cue() {
       const next = after();
-      if (single || next.id === loaded) return;
+      if (next.id === loaded) return;
+      if (deck !== tape && songs === taped) {
+        // with full songs Spotify only allows one player at a time, so this is for clips
+        if (tape?.ready && clips() && (awake || !document.hidden)) wind(next);
+        if (parked(next)) return;
+      }
+      if (single || (document.hidden && awake)) return;
       if (spare) {
         if (spare.song !== next.id) put(spare, next);
+        // the tape may need longer than this song, then the next one can't wait for it
+        else if (spare.ready && !spare.roused && !document.hidden && goal && steps(next) > 3) spare.player.resume();
         return;
       }
       single = true;
@@ -381,14 +554,15 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       });
     }
 
-    function addDeck(song: Song, then: (made: Deck) => void) {
+    /** Without a song it's the tape */
+    function addDeck(song: Song | null, then: (made: Deck) => void) {
       const box = document.createElement('div');
       box.className = 'deck';
       box.inert = true;
       const spot = document.createElement('div');
       box.append(spot);
       el('player').append(box);
-      spotify?.createController(spot, { uri: uri(song), width: '100%', height: 80, theme: 'dark' }, (player) => {
+      spotify?.createController(spot, { uri: song ? uri(song) : `spotify:playlist:${el('player').dataset.playlist}`, width: '100%', height: 80, theme: 'dark' }, (player) => {
         if (signal.aborted) return player.destroy();
         // it sits at the end of the page, and by itself it would only load once someone gets near it
         const frame = box.querySelector('iframe')!;
@@ -396,9 +570,11 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
         frame.title = 'spotify player';
         // every new song would be a step in the browser's history, and the back button would go through all of them
         Object.defineProperty(frame, 'src', { set: (src: string) => frame.contentWindow?.location.replace(src) });
-        const made: Deck = { player, box, song: song.id, ready: false };
+        const made: Deck = { player, box, song: (song ?? taped[0]).id, ready: false };
+        if (!song) frame.addEventListener('load', () => setTimeout(() => !made.ready && !signal.aborted && made === tape && untape(), 5000));
         player.addListener('ready', () => {
           made.ready = true;
+          if (made === tape && playing && clock.duration < 31_000) rouse();
           if (made === deck) ahead();
           if (made !== deck || !waiting || started === loaded) return;
           // it tried by itself, and meanwhile someone clicked on something else. That doesn't mean they want music
@@ -406,9 +582,11 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
           else rest();
         });
         player.addListener('playback_update', ({ data }) => {
+          if (made === tape) follow(data);
+          if (!data.isPaused && !document.hidden) made.roused = true;
           if (made === deck) heard(data);
           // it was told to play just before someone moved on
-          else if (!data.isPaused && data.position < data.duration - 300) player.pause();
+          else if (!data.isPaused && data.position < data.duration - 300 && !(made === tape && goal)) player.pause();
         });
         then(made);
       });
@@ -416,8 +594,11 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
 
     function heard(data: Playback) {
       // late news about the song before this one
-      if (data.playingURI && data.playingURI !== `spotify:track:${loaded}`) return;
+      if (deck === tape ? tape?.song !== loaded : data.playingURI && data.playingURI !== `spotify:track:${loaded}`) return;
       if (!data.duration) return;
+      // the end of a full song looks like a pause at its start
+      if (playing && data.isPaused && data.position < 1000 && clock.position + performance.now() - clock.at > clock.duration - 2500)
+        data = { ...data, position: data.duration };
       if (!data.isPaused && performance.now() < quiet) return deck?.player.pause();
       playing = !data.isPaused;
       Object.assign(clock, { at: performance.now(), position: data.position, duration: data.duration });
@@ -434,19 +615,30 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       if (data.position < data.duration - 300) over = '';
       else if (over !== loaded) {
         // the song is over, on to the next one like a radio would
-        over = loaded;
-        playing = false;
-        waiting = true;
-        patience = window.setTimeout(refused, 8000);
+        const ended = (over = loaded);
+        const alone = deck === tape && loaded !== taped.at(-1)?.id; // the tape does that by itself
+        if (!alone) {
+          playing = false;
+          waiting = true;
+          patience = window.setTimeout(refused, 8000);
+        }
         setTimeout(() => {
-          if (loaded !== over || signal.aborted) return;
+          if (loaded !== ended || over !== ended || signal.aborted || (alone && !playing)) return;
           // someone is looking for another song right now, that one will start by itself
           if (songs[current].id === loaded && !drag && !rolling) tune(songs.indexOf(after()), { ride: true });
-        }, data.duration - data.position); // the news can come a moment early
+        }, data.duration - data.position + (alone ? 4000 : deck === tape ? 500 : 0)); // the news can come a moment early
       }
       keys();
       move();
     }
+
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (!document.hidden && stuck && !playing) begin();
+      },
+      { signal }
+    );
 
     // ---- the dial ----
 
@@ -813,6 +1005,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
         el('off').hidden = false;
         return;
       }
+      if (el('player').dataset.playlist) taped = months.find(({ id }) => id === 'now')?.songs ?? [];
       showMonths(months);
       scrolled();
       show(months[0], Math.max(0, months[0].songs.findIndex((song) => song.id === visit.song)));
@@ -835,6 +1028,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
         cancelAnimationFrame(frame);
         deck?.player.destroy();
         spare?.player.destroy();
+        tape?.player.destroy();
       },
       { once: true }
     );

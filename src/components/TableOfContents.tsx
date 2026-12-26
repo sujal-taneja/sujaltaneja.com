@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import NoteReaction from './NoteReaction';
 
 export interface TocHeading {
@@ -15,7 +14,7 @@ interface TableOfContentsProps {
 }
 
 export default function TableOfContents({ headings, variant, note }: TableOfContentsProps) {
-  const [activeSlug, setActiveSlug] = useState<string>(headings[0]?.slug ?? '');
+  const [activeSlug, setActiveSlug] = useState(''); // none while still in the introduction
   const [open, setOpen] = useState(false);
   const mobileRef = useRef<HTMLDivElement>(null);
 
@@ -34,8 +33,9 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
         return;
       }
 
-      const threshold = 140;
-      let current = headings[0].slug;
+      // a bit below where a jump puts the heading: under the menu bar on narrow screens, higher up beside the index
+      const threshold = window.innerWidth < 1180 ? 180 : 140;
+      let current = '';
 
       for (const h of headings) {
         const el = document.getElementById(h.slug);
@@ -69,8 +69,19 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
   useEffect(() => {
     if (variant !== 'mobile' || !open) return;
 
+    // at the top of a small screen there is hardly any room under the bar, so it moves up
+    const bar = mobileRef.current;
+    const list = bar?.querySelector('nav');
+    if (bar && list) {
+      const missing = list.getBoundingClientRect().bottom + 12 - window.innerHeight;
+      const room = bar.getBoundingClientRect().top - 61;
+      if (missing > 0 && room > 0) window.scrollBy({ top: Math.min(missing, room) });
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key !== 'Escape') return;
+      if (bar?.contains(document.activeElement)) bar.querySelector('button')?.focus();
+      setOpen(false);
     };
     const onPointerDown = (e: PointerEvent) => {
       if (mobileRef.current && !mobileRef.current.contains(e.target as Node)) {
@@ -92,12 +103,15 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
     const el = document.getElementById(slug);
     if (!el) return;
     e.preventDefault();
-    // the phone menu pushes the text down while it's open, so it has to be gone before measuring where to scroll
-    flushSync(() => setOpen(false));
+    setOpen(false);
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-    window.history.replaceState(null, '', `#${slug}`);
+    // its state is Astro's, without it the back button changes only the address
+    window.history.replaceState(window.history.state, '', `#${slug}`);
     setActiveSlug(slug);
+    // the keyboard goes on from there
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
   };
 
   if (variant === 'desktop') {
@@ -146,15 +160,21 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
     );
   }
 
-  const activeHeading = headings.find((h) => h.slug === activeSlug) ?? headings[0];
+  const activeHeading = headings.find((h) => h.slug === activeSlug);
 
   return (
-    <div ref={mobileRef} className="toc-mobile">
+    <div
+      ref={mobileRef}
+      className="toc-mobile"
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 border-b py-2.5 text-left text-[13px] transition-colors"
+        className="flex h-[42px] w-full cursor-pointer items-center justify-between gap-3 border-b py-2.5 text-left text-[13px] transition-colors"
         style={{
           borderColor: open ? 'var(--line-strong)' : 'var(--line)',
           color: 'var(--sec)',
@@ -164,10 +184,14 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
           <span className="shrink-0 text-[12px]" style={{ color: 'var(--faint)' }}>
             on this page
           </span>
-          <span style={{ color: 'var(--line-strong)' }} aria-hidden="true">·</span>
-          <span className="truncate font-medium" style={{ color: 'var(--ink)' }}>
-            {activeHeading.text}
-          </span>
+          {activeHeading && (
+            <>
+              <span style={{ color: 'var(--line-strong)' }} aria-hidden="true">·</span>
+              <span className="truncate font-medium" style={{ color: 'var(--ink)' }}>
+                {activeHeading.text}
+              </span>
+            </>
+          )}
         </span>
         <span
           className="shrink-0 text-[11px] transition-transform duration-150"
@@ -183,7 +207,7 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
       {open && (
         <nav
           aria-label="Table of contents"
-          className="max-h-[55vh] overflow-y-auto border-b py-3"
+          className="toc-list max-h-[55vh] overflow-y-auto border-b py-3"
           style={{ borderColor: 'var(--line)' }}
         >
           <ul

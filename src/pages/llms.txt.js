@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import site from '../content/site.json';
 
-const STATUS = { shipped: '', wip: ' (in progress)', upcoming: ' (planned)' };
+const STATUS = { shipped: '', wip: ' (building)', upcoming: ' (up next)' };
 const url = (path) => new URL(path, site.url).href;
 
 export async function GET() {
@@ -44,7 +44,7 @@ ${notes.map(({ id, data }) => `- [${data.title}](${url(`/notes/${id}`)}): ${data
 ## Pages
 
 - [work](${url('/work')}): experience in detail
-- [projects](${url('/projects')}): everything above, with links to code
+- [projects](${url('/projects')}): everything above, in detail
 - [notes](${url('/notes')}): write-ups, also as [RSS](${url('/rss.xml')})
 - [about](${url('/about')}): background and what I'm doing now
 - [library](${url('/library')}): manhwa recommendations

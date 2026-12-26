@@ -49,14 +49,14 @@
   "about": {
     "intro": "Hey, I'm Sujal Taneja. CS student graduating in 2027, working across products, backends, and AI.",
     "paragraphs": [
-      "Most recently, I wrapped up a six-month internship at Autodesk on Fusion, working across React, TypeScript, Node.js GraphQL, and the C++ desktop client to help take Task Management from early MVP to launch.",
+      "Most recently, I spent six months as an intern at Autodesk, on Fusion. I built Kanban and inline editing for Task Management in React and TypeScript, extended the GraphQL behind them, and added telemetry to the C++ desktop client. It launched in October and reached 1,000+ users in four weeks.",
       "Most of my side time goes into building tardi (a durable workflow engine on Postgres), reading DDIA, and shipping occasional Catppuccin and open-source fixes for tools I use every day.",
       "Outside of code, I spend time reading manhwas, watching movies, playing with my nephews, tweaking my Linux setup, and fiddling with a Rubik's cube."
     ],
     "currently": [
       "building tardi",
       "writing notes when debugging something interesting",
-      "looking for new-grad swe roles"
+      "looking for new-grad software engineering roles"
     ]
   }
 }

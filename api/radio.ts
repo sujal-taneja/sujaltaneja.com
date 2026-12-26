@@ -10,11 +10,12 @@ import { configured, hasDatabase, kv, spotify } from './_spotify.js';
 type Track = {
   id: string;
   name: string;
+  duration_ms: number;
   external_urls?: { spotify?: string };
   artists: { name: string }[];
   album: { images: { url: string; width: number | null }[] };
 };
-type Song = { id: string; title: string; artist: string; image: string; large: string; url: string };
+type Song = { id: string; title: string; artist: string; image: string; large: string; url: string; ms: number };
 type Month = { id: string; songs: Song[] };
 
 const MONTHS = 'radio:months';
@@ -40,6 +41,7 @@ function song(track: Track): Song | null {
     image: (images.filter((i) => (i.width ?? 0) >= 200).pop() ?? images[0]).url,
     large,
     url: track.external_urls?.spotify ?? `https://open.spotify.com/track/${track.id}`,
+    ms: track.duration_ms,
   };
 }
 
