@@ -14,7 +14,10 @@ const { here } = Astro.props;
   function save(look) {
     document.cookie = 'look=' + look + '; path=/; max-age=300; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
   }
+  // while a link loads its page from scratch, the cookie has to last until it is there
+  var staying = false;
   function clearLook() {
+    if (staying) return;
     document.cookie = 'look=; path=/; max-age=0; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
   }
   function kept(store, key, value) {
@@ -60,7 +63,27 @@ const { here } = Astro.props;
       navPending = 0;
       clearLook();
     });
-    addEventListener('pagehide', clearLook);
+    window.__keepLook = function () {
+      save('new');
+      staying = true;
+      // it was a download or something else that stays here
+      setTimeout(function () {
+        staying = false;
+        clearLook();
+      }, 8000);
+    };
+    // a click before the scripts are there, which would take over from here
+    addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || a.target === '_blank' || a.origin !== location.origin) return;
+      if (a.pathname === location.pathname && a.hash) return;
+      window.__keepLook();
+    });
+    addEventListener('pagehide', function () {
+      staying = false;
+      clearLook();
+    });
     addEventListener('beforeunload', clearLook);
 
     // The other pages, their styles and their pictures, fetched once this page is done, so that opening one is only drawing it.
@@ -70,15 +93,17 @@ const { here } = Astro.props;
     var early = function (href, as) {
       if (!href || fetched.has(href)) return;
       fetched.add(href);
-      if (as === 'image') {
+      if (as === 'image' || as === 'cover') {
         var img = new Image();
+        // the radio reads the colours out of its covers and asks for them this way
+        if (as === 'cover') img.crossOrigin = 'anonymous';
         img.fetchPriority = 'low';
         img.src = href;
         return;
       }
       var link = document.createElement('link');
-      link.rel = 'prefetch';
-      link.as = as;
+      link.rel = as === 'script' ? 'modulepreload' : 'prefetch';
+      if (as !== 'script') link.as = as;
       link.href = href;
       document.head.append(link);
     };
@@ -87,7 +112,10 @@ const { here } = Astro.props;
       while ((m = re.exec(html))) early(m[1], as);
     };
     var warmStyles = function (html) {
-      if (html) all(html, /<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g, 'style');
+      if (!html) return;
+      all(html, /<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g, 'style');
+      all(html, /<script type="module" src="(\/_astro\/[^"]+)"/g, 'script');
+      all(html, /(?:component|renderer)-url="(\/_astro\/[^"]+)"/g, 'script');
     };
     var warmNew = function (rawPath) {
       if (!rawPath) return;
@@ -110,21 +138,17 @@ const { here } = Astro.props;
       pageCache.set(p, req);
     };
     var CORE = ['/work', '/projects', '/notes', '/about', '/library', '/radio', '/brief', '/'];
-    var here_ = function () {
-      return location.pathname.replace(/\/$/, '') || '/';
-    };
     var warmCore = function () {
       var saving = navigator.connection && navigator.connection.saveData;
-      // the songs, or the radio opens empty and fills up later
+      // the songs, or the radio opens empty and fills up later. Asked for on every visit, so it is always today's playlist
       window.__radioPrefetch =
         window.__radioPrefetch ||
         fetch('/api/radio')
           .then(function (r) { return r.ok ? r.json() : null; })
           .catch(function () { return null; });
+      window.__radioPrefetchAt = window.__radioPrefetchAt || Date.now();
       // the pages are small, so all of them at once. Their pictures one page after the other
-      CORE.forEach(function (p) {
-        if (here_() !== p) warmNew(p);
-      });
+      CORE.forEach(warmNew);
       CORE.reduce(function (before, p) {
         return before.then(function () {
           if (!pageCache.has(p)) return;
@@ -133,6 +157,15 @@ const { here } = Astro.props;
           });
         });
       }, Promise.resolve()).then(function () {
+        // the covers of whatever is in the playlist now, and the big ones of the first few songs
+        if (!saving)
+          window.__radioPrefetch.then(function (data) {
+            var songs = (data && data.months && data.months[0] && data.months[0].songs) || [];
+            songs.forEach(function (song, i) {
+              if (i < 3) early(song.large, 'cover');
+              early(song.image, 'cover');
+            });
+          });
         document.querySelectorAll('a[href^="/projects/"], a[href^="/notes/"]').forEach(function (a) {
           warmNew(new URL(a.href).pathname);
         });

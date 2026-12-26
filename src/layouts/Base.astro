@@ -401,7 +401,10 @@ const cmdItems: CmdItem[] = [
           } catch {}
         }
         await load();
-        if (!e.defaultPrevented && build(e.newDocument) !== build(document)) e.preventDefault();
+        if (!e.defaultPrevented && build(e.newDocument) !== build(document)) {
+          (window as unknown as { __keepLook?: () => void }).__keepLook?.();
+          e.preventDefault();
+        }
       };
     });
   </script>

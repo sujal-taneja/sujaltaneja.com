@@ -25,6 +25,8 @@ const devSpotify = {
 export default defineConfig({
   site: 'https://sujaltaneja.com',
   trailingSlash: 'never',
+  // covers of new manhwas get fetched from here while the site is built
+  image: { remotePatterns: [{ protocol: 'https', hostname: '**.anilist.co' }] },
   prefetch: false,
   integrations: [mdx(), react(), sitemap()],
   markdown: {

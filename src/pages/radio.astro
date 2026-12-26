@@ -995,8 +995,10 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
 
     async function open() {
       loadApi().catch(() => {}); // join() needs it in a moment
-      const prefetched = (window as unknown as { __radioPrefetch?: Promise<{ months?: Month[] } | null> }).__radioPrefetch;
-      const data = prefetched ? await prefetched.catch(() => null) : null;
+      // asked for while the first page was open. After ten minutes the playlist may be another one
+      const early = window as unknown as { __radioPrefetch?: Promise<{ months?: Month[] } | null>; __radioPrefetchAt?: number };
+      const recent = Date.now() - (early.__radioPrefetchAt ?? 0) < 600_000;
+      const data = early.__radioPrefetch && recent ? await early.__radioPrefetch.catch(() => null) : null;
       const months: Month[] =
         data?.months && data.months.length
           ? data.months
