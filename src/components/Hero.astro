@@ -714,7 +714,8 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   .made {
     position: absolute;
     left: 0;
-    bottom: 0;
+    /* room for the hint under it, which shows once the cube is together */
+    bottom: 28px;
     display: inline-flex;
     align-items: baseline;
     gap: 7px;
@@ -960,7 +961,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     .made {
       left: calc(668 * var(--u));
       translate: -50%;
-      bottom: calc(var(--down) + 14 * var(--h));
+      bottom: calc(var(--down) + max(34px, 36 * var(--h)));
       font-size: var(--t-sm);
     }
     .how {

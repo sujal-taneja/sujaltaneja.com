@@ -1,7 +1,7 @@
 ---
 title: "how browser theme overriding works, and why shadow DOMs break it"
 short: "Shadow DOM"
-summary: "My browser theme stopped at X Chat. It looked like a missing CSS selector, but it was Shadow DOM, so I built a small userscript to carry the theme in."
+summary: "My browser theme stopped at X Chat. I thought it was a missing CSS selector, but it was Shadow DOM, so I wrote a small userscript to carry the theme in."
 date: "2026-12-13"
 readingTime: "4 min"
 cover: "/previews/xchat.webp"
@@ -11,21 +11,23 @@ featured: true
 import ShadowDomDiagram from '../../components/ShadowDomDiagram.astro';
 import ShadowDomSandbox from '../../components/ShadowDomSandbox';
 
-Imagine you have a custom pastel theme applied across your browser. You open `x.com` and everything looks right: the timeline, sidebar, buttons, borders, all tinted to your palette. Then you click into `x.com/i/chat`, and the whole chat window sits there stuck on plain pitch black (or blinding white in light mode), ignoring your theme completely.
+I run a Catppuccin theme in my browser, and `x.com` looks great with it. The timeline, the sidebar, the buttons, all of it. Then I open `x.com/i/chat` and it's pitch black, or blinding white in light mode. The theme just stops there.
 
-At first glance it looks like a missing CSS selector, the kind of thing a 10-minute PR should fix. But once we open DevTools, it turns out the issue has nothing to do with missing selectors. X Chat is mounted inside Shadow DOMs, parts of the page that keep their styles separate. They reset every theme token on the inside, and CSS rules from the outside cannot reach in.
+I thought it was a missing CSS selector, so ten minutes and a PR. It wasn't. X Chat lives inside Shadow DOMs, which are parts of a page that keep their styles to themselves. My rules don't get in, and X sets all of its colors again on the inside.
 
-So I built a small userscript bridge that carries the theme across, [catppuccin-x-chat](https://github.com/sujal-taneja/catppuccin-x-chat). A contrast fix came out of it too, and that one got [merged into Catppuccin](https://github.com/catppuccin/userstyles/pull/2400).
+So I wrote a small userscript that carries the theme in, [catppuccin-x-chat](https://github.com/sujal-taneja/catppuccin-x-chat). I also found some unreadable text in Catppuccin's own X theme, and that fix got [merged](https://github.com/catppuccin/userstyles/pull/2400).
+
+You can try the problem here:
 
 <ShadowDomSandbox client:visible />
 
 ---
 
-## why `x.com/i/chat` ignores the theme
+## why chat ignores the theme
 
-In the end, browser-side theming is just CSS overriding. A style manager like [Stylus](https://add0n.com/stylus.html) injects a stylesheet into the sites you pick. The one here comes from [Catppuccin](https://github.com/catppuccin/userstyles), a community pastel palette, and it overrides ~300 of X's `--x-*` custom properties (`--x-bg-primary`, `--x-fg-primary` and more) on `:root`.
+Theming a site is just overriding its CSS. [Stylus](https://add0n.com/stylus.html) adds a stylesheet to the sites you pick, and [Catppuccin](https://github.com/catppuccin/userstyles) has one for X. It changes around 300 of X's `--x-*` variables (`--x-bg-primary`, `--x-fg-primary` and so on) on `:root`, and that's enough for the whole main site.
 
-That themes the main `x.com` interface cleanly. Chat renders inside three open Shadow DOMs: one for the conversations, one for overlays and one for toasts. Inside each, X attaches a stylesheet that uses the exact same `--x-*` tokens, except it declares all of them again:
+Chat is different. It sits in three open shadow roots, one for the conversations, one for overlays and one for toasts. X gives each of them a stylesheet with the same variables, and sets them all over again:
 
 ```css
 :root, :host, :root[data-theme="light"], :host([data-theme="light"]), [data-theme="light"], .light-theme {
@@ -36,7 +38,7 @@ That themes the main `x.com` interface cleanly. Chat renders inside three open S
 /* ... and the same again for dark, with --x-black: #000 ... */
 ```
 
-CSS custom properties do inherit across Shadow DOM boundaries, so the first thing we might try is forcing them on `:root` with `!important`. Let's test that in the console:
+CSS variables do get inherited into a shadow root, so the obvious thing to try is `!important` on `:root`:
 
 ```js
 document.documentElement.style.setProperty('--x-bg-primary', '#1e1e2e', 'important');
@@ -46,24 +48,21 @@ getComputedStyle(shadowHost).getPropertyValue('--x-bg-primary');               /
 getComputedStyle(xchatRoot).getPropertyValue('--x-bg-primary');                // "#000" (reset by [data-theme="dark"])
 ```
 
-It does nothing. The chat container is a `<div data-xchat-root="route" data-theme="dark">` inside the shadow root, so X's own dark rule sets the token right on it. Here is what the cascade looks like:
+Nothing. The chat is in a `<div data-xchat-root="route" data-theme="dark">`, and X's dark rule sets the variable right on that div:
 
 <ShadowDomDiagram />
 
-Four things lock pure CSS out:
+An inherited value always loses to one that's set on the element itself. `!important` doesn't help, it only counts on the element you put it on.
 
-- **Direct declarations always beat inherited values.** X sets every token again inside, so ours loses. `!important` only matters on the element where it is declared.
-- **Outside selectors cannot match inside a shadow tree.** Writing `[data-xchat-root][data-theme="dark"]` in a document stylesheet has zero effect inside a `ShadowRoot`.
-- **X exposes no `::part()` hooks.** Those are how a shadow tree can let outside CSS style a piece of it.
-- **Stylus does not inject into Shadow DOMs.** This is a known limitation, tracked in [openstyles/stylus#739](https://github.com/openstyles/stylus/issues/739).
+The other ways in are closed too. A selector in the page's CSS can't match anything inside a shadow root. X doesn't expose any `::part()`, which is how a component lets outside CSS style a piece of it. And Stylus can't add its CSS inside a shadow root, there's an [open issue](https://github.com/openstyles/stylus/issues/739) for that.
 
 ---
 
-## building the shadow DOM bridge
+## getting the theme in
 
-Because X Chat mounts its shadow roots with `{ mode: "open" }`, a small userscript can cross the boundary. The theme's tokens are already computed and sitting on `:root`, so the script only needs to mirror those live values into each shadow root.
+The roots are open though (`mode: "open"`), so a script can get in. And the colors I need are already on `:root`, because Stylus put them there. I only have to copy them into each shadow root.
 
-First, we hook `attachShadow` before the page loads, so we catch the shadow roots the moment they mount:
+To catch the roots when X creates them, the script wraps `attachShadow` before the page loads:
 
 ```js
 const origAttachShadow = Element.prototype.attachShadow;
@@ -74,7 +73,7 @@ Element.prototype.attachShadow = function (init) {
 };
 ```
 
-Next, we make one stylesheet in JS (a constructable `CSSStyleSheet`) and add it to every shadow root through `adoptedStyleSheets`, the same way X Chat adds its own:
+Then it makes one stylesheet in JS and adds it to every root through `adoptedStyleSheets`, which is also how X adds its own:
 
 ```js
 // ... inside applyToRoot(shadowRoot, css) ...
@@ -85,19 +84,17 @@ if (sheets[sheets.length - 1] !== sheet) {
 }
 ```
 
-That sheet declares the mirrored tokens on `[data-xchat-root][data-theme="dark"]` (and light, and dim). Two attributes beat the single one in X's own `[data-theme="dark"]` rule, so ours wins.
+That stylesheet sets the copied variables on `[data-xchat-root][data-theme="dark"]`, and the same for light and dim. Two attributes beat the one in X's `[data-theme="dark"]`, so mine wins.
 
-It lives in its own repo because `catppuccin/userstyles` is pure CSS and doesn't ship userscripts. The script has no colors of its own, so it follows whatever palette and accent color you pick in Stylus.
+It's a separate repo because `catppuccin/userstyles` is CSS only and doesn't take userscripts. There are no colors in the script, it uses whatever you picked in Stylus.
 
 ---
 
-## where it broke on firefox
+## then i tried firefox
 
-The first version worked right away on Chromium. We just looped over `getComputedStyle(document.documentElement)` by index and grabbed every property starting with `--x-`.
+It worked in Chromium right away. I was looping over `getComputedStyle(document.documentElement)` and keeping everything that starts with `--x-`.
 
-Then we ran the exact same script on Firefox, and Chat stayed completely black.
-
-What fixed it was not relying on the loop. `getPropertyValue("--x-bg-primary")` returns the exact value on Firefox when you ask for it by name, so the script now starts from a list of X's token names and adds whatever the loop finds:
+Same script in Firefox, still black. Asking for a variable by name, like `getPropertyValue("--x-bg-primary")`, did work there. So now the script has a list of X's variable names, and the loop only adds what the list is missing:
 
 ```js
 function collectTokenNames(rootStyle) {
@@ -111,22 +108,24 @@ function collectTokenNames(rootStyle) {
 }
 ```
 
-Reload on Firefox, and the entire chat window finally picks up the theme.
+After that Firefox had the theme too.
 
 ---
 
-## two bugs once it actually worked
+## two more bugs
 
-Are we done? Not quite. Sent messages had white text sitting on bright pastel bubbles. The theme already computes a readable color for that, `--x-fg-on-brand`, so the bridge now uses it there.
+The messages I sent were white text on a bright pastel bubble, which you can't really read. The theme already has a text color for that, `--x-fg-on-brand`, so I used it.
 
-The second bug was much more annoying: Firefox felt sluggish while scrolling and switching between chats. I was watching `<html>` and `<head>` for theme changes, but on X both of those change constantly, and every change made the script read all the tokens again. Now it ignores `style` changes on `<html>`, only reacts to Stylus's own `<style>` nodes in `<head>`, and waits 200ms for the changes to stop. If a few key values haven't changed, it reuses the CSS it already had. After that, scrolling felt native again.
+The other one was more annoying. Firefox got sluggish when I scrolled or switched chats. I was watching `<html>` and `<head>` for theme changes, but X changes both of them all the time, and every change made the script read every variable again.
+
+Now it ignores `style` changes on `<html>`, only looks at Stylus's own `<style>` tags in `<head>`, and waits 200ms for things to calm down. If a few key colors are still the same, it keeps the CSS it had. Scrolling is fine again.
 
 ---
 
-## what shipped
+## where it ended up
 
-- **The bridge:** [catppuccin-x-chat](https://github.com/sujal-taneja/catppuccin-x-chat) on GitHub under MIT, and on [Greasy Fork](https://greasyfork.org/en/scripts/610632-catppuccin-for-x-chat).
-- **The upstream fix:** along the way I found toasts and dark media buttons with nearly unreadable text. Those were pure CSS issues in Catppuccin itself, so I opened [PR #2400](https://github.com/catppuccin/userstyles/pull/2400), and it got merged.
-- **The finding:** the chat window was already tracked in [issue #1980](https://github.com/catppuccin/userstyles/issues/1980), so I posted the Shadow DOM explanation there.
+The script is on [GitHub](https://github.com/sujal-taneja/catppuccin-x-chat) under MIT, and on [Greasy Fork](https://greasyfork.org/en/scripts/610632-catppuccin-for-x-chat). The unthemed chat already had an [issue](https://github.com/catppuccin/userstyles/issues/1980), so I posted what I found there.
+
+The unreadable text was in toasts and in the dark buttons on images. That was plain CSS in Catppuccin itself, so it went in as [PR #2400](https://github.com/catppuccin/userstyles/pull/2400).
 
 That's it for this one. Hope you enjoyed it.

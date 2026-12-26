@@ -9,7 +9,7 @@ export async function GET(context) {
 
   return rss({
     title: `${site.name}: notes`,
-    description: 'Write-ups on systems, browser internals, and shipping software.',
+    description: 'What I write down after debugging something interesting.',
     site: context.site,
     trailingSlash: false,
     items: notes.map((note) => ({

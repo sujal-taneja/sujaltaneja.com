@@ -23,15 +23,15 @@
       "role": "Software Development Intern",
       "team": "Fusion",
       "period": "jul - dec 2026",
-      "summary": "Part of the team behind Task Management, a piece of Fusion's product lifecycle management (PLM), on desktop and web.",
+      "summary": "I was on the team behind Task Management, which is part of Fusion's product lifecycle management (PLM) on desktop and web.",
       "linkLabel": "Task Management",
       "linkHref": "https://www.autodesk.com/products/fusion-360/blog/task-management-fusion/",
       "stack": ["TypeScript", "React", "Zustand", "GraphQL", "Node.js", "C++"],
       "highlights": [
-        "Built Kanban and inline-editing workflows in React, TypeScript, and Zustand, including optimistic updates with race-condition handling.",
-        "Took features from MVP to production, extending GraphQL schemas and resolvers through to the UI for a launch that reached 1,000+ users within 4 weeks.",
-        "Standardized product telemetry in the C++ desktop client, instrumenting 50 events across Task Management and Graph View and authoring the event catalog used in Looker dashboards.",
-        "Refactored request-handling code and test suites in a production Node.js GraphQL service, resolving 300+ static-analysis issues with zero regressions via behavior-pinning and randomized comparison tests, and added Jenkins post-deploy smoke tests."
+        "Built Kanban and inline editing in React, TypeScript and Zustand. Updates are optimistic, and I handled the race conditions that come with that.",
+        "Took features from MVP to production, from the GraphQL schemas and resolvers up to the UI. The launch reached 1,000+ users within 4 weeks.",
+        "Standardized the telemetry in the C++ desktop client, 50 events across Task Management and Graph View, and wrote the event catalog that the Looker dashboards use.",
+        "Refactored request handling and its tests in a production Node.js GraphQL service and cleared 300+ static-analysis issues. Nothing broke, because I pinned the old behavior with tests and compared old and new on random inputs. I also added Jenkins smoke tests that run after a deploy."
       ],
       "launch": {
         "text": "Your tasks and your designs, connected in one place.",
@@ -47,11 +47,11 @@
     "grade": "9.7 CGPA"
   },
   "about": {
-    "intro": "Hey, I'm Sujal Taneja. CS student graduating in 2027, working across products, backends, and AI.",
+    "intro": "Hey, I'm Sujal, a CS student graduating in 2027. I work on products, backends and AI.",
     "paragraphs": [
-      "Most recently, I spent six months as an intern at Autodesk, on Fusion. I built Kanban and inline editing for Task Management in React and TypeScript, extended the GraphQL behind them, and added telemetry to the C++ desktop client. It launched in October and reached 1,000+ users in four weeks.",
-      "Most of my side time goes into building tardi (a durable workflow engine on Postgres), reading DDIA, and shipping occasional Catppuccin and open-source fixes for tools I use every day.",
-      "Outside of code, I spend time reading manhwas, watching movies, playing with my nephews, tweaking my Linux setup, and fiddling with a Rubik's cube."
+      "I just spent six months as an intern at Autodesk, on Fusion. I built Kanban and inline editing for Task Management in React and TypeScript, did the GraphQL behind them, and added telemetry to the C++ desktop client. It launched in October and had 1,000+ users four weeks later.",
+      "Most of my free time goes into tardi, a durable workflow engine on Postgres. I'm also reading DDIA, and now and then I send a fix to Catppuccin or another open-source tool I use every day.",
+      "When I'm not coding I'm reading manhwas, watching movies, playing with my nephews, changing something in my Linux setup or messing with a Rubik's cube."
     ],
     "currently": [
       "looking for new-grad software engineering roles",

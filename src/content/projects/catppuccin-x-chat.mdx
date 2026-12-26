@@ -2,7 +2,7 @@
 title: "catppuccin for x chat"
 order: 2
 short: "x chat"
-summary: "Zero-dependency userscript bridging Catppuccin Stylus design tokens across X Chat's isolated Shadow DOMs."
+summary: "A small userscript that gets your Catppuccin theme into X Chat, past its Shadow DOMs."
 plain: "X Chat ignores your color theme. This fixes it."
 category: "oss"
 year: "2026"
@@ -19,10 +19,10 @@ links:
 
 ## overview
 
-X Chat mounts inside three open Shadow DOMs whose `adoptedStyleSheets` reset all `--x-*` tokens on `:host` and `[data-theme="dark"|"light"]`, blocking Stylus UserCSS (`openstyles/stylus#739`).
+X Chat sits inside three open Shadow DOMs, and each of them sets all of X's `--x-*` colors again. So the theme you run in Stylus never gets in. Stylus can't add its CSS inside a shadow root either, that's an [open issue](https://github.com/openstyles/stylus/issues/739).
 
-This companion userscript hooks `Element.prototype.attachShadow` at `document-start`, tracks live `[data-xchat-root]` shadow roots via `WeakRef`, reads computed `--x-*` tokens from `:root` across both Firefox and Chromium, and shares a single constructable `CSSStyleSheet` through `adoptedStyleSheets` with zero hardcoded colors.
+The script wraps `attachShadow` to catch those roots when X creates them, reads the theme's colors from `:root`, and adds them to every root as one shared stylesheet through `adoptedStyleSheets`. It has no colors of its own and no dependencies, and it works in Firefox and Chromium.
 
-While digging through `x-web`'s token system for this project, I also fixed two upstream contrast regressions in `catppuccin/userstyles` (Sonner toast notifications and dark media overlay buttons) in [PR #2400](https://github.com/catppuccin/userstyles/pull/2400), which is now merged.
+While I was in there I also fixed two contrast problems in Catppuccin's own X theme, in the toasts and in the dark buttons on images. That's [PR #2400](https://github.com/catppuccin/userstyles/pull/2400), merged.
 
-For the full technical breakdown of how browser theme overriding works and why Shadow DOMs break it, read the write-up: [how browser theme overriding works, and why shadow DOMs break it](/notes/how-browser-theme-overriding-works-shadow-dom).
+The long version is in the note: [how browser theme overriding works, and why shadow DOMs break it](/notes/how-browser-theme-overriding-works-shadow-dom).
