@@ -1,16 +1,15 @@
 ---
-// The top of the home page. The Rubik's cube is modelled in Autodesk Fusion. It comes apart into three layers, and each is
-// a promise I kept at Autodesk, one per part of the product: the screen, the service behind it, the desktop client.
-// Only the layer that is lit tells how. The sections further down show the work itself.
+// The top of the home page. The Rubik's cube is modelled in Autodesk Fusion. It comes apart into three layers, one for each
+// part of the stack I worked in there, and only the layer that is lit tells what I did. Plain facts, no slogans.
 // Pointing at a layer or its words lights both. Clicking the cube puts it together, and then it's a cube to play with.
 import Contact from './Contact.astro';
 import site from '../content/site.json';
 
 const before = site.headline.split('promises');
 const layers = [
-  { layer: 1, where: 'on the board', what: 'feels instant', how: 'A card moves the moment you drop it. The server catches up, even when two changes race.' },
-  { layer: 0, where: 'in the service', what: "doesn't break", how: 'I refactored a live Node.js service. Nothing broke, because I pinned the old behavior with tests first.' },
-  { layer: -1, where: 'on the desktop', what: 'leaves a trail', how: 'I cleaned up 50 events in the C++ client and wrote the catalog the dashboards use.' },
+  { layer: 1, where: 'React, TypeScript', what: 'frontend', how: "I built Kanban and inline editing for Task Management in Autodesk Fusion." },
+  { layer: 0, where: 'Node.js, GraphQL', what: 'backend', how: 'I wrote schemas and resolvers, and refactored request handling in a production service.' },
+  { layer: -1, where: 'C++', what: 'desktop', how: "I standardized 50 telemetry events in Fusion's desktop client." },
 ];
 ---
 <section class="hero" data-hero>
