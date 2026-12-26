@@ -224,7 +224,7 @@ const { here } = Astro.props;
       else clearLook();
       kept(sessionStorage, 'look-change', JSON.stringify({ to: other, at: Date.now() }));
       // the one-pager is only in the new look
-      if (other === 'old' && /^\/brief\/?$/.test(location.pathname)) return location.replace('/');
+      if (other === 'old' && /^\/tldr\/?$/.test(location.pathname)) return location.replace('/');
       history.replaceState(history.state, '', location.pathname + location.search);
       location.replace(location.href);
     });

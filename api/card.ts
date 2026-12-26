@@ -40,7 +40,7 @@ const CARD = [
   row(),
   splitRow(`${FAINT}experience${RESET}`, `${FAINT}jul - dec 2026${RESET}`),
   row(`${BOLD}${TEXT}Autodesk${RESET} ${SUB}· Software Development Intern, Fusion${RESET}`),
-  row(`${SUB}Built Task Management across C++ desktop & React/GraphQL/Node web${RESET}`),
+  row(`${SUB}Built Kanban and inline editing for Task Management (React, GraphQL)${RESET}`),
   row(`${SUB}from early MVP to launch, featured at Autodesk University 2026.${RESET}`),
   row(),
   row(`${FAINT}projects${RESET}`),
