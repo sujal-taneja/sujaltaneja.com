@@ -150,7 +150,7 @@ export default function NoteReaction({ slug, place = 'end' }: NoteReactionProps)
                 : `Like this note (${mine} of ${MAX_CLICKS} used, ${total} total)`
             }
             title={maxed ? 'maxed out <3' : `tap up to ${MAX_CLICKS} times`}
-            className={`inline-flex items-center select-none ${side ? '-ml-1 gap-2.5 p-1' : 'cta-secondary gap-2 rounded-full px-3.5 py-2'} ${maxed ? 'cursor-default' : 'cursor-pointer'}`}
+            className={`inline-flex items-center select-none ${side ? '-ml-1 gap-2.5 p-1' : 'cta-secondary min-h-[43px] gap-2 rounded-full px-3.5 py-2'} ${maxed ? 'cursor-default' : 'cursor-pointer'}`}
             style={{
               borderColor: mine > 0 && !side ? 'color-mix(in srgb, var(--accent) 55%, var(--line-strong))' : undefined,
             }}
@@ -185,12 +185,14 @@ export default function NoteReaction({ slug, place = 'end' }: NoteReactionProps)
               />
             </svg>
 
-            <span
-              className={`tabular-nums ${side ? 'text-[19px] font-semibold' : 'text-[15px] font-semibold'}`}
-              style={{ color: mine > 0 ? 'var(--ink)' : 'var(--sec)' }}
-            >
-              {loaded && total > 0 && total}
-            </span>
+            {loaded && total > 0 && (
+              <span
+                className={`font-semibold tabular-nums ${side ? 'text-[19px]' : 'text-[15px]'}`}
+                style={{ color: mine > 0 ? 'var(--ink)' : 'var(--sec)' }}
+              >
+                {total}
+              </span>
+            )}
           </motion.button>
         </div>
 

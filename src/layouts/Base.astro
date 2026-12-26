@@ -53,7 +53,7 @@ const cmdItems: CmdItem[] = [
   ...site.nav.map((n) => ({
     id: `page-${n.label}`,
     label: n.label,
-    sublabel: n.href === '/work' ? 'Autodesk · Fusion PLM · Task Management' : undefined,
+    sublabel: n.href === '/work' ? 'Autodesk · Fusion · Task Management' : undefined,
     group: 'pages' as const,
     href: n.href,
     shortcut: NAV_SHORTCUTS[n.href],
@@ -87,16 +87,17 @@ const cmdItems: CmdItem[] = [
   { id: 'act-cube-solve', label: 'solve cube', sublabel: 'unwind back to solved', group: 'actions', action: 'cube-solve' },
   { id: 'act-blueprint', label: 'toggle blueprint', sublabel: 'turns blue, and measures what you hover', group: 'actions', action: 'toggle-blueprint', shortcut: ['x'] },
   { id: 'act-cursors', label: 'get this cursor', sublabel: 'meow-cursors', group: 'actions', href: 'https://github.com/sujal-taneja/meow-cursors', external: true },
-  { id: 'act-theme-cycle', label: 'cycle theme', sublabel: 'mocha → macchiato → frappé → latte → blue', group: 'actions', action: 'cycle-theme', shortcut: ['t'] },
+  { id: 'act-theme-cycle', label: 'cycle theme', sublabel: 'blue → mocha → macchiato → frappé → latte', group: 'actions', action: 'cycle-theme', shortcut: ['t'] },
+  { id: 'act-theme-blue', label: 'theme: blue', sublabel: 'the one it starts with', group: 'actions', action: 'set-theme', themeValue: 'blue' },
   { id: 'act-theme-mocha', label: 'theme: catppuccin mocha', sublabel: 'darkest flavor', group: 'actions', action: 'set-theme', themeValue: 'mocha' },
   { id: 'act-theme-macchiato', label: 'theme: catppuccin macchiato', sublabel: 'medium dark flavor', group: 'actions', action: 'set-theme', themeValue: 'macchiato' },
   { id: 'act-theme-frappe', label: 'theme: catppuccin frappé', sublabel: 'soft dark flavor', group: 'actions', action: 'set-theme', themeValue: 'frappe' },
   { id: 'act-theme-latte', label: 'theme: catppuccin latte', sublabel: 'light flavor', group: 'actions', action: 'set-theme', themeValue: 'latte' },
-  { id: 'act-theme-blue', label: 'theme: blue', sublabel: 'white lines on blue', group: 'actions', action: 'set-theme', themeValue: 'blue' },
 ];
 ---
 <!doctype html>
-<html lang="en" data-theme="blue" data-accent="yellow">
+{/* home is loud. The other pages are about what's on them, so their titles, lines and colours step back */}
+<html lang="en" class:list={[path !== '/' && 'quiet']} data-theme="blue" data-accent="yellow">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -104,7 +105,7 @@ const cmdItems: CmdItem[] = [
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
   {noindex && <meta name="robots" content="noindex" />}
-  <meta name="theme-color" content="#1e1e2e" />
+  <meta name="theme-color" content={path === '/' ? '#2247bd' : '#182d74'} />
   <!-- fetched early, or the text re-wraps when it arrives and pushes the page down -->
   <link rel="preload" href={geistFile} as="font" type="font/woff2" crossorigin />
   <link rel="icon" href="/favicon.png?v=3" type="image/png" />
@@ -267,7 +268,7 @@ const cmdItems: CmdItem[] = [
         }
       }
       applyStoredTheme();
-      document.addEventListener('DOMContentLoaded', function () { updateCustomCursors(); });
+      document.addEventListener('DOMContentLoaded', function () { updateMetaThemeColor(); updateCustomCursors(); });
       if (!window.__consoleHello) {
         window.__consoleHello = true;
         console.log(
@@ -297,8 +298,7 @@ const cmdItems: CmdItem[] = [
     })();
   </script>
 </head>
-{/* home is loud. The other pages are about what's on them, so their titles and lines step back */}
-<body class:list={['flex min-h-screen flex-col', path !== '/' && 'quiet']}>
+<body class="flex min-h-screen flex-col">
   <a href="#content" class="skip">skip to content</a>
   <Navbar client:load transition:persist="navbar" items={site.nav} initialPath={path} />
   <CommandPalette client:idle transition:persist="cmdk" items={cmdItems} email={site.email} />
@@ -353,6 +353,8 @@ const cmdItems: CmdItem[] = [
     // gets loaded from scratch
     const build = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name="build"]')?.content;
     document.addEventListener('astro:before-preparation', (e) => {
+      // a page that is still scrolling would go on scrolling the next one
+      scrollTo({ top: scrollY, behavior: 'instant' });
       const load = e.loader;
       e.loader = async () => {
         await load();
@@ -361,6 +363,11 @@ const cmdItems: CmdItem[] = [
     });
   </script>
   <script>
+    // Pictures and "open" are links for the mouse only, so a click must not leave the keyboard's focus on them
+    document.addEventListener('mousedown', (e) => {
+      if ((e.target as Element).closest('a[aria-hidden="true"]')) e.preventDefault();
+    });
+
     function wireFooterCat() {
       const cat = document.querySelector<HTMLButtonElement>('[data-footer-cat]');
       if (!cat || cat.dataset.wired) return;

@@ -14,11 +14,11 @@ interface NavbarProps {
 }
 
 const FLAVORS = [
+  { id: 'blue', label: 'blue', base: '#2247bd' },
   { id: 'mocha', label: 'mocha', base: '#1e1e2e' },
   { id: 'macchiato', label: 'macchiato', base: '#24273a' },
   { id: 'frappe', label: 'frappé', base: '#303446' },
   { id: 'latte', label: 'latte', base: '#eff1f5' },
-  { id: 'blue', label: 'blue', base: '#2247bd' },
 ] as const;
 
 const ACCENTS = [
@@ -301,7 +301,13 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
 
           {/* Borderless ghost controls matching nav links */}
           <div className="flex items-center gap-2 sm:gap-3.5">
-            <div className="relative" ref={pickerRef}>
+            <div
+              className="relative"
+              ref={pickerRef}
+              onBlur={(e) => {
+                if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setPickerOpen(false);
+              }}
+            >
               <button
                 ref={triggerRef}
                 type="button"

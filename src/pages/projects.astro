@@ -47,7 +47,7 @@ const linkAttrs = (href: string) => (href.startsWith('/') ? { href } : { href, t
           {p.id === 'meow-cursors' && <div class="relative z-10"><PawCard href={p.href} slug={p.id} /></div>}
           <a href={p.href} class="big big-small name after:absolute after:inset-0" style={`color:${p.color}`}>{p.title}</a>
           <p class="txt">{p.summary}</p>
-          <div class="links relative z-10 w-fit">
+          <div class="links pointer-events-none relative z-10 w-fit [&_a]:pointer-events-auto">
             <span class="status">{p.status}</span>
             <a href={p.href} tabindex="-1" aria-hidden="true" class="u-link">open <span class="arrow-right-nudge">→</span></a>
             {p.links.map((l) => (

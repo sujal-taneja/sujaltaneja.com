@@ -100,7 +100,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
   };
 
   const cycleTheme = () => {
-    const order = ['mocha', 'macchiato', 'frappe', 'latte', 'blue'] as const;
+    const order = ['blue', 'mocha', 'macchiato', 'frappe', 'latte'] as const;
     const curr = (document.documentElement.dataset.theme || 'mocha') as (typeof order)[number];
     const next = order[(order.indexOf(curr) + 1) % order.length];
     const paletteBtn = document.querySelector<HTMLElement>('[aria-label="Catppuccin theme and accent"]');

@@ -69,9 +69,17 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
   useEffect(() => {
     if (variant !== 'mobile' || !open) return;
 
+    // at the top of a small screen there is hardly any room under the bar, so it moves up
+    const bar = mobileRef.current;
+    const list = bar?.querySelector('nav');
+    if (bar && list) {
+      const missing = list.getBoundingClientRect().bottom + 12 - window.innerHeight;
+      const room = bar.getBoundingClientRect().top - 61;
+      if (missing > 0 && room > 0) window.scrollBy({ top: Math.min(missing, room) });
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      const bar = mobileRef.current;
       if (bar?.contains(document.activeElement)) bar.querySelector('button')?.focus();
       setOpen(false);
     };
@@ -155,7 +163,13 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
   const activeHeading = headings.find((h) => h.slug === activeSlug);
 
   return (
-    <div ref={mobileRef} className="toc-mobile">
+    <div
+      ref={mobileRef}
+      className="toc-mobile"
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

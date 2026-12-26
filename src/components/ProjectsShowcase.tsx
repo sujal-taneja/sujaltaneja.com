@@ -61,7 +61,12 @@ export default function ProjectsShowcase({ projects, mode }: { projects: Project
             // someone selecting text isn't asking to open it
             if (!window.getSelection()?.isCollapsed) return;
             // links inside the row handle themselves
-            if (!(e.target as HTMLElement).closest('a')) navigate(`/projects/${p.slug}`);
+            if ((e.target as HTMLElement).closest('a')) return;
+            if (e.ctrlKey || e.metaKey || e.shiftKey) window.open(`/projects/${p.slug}`);
+            else navigate(`/projects/${p.slug}`);
+          }}
+          onAuxClick={(e) => {
+            if (e.button === 1 && !(e.target as HTMLElement).closest('a')) window.open(`/projects/${p.slug}`);
           }}
           className="group"
           style={{ '--project': PROJECT_COLOR[p.previewType] } as React.CSSProperties}

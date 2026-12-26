@@ -240,7 +240,7 @@ export default function ShadowDomSandbox() {
             font: inherit;
             font-size: 11.5px;
             font-weight: 600;
-            cursor: pointer;
+            cursor: var(--cursor-pointer, pointer);
             background: var(--x-bubble-out);
             color: var(--x-bubble-out-fg);
             transition: opacity 150ms ease;

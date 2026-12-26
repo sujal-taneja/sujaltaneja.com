@@ -207,6 +207,20 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme][data-accent] {
   --cube-body: #11111b;
   color-scheme: dark;
 }
+/* The other pages are for reading, so there the same blue is darker and almost without its grid */
+@media screen {
+  html.quiet[data-theme="blue"]:not(.blueprint-mode)[data-accent] {
+    --surface2: #7f94dc;
+    --surface1: #5b74c4;
+    --surface0: #2c479c;
+    --base: #182d74;
+    --mantle: #132562;
+    --crust: #0e1b4a;
+    --line: #37539f;
+    --grid: rgb(255 255 255 / 0.028);
+    --grid-fine: transparent;
+  }
+}
 /* over another theme it brings its own accent */
 html.blueprint-mode[data-theme]:not([data-theme="blue"])[data-accent] {
   --accent: var(--yellow);
@@ -259,6 +273,7 @@ html:is(.blueprint-mode, [data-theme="blue"]) {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
+    scroll-padding-top: 76px; /* the top bar */
     overflow-x: clip;
   }
 
@@ -526,9 +541,6 @@ a[aria-current="page"] > .nav-link-inner {
 .skip:focus {
   translate: 0;
 }
-main {
-  scroll-margin-top: 61px; /* the top bar */
-}
 main:focus {
   outline: none;
 }
@@ -742,7 +754,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   font-weight: 700;
   letter-spacing: -0.04em;
   color: var(--ink);
-  scroll-margin-top: 6.5rem;
+  scroll-margin-top: 28px;
 }
 
 .prose-body h3 {
@@ -753,7 +765,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   font-weight: 650;
   letter-spacing: -0.025em;
   color: var(--ink);
-  scroll-margin-top: 6.5rem;
+  scroll-margin-top: 28px;
 }
 
 /* Responsive section-wise TOC for notes */
@@ -788,11 +800,14 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   bottom: auto;
 }
 
-/* clears the navbar and the menu bar under it */
+/* clears the menu bar under the navbar too */
 @media (max-width: 1179.98px) {
+  html:has(.toc-mobile) {
+    scroll-padding-top: 146px;
+  }
   .prose-body h2,
   .prose-body h3 {
-    scroll-margin-top: 8.75rem;
+    scroll-margin-top: 0;
   }
 }
 
