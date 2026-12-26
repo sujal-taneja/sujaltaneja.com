@@ -457,6 +457,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
       <AnimatePresence>
         {open && (
           <motion.div
+            data-cmdk
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -640,6 +641,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
       <AnimatePresence>
         {help && (
           <motion.div
+            data-cmdk
             initial={reducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

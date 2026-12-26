@@ -141,7 +141,7 @@ const cmdItems: CmdItem[] = [
       }
       function storedAccentFor(flavor) {
         try {
-          var saved = localStorage.getItem('accent-override');
+          var saved = localStorage.getItem('accent-override-new');
           if (saved && ACCENTS.indexOf(saved) !== -1) return saved;
         } catch (e) {}
         return defaultAccentFor(flavor);
@@ -217,7 +217,7 @@ const cmdItems: CmdItem[] = [
           }
         };
         if (persist) {
-          try { localStorage.setItem('theme', flavor); } catch (e) {}
+          try { localStorage.setItem('theme-new', flavor); } catch (e) {}
         }
         var reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (transition && !reducedMotion) {
@@ -242,7 +242,7 @@ const cmdItems: CmdItem[] = [
         document.documentElement.dataset.accent = accent;
         updateCustomCursors(persist);
         if (persist) {
-          try { localStorage.setItem('accent-override', accent); } catch (e) {}
+          try { localStorage.setItem('accent-override-new', accent); } catch (e) {}
         }
         document.dispatchEvent(new CustomEvent('accentchange', { detail: { accent: accent } }));
       }
@@ -260,7 +260,7 @@ const cmdItems: CmdItem[] = [
         } catch (e) {}
         var stored = null;
         try {
-          stored = localStorage.getItem('theme');
+          stored = localStorage.getItem('theme-new');
         } catch (e) {}
         try {
           if (sessionStorage.getItem('blueprint')) document.documentElement.classList.add('blueprint-mode');

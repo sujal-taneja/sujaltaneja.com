@@ -5,7 +5,7 @@ const [IMG_W, IMG_H] = [1578, 728];
 
 // x, y and w are the part of the screenshot each side shows, in its own pixels
 const CROPS = {
-  card: { themed: { x: 925, y: 145, w: 620 }, plain: { x: 14, y: 190, w: 760 }, cut: [57, 43] },
+  card: { themed: { x: 925, y: 145, w: 620 }, plain: { x: 14, y: 162, w: 710 }, cut: [57, 43] },
   thumb: { themed: { x: 925, y: 145, w: 760 }, plain: { x: 155, y: 195, w: 620 }, cut: [49, 37] },
 };
 
@@ -26,12 +26,14 @@ export default function XChatSplit({ size }: { size: keyof typeof CROPS }) {
       <div className="absolute inset-0 bg-black" style={{ clipPath: `polygon(${cut[0]}% 0, 100% 0, 100% 100%, ${cut[1]}% 100%)` }}>
         <img src={SRC} alt="" loading="lazy" decoding="async" style={place(plain)} />
       </div>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full">
-        {/* the themed side has the page's own colour, so it needs an edge. In a row of the list the lines are its top and bottom */}
-        <path d="M0 0V100" stroke="var(--line-strong)" strokeWidth="4" vectorEffect="non-scaling-stroke" />
-        <path className="xchat-edges" d={`M${cut[0]} 0H0M0 100H${cut[1]}`} stroke="var(--line-strong)" strokeWidth="4" vectorEffect="non-scaling-stroke" />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
         <path d={`M${cut[0]} 0L${cut[1]} 100`} stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
       </svg>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[inherit]"
+        style={{ boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent)' }}
+      />
     </div>
   );
 }

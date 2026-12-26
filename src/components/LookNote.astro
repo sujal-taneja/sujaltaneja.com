@@ -1,23 +1,71 @@
 ---
-// Says what just happened after a change to the new look, with a way back. Look.astro sets .look-fresh on the first page
+// Says what just happened after switching to the blueprint look, with a quick way back.
+// Docks bottom-right on desktop (never overlapping Hero's .made caption), fits 320px phones cleanly,
+// closes on Escape or first scroll, and restarts timer on focusout.
 ---
 <div class="look-note" role="status">
   <span class="font-hand">so, this is the new look</span>
-  <button type="button" data-keep>keep it</button>
+  <button type="button" class="keep" data-keep>got it</button>
   <button type="button" data-look-switch>go back</button>
 </div>
 
 <script>
   const root = document.documentElement;
-  const done = () => root.classList.remove('look-fresh');
-  if (root.classList.contains('look-fresh')) {
-    // long enough to look around. The footer and the palette still have the way back
-    let timer = setTimeout(done, 16_000);
-    const note = document.querySelector('.look-note')!;
-    note.addEventListener('pointerenter', () => clearTimeout(timer));
-    note.addEventListener('pointerleave', () => (timer = setTimeout(done, 5_000)));
-    note.addEventListener('focusin', () => clearTimeout(timer));
-    note.querySelector('[data-keep]')!.addEventListener('click', done);
+  const note = document.querySelector<HTMLElement>('.look-note');
+  if (note && root.classList.contains('look-fresh')) {
+    const gone = new AbortController();
+    const { signal } = gone;
+    let timer = 0;
+    let showTimer = 0;
+
+    const done = () => {
+      clearTimeout(timer);
+      clearTimeout(showTimer);
+      root.classList.remove('look-fresh');
+      note.classList.remove('is-visible');
+      gone.abort();
+    };
+
+    // Delay visibility + pointer-events cleanly instead of leaving an invisible clickable box during CSS delay
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    showTimer = window.setTimeout(
+      () => {
+        note.classList.add('is-visible');
+        timer = window.setTimeout(done, 14_000);
+      },
+      reduced ? 0 : 1200
+    );
+
+    note.addEventListener('pointerenter', () => clearTimeout(timer), { signal });
+    note.addEventListener('pointerleave', () => (timer = window.setTimeout(done, 5_000)), { signal });
+    note.addEventListener('focusin', () => clearTimeout(timer), { signal });
+    note.addEventListener('focusout', (e) => {
+      if (!e.relatedTarget || !note.contains(e.relatedTarget as Node)) {
+        timer = window.setTimeout(done, 5_000);
+      }
+    }, { signal });
+    note.querySelector('[data-keep]')?.addEventListener('click', done, { signal });
+
+    // Close on Escape (unless a modal/palette already handled it)
+    window.addEventListener(
+      'keydown',
+      (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        if (document.querySelector('[role="dialog"], dialog[open]')) return;
+        done();
+      },
+      { signal }
+    );
+
+    // Dismiss automatically once the visitor starts scrolling down through stops
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (window.scrollY > 120) done();
+      },
+      { passive: true, signal }
+    );
+
     document.addEventListener('astro:before-swap', done, { once: true });
   }
 </script>
@@ -32,59 +80,87 @@
     translate: -50%;
     align-items: center;
     gap: 6px;
+    max-width: calc(100vw - 24px);
     border-radius: 999px;
-    padding: 7px 8px 7px 20px;
+    padding: 7px 8px 7px 18px;
     background: var(--ink);
     color: var(--bg);
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 600;
     white-space: nowrap;
     box-shadow: 0 12px 40px -12px rgb(0 0 0 / 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px);
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   :global(html.look-fresh) .look-note {
     display: flex;
-    animation: note-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 1500ms both;
+  }
+  :global(html.look-fresh) .look-note.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
   }
   .font-hand {
-    margin-right: 10px;
-    font-size: 23px;
+    margin-right: 8px;
+    font-size: 22px;
     font-weight: 500;
     line-height: 1.1;
   }
   button {
     border: 0;
     border-radius: 999px;
-    padding: 8px 14px;
+    padding: 7px 13px;
     background: none;
     color: inherit;
     font: inherit;
     cursor: var(--cursor-pointer, pointer);
+    transition: background-color 150ms ease, opacity 150ms ease;
   }
   button:hover {
-    background: color-mix(in srgb, var(--bg) 12%, transparent);
+    background: color-mix(in srgb, var(--bg) 14%, transparent);
   }
-  @keyframes note-in {
-    from {
-      opacity: 0;
-      transform: translateY(16px);
+  button.keep {
+    background: var(--bg);
+    color: var(--ink);
+  }
+  button.keep:hover {
+    background: var(--bg);
+    opacity: 0.88;
+  }
+  @media (min-width: 1024px) {
+    .look-note {
+      left: auto;
+      right: var(--pad);
+      translate: none;
     }
   }
   @media (max-width: 420px) {
     .look-note {
-      padding-left: 16px;
-      font-size: 14.5px;
+      padding: 6px 8px 6px 14px;
+      font-size: 13.5px;
     }
     .font-hand {
       margin-right: 4px;
-      font-size: 20px;
+      font-size: 19px;
     }
     button {
-      padding: 8px 10px;
+      padding: 7px 10px;
+    }
+  }
+  @media (max-width: 370px) {
+    .look-note {
+      padding: 6px 8px;
+    }
+    .font-hand {
+      display: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    :global(html.look-fresh) .look-note {
-      animation: none;
+    .look-note {
+      transition: none;
+      transform: none;
     }
   }
 </style>

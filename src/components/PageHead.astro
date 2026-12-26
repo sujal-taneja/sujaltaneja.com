@@ -18,6 +18,11 @@ const { title } = Astro.props as { title: string };
     align-items: last baseline;
     justify-content: space-between;
     gap: 20px 48px;
+    padding-bottom: 28px;
+    border-bottom: var(--rule);
+  }
+  .head:has(:global(.face)) {
+    align-items: center;
   }
   /* the words of the links stand on the line of the last sentence beside them */
   .side :global(.contact) {

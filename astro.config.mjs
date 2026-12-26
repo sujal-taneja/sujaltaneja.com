@@ -25,10 +25,7 @@ const devSpotify = {
 export default defineConfig({
   site: 'https://sujaltaneja.com',
   trailingSlash: 'never',
-  prefetch: {
-    prefetchAll: true,
-    defaultStrategy: 'viewport',
-  },
+  prefetch: false,
   integrations: [mdx(), react(), sitemap()],
   markdown: {
     shikiConfig: {

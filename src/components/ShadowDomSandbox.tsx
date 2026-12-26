@@ -220,6 +220,10 @@ export default function ShadowDomSandbox() {
             border-top: 1px solid var(--x-border);
             background: var(--x-surface);
           }
+          .composer:focus-within {
+            outline: 2px solid var(--x-bubble-out);
+            outline-offset: -2px;
+          }
           .composer input {
             flex: 1;
             min-width: 0;

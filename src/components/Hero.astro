@@ -431,7 +431,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   .index li {
     position: absolute;
     left: calc(190 * var(--n));
-    right: -8px;
+    right: 0;
   }
   /* where the three stand: the one that is open needs the room */
   .index {
@@ -599,6 +599,9 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     position: absolute;
     left: 0;
     bottom: 0;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
     margin: 0;
     color: var(--sec);
     font-size: 14.5px;
@@ -695,7 +698,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     }
     .cube {
       left: calc(660 * var(--u) - 350 * var(--h));
-      top: calc(var(--down) - 36 * var(--h));
+      top: calc(var(--down) - 48 * var(--h));
       width: calc(700 * var(--h));
       height: calc(770 * var(--h));
     }

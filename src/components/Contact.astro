@@ -39,14 +39,25 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
   }
 
   .is-small {
-    gap: 12px max(18px, 22 * var(--u));
-    font-size: max(16px, 17.5 * var(--u));
+    gap: 8px 10px;
+    font-size: 13.5px;
   }
   .is-small :is(a, button):not(.resume) {
-    padding-block: 8px;
+    padding: 7px 14px;
+    border-radius: 99px;
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    transition:
+      border-color 150ms ease,
+      color 150ms ease,
+      background-color 150ms ease;
+  }
+  .is-small :is(a, button):not(.resume):hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
   .is-small .resume {
-    padding: max(10px, 13 * var(--u)) max(18px, 22 * var(--u));
+    padding: 8px 16px;
     border-radius: 99px;
     background: var(--accent);
     color: var(--accent-ink);
@@ -58,27 +69,18 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
     opacity: 0.9;
     transform: translateY(-1px);
   }
-  /* all four in one line on small phones too */
-  @media (max-width: 379px) {
+  /* all four in one line on phones too */
+  @media (max-width: 440px) {
     .is-small {
-      gap: 8px 11px;
-      font-size: 15px;
+      gap: 6px 7px;
+      font-size: 12.5px;
     }
     .is-small .resume {
-      padding-inline: 15px;
+      padding: 7px 12px;
     }
-  }
-
-  /* away from home they are links like any other */
-  :global(.quiet) .is-small .resume {
-    padding: 8px 0;
-    background: none;
-    color: var(--accent);
-  }
-  :global(.quiet) .is-small .resume:hover {
-    color: var(--ink);
-    opacity: 1;
-    transform: none;
+    .is-small :is(a, button):not(.resume) {
+      padding: 6px 10px;
+    }
   }
 
   .is-big {

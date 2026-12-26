@@ -3,6 +3,7 @@
 // The link still opens the plain file without JS, or with ctrl/cmd click.
 ---
 <dialog class="zoom" data-zoom-dialog aria-label="Enlarged screenshot">
+  <button type="button" class="zoom-close" data-zoom-close aria-label="Close screenshot">×</button>
   <figure>
     <img data-zoom-image alt="" />
     <figcaption data-zoom-caption></figcaption>
@@ -12,6 +13,7 @@
 <script>
   const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
   let thumb: HTMLImageElement | null = null;
+  let trigger: HTMLAnchorElement | null = null;
   let closing = false;
 
   const duration = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320);
@@ -33,6 +35,7 @@
   async function open(link: HTMLAnchorElement) {
     const dialog = document.querySelector<HTMLDialogElement>('[data-zoom-dialog]')!;
     const big = dialog.querySelector<HTMLImageElement>('[data-zoom-image]')!;
+    trigger = link;
     thumb = link.querySelector('img')!;
     big.src = thumb.src;
     big.alt = thumb.alt;
@@ -43,6 +46,7 @@
     dialog.querySelector('[data-zoom-caption]')!.textContent = link.closest('figure')?.querySelector('figcaption')?.textContent ?? '';
     dialog.showModal();
     dialog.dataset.shown = '';
+    dialog.querySelector<HTMLButtonElement>('[data-zoom-close]')?.focus({ preventScroll: true });
     big.animate([{ transform: fromThumb(big) }, { transform: 'none' }], { duration: duration(), easing: EASE });
     thumb.style.visibility = 'hidden';
   }
@@ -55,6 +59,7 @@
     await big.animate([{ transform: 'none' }, { transform: fromThumb(big) }], { duration: duration(), easing: EASE }).finished.catch(() => {});
     thumb!.style.visibility = '';
     dialog.close();
+    trigger?.focus({ preventScroll: true });
     closing = false;
   }
 
@@ -78,6 +83,15 @@
     },
     true
   );
+
+  // Enter / Space on the close button closes with animation
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const dialog = document.querySelector<HTMLDialogElement>('[data-zoom-dialog][open]');
+    if (!dialog) return;
+    e.preventDefault();
+    close(dialog);
+  });
 
   addEventListener(
     'scroll',
@@ -136,5 +150,36 @@
   }
   .zoom[data-shown] figcaption {
     opacity: 1;
+  }
+  .zoom-close {
+    position: fixed;
+    top: 18px;
+    right: 20px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    color: var(--ink);
+    font-size: 22px;
+    line-height: 1;
+    cursor: var(--cursor-pointer, pointer);
+    opacity: 0;
+    transition: opacity 180ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .zoom[data-shown] .zoom-close {
+    opacity: 1;
+  }
+  .zoom-close:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .zoom-close:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 </style>

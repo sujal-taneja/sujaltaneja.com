@@ -32,7 +32,7 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
             ) : p.previewType === 'isthatcat' ? (
               <video data-clip poster="/previews/isthatcat-game.webp" src="/previews/isthatcat-game.mp4" muted playsinline preload="none"></video>
             ) : (
-              <img src={`/previews/${p.previewType}-words.webp`} alt="" loading="lazy" decoding="async" />
+              <img src={`/previews/${p.previewType}-words.webp`} alt="" decoding="async" />
             )}
           </a>
         </li>
@@ -186,6 +186,13 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     color: var(--ink);
     font-weight: 600;
   }
+  .facts a {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .facts a:hover {
+    color: var(--accent);
+  }
 
   /* all pictures lie on the same place, and the next one slides over the last */
   .picture {
@@ -218,16 +225,14 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
   }
   .picture video {
     display: block;
-    /* both screens whole, only a bit of their outer edges is cut */
-    width: 108%;
-    max-width: none;
+    width: 100%;
     height: auto;
   }
 
   @media (min-width: 900px) {
     /* the names start where the picture does, so the first one never moves */
     .pin {
-      --tall: min(500 * var(--u), var(--s) - 120px);
+      --tall: min(445 * var(--u), var(--s) - 120px);
     }
     ul {
       flex: none;
