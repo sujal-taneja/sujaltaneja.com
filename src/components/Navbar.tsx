@@ -277,7 +277,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className="inline-flex items-center py-2.5 text-[13.5px] font-semibold transition-colors hover:text-[var(--ink)] max-[359px]:text-[12.5px] sm:py-1 sm:text-[17px]"
+                  className="inline-flex items-center py-2.5 text-[15px] font-semibold transition-colors hover:text-[var(--ink)] max-sm:text-[13px] max-[359px]:text-[12px] sm:py-1 sm:text-[17px]"
                   style={{ color: isActive ? 'var(--ink)' : 'var(--sec)' }}
                 >
                   <span className="nav-link-inner relative inline-block">
@@ -484,7 +484,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
               onClick={openCmdK}
               aria-label="Open command palette"
               title="Command palette (⌘ or Ctrl, and K)"
-              className="u-link font-mono-code hidden cursor-pointer text-[13.5px] whitespace-nowrap sm:inline-block"
+              className="u-link font-mono-code hidden cursor-pointer text-[13px] whitespace-nowrap sm:inline-block"
               style={{ color: 'var(--faint)' }}
             >
               ⌘K

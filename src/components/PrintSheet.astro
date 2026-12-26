@@ -105,29 +105,25 @@ const contact = [
   .sheet {
     display: none;
   }
+  @media screen {
   .sheet.is-screen {
-    --accent: #2247bd;
     display: flex;
     flex-direction: column;
     width: 100%;
-    max-width: 820px;
+    max-width: 840px;
     margin: 0 auto;
-    padding: clamp(22px, 4.5vw, 48px);
-    border-radius: 14px;
-    background: #ffffff;
-    color: #444444;
-    font-size: 14px;
-    line-height: 1.55;
-    box-shadow: 0 24px 64px -20px rgb(0 0 0 / 0.45);
+    color: var(--sec);
+    font-size: var(--t-sm);
+    line-height: 1.6;
   }
   .sheet.is-screen h1,
   .sheet.is-screen h3,
   .sheet.is-screen .lead,
   .sheet.is-screen .launch a {
-    color: #111111;
+    color: var(--ink);
   }
   .sheet.is-screen h1 {
-    font-size: clamp(28px, 4vw, 38px);
+    font-size: var(--t-3xl);
     font-weight: 700;
     line-height: 1.02;
     letter-spacing: -0.035em;
@@ -135,13 +131,13 @@ const contact = [
   .sheet.is-screen h2,
   .sheet.is-screen small,
   .sheet.is-screen .top span {
-    font-size: 12.5px;
+    font-size: var(--t-xs);
     font-weight: 500;
-    color: #666666;
+    color: var(--sec);
   }
   .sheet.is-screen h3 {
-    font-size: 15px;
-    font-weight: 650;
+    font-size: var(--t-md);
+    font-weight: 600;
     line-height: 1.35;
   }
   .sheet.is-screen header,
@@ -157,19 +153,19 @@ const contact = [
   }
   .sheet.is-screen .lead {
     margin: 10px 0 4px;
-    font-size: 16px;
-    font-weight: 550;
+    font-size: var(--t-lg);
+    font-weight: 600;
     line-height: 1.4;
   }
   .sheet.is-screen .contact {
     margin-top: 8px;
-    font-size: 13px;
+    font-size: var(--t-sm);
     display: flex;
     flex-wrap: wrap;
     gap: 4px 0;
   }
   .sheet.is-screen .contact a {
-    color: #2247bd;
+    color: var(--accent);
     text-decoration: none;
   }
   .sheet.is-screen .contact a:hover {
@@ -178,7 +174,7 @@ const contact = [
   .sheet.is-screen .contact a + a::before {
     content: '·';
     margin: 0 8px;
-    color: #aaaaaa;
+    color: var(--line-strong);
   }
   .sheet.is-screen .avatar {
     width: 68px;
@@ -191,7 +187,7 @@ const contact = [
     grid-template-columns: 1fr;
     gap: 8px 24px;
     padding: 18px 0;
-    border-top: 1px solid #e2e5ec;
+    border-top: var(--rule);
   }
   @media (min-width: 640px) {
     .sheet.is-screen section {
@@ -233,7 +229,7 @@ const contact = [
   .sheet.is-screen .picture {
     aspect-ratio: 1.6;
     overflow: hidden;
-    border: 1px solid #e2e5ec;
+    border: var(--rule);
     border-radius: 8px;
   }
   .sheet.is-screen .picture > img {
@@ -245,9 +241,10 @@ const contact = [
   .sheet.is-screen footer {
     margin-top: 12px;
     padding-top: 14px;
-    border-top: 1px solid #e2e5ec;
-    font-size: 13px;
-    color: #666666;
+    border-top: var(--rule);
+    font-size: var(--t-sm);
+    color: var(--sec);
+  }
   }
 
   @page sheet {

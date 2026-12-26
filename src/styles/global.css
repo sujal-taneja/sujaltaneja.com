@@ -231,6 +231,15 @@ html.blueprint-mode[data-theme]:not([data-theme="blue"])[data-accent] {
   --wide: min(var(--site), 100vw - 2 * var(--pad));
   --main: var(--wide); /* how much of it the page itself uses */
   --round: 14px;
+  /* Every text of the site has one of these sizes. Only the big names on home and the radio are drawn to fit the screen */
+  --t-xs: 13px; /* under pictures, inside small tools */
+  --t-sm: 15px; /* dates, stacks, labels, the footer */
+  --t-md: 17px; /* what there is to read */
+  --t-lg: 19px; /* the first line of something */
+  --t-xl: 24px; /* titles in a list or a text */
+  --t-2xl: 32px; /* the name of a thing */
+  --t-3xl: 44px; /* the name of a page */
+  --t-hand: 22px;
   --u: calc(var(--wide) / 1408);
   --grid: rgb(180 190 254 / 0.055);
   --grid-fine: rgb(180 190 254 / 0.022);
@@ -244,6 +253,15 @@ html.blueprint-mode[data-theme]:not([data-theme="blue"])[data-accent] {
   --isthatcat: var(--pink);
   --xchat: var(--mauve);
   --meow: var(--green);
+}
+@media (max-width: 639px) {
+  :root {
+    --t-md: 16.5px;
+    --t-lg: 18px;
+    --t-xl: 21px;
+    --t-2xl: 27px;
+    --t-3xl: 36px;
+  }
 }
 /* the light theme's own are too weak to read on it */
 [data-theme="latte"]:not(.blueprint-mode) {
@@ -319,7 +337,7 @@ html:is(.blueprint-mode, [data-theme="blue"]) {
       linear-gradient(90deg, var(--grid-fine) 1px, transparent 1px) 24px 24px / 24px 24px,
       var(--bg);
     color: var(--ink);
-    font-size: 15.5px;
+    font-size: var(--t-sm);
     line-height: 1.65;
   }
 
@@ -418,65 +436,52 @@ a[aria-current="page"] > .nav-link-inner {
   letter-spacing: -0.055em;
 }
 .big-line {
-  font-size: max(34px, 72 * var(--u));
-  line-height: 1;
-  letter-spacing: -0.05em;
+  font-size: var(--t-3xl);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
 }
 .big-small {
-  font-size: max(28px, 42 * var(--u));
-  line-height: 1.02;
-  letter-spacing: -0.045em;
+  font-size: var(--t-2xl);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }
 
 .quiet .big-page {
-  font-size: max(38px, 60 * var(--u));
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
-.quiet .big-name {
-  font-size: max(30px, 44 * var(--u));
-  line-height: 1.02;
+  font-size: var(--t-3xl);
+  line-height: 1.04;
   letter-spacing: -0.045em;
 }
-.quiet .big-line {
-  font-size: max(27px, 38 * var(--u));
-  line-height: 1.06;
-  letter-spacing: -0.04em;
+.quiet .big-name {
+  font-size: var(--t-2xl);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }
-.quiet .big-small {
-  font-size: max(21px, 26 * var(--u));
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+.quiet :is(.big-line, .big-small) {
+  font-size: var(--t-xl);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
 
+/* text to read. The same on every page, notes included */
 .txt {
   margin: 0;
   color: var(--sec);
-  font-size: max(17px, 21 * var(--u));
-  font-weight: 450;
-  line-height: 1.45;
+  font-size: var(--t-md);
+  font-weight: 400;
+  line-height: 1.6;
 }
 .lead {
   margin: 0;
   color: var(--ink);
-  font-size: max(20px, 28 * var(--u));
+  font-size: var(--t-lg);
   font-weight: 600;
-  line-height: 1.28;
-  letter-spacing: -0.02em;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
 }
 .small {
   color: var(--sec);
-  font-size: max(15.5px, 18 * var(--u));
+  font-size: var(--t-sm);
   font-weight: 500;
-}
-
-.quiet .txt {
-  font-size: max(17px, 19 * var(--u));
-}
-.quiet .lead {
-  font-size: max(18.5px, 22 * var(--u));
-  line-height: 1.35;
-  letter-spacing: -0.015em;
 }
 
 /* a part of the page with its name on top. The line above it is only for parts that share a screen */
@@ -491,7 +496,7 @@ a[aria-current="page"] > .nav-link-inner {
   gap: 16px;
   padding: max(12px, 18 * var(--u)) 0 max(18px, 30 * var(--u));
   color: var(--sec);
-  font-size: max(15.5px, 18 * var(--u));
+  font-size: var(--t-md);
   font-weight: 600;
 }
 .sec-top h2 {
@@ -513,7 +518,7 @@ a[aria-current="page"] > .nav-link-inner {
 .row > h2 {
   margin: 0;
   color: var(--sec);
-  font-size: max(15.5px, 18 * var(--u));
+  font-size: var(--t-md);
   font-weight: 600;
   /* on the line of the first words beside it */
   line-height: max(24.6px, 30.4 * var(--u));
@@ -554,7 +559,7 @@ html.narrow:not(.blueprint-mode) body {
 }
 .narrow :is(.row > h2, .sec-top) {
   color: var(--sec);
-  font-size: 14px;
+  font-size: var(--t-sm);
   font-weight: 500;
   line-height: 1.3;
   letter-spacing: 0.01em;
@@ -591,13 +596,13 @@ main:focus {
   flex-wrap: wrap;
   gap: 8px max(18px, 24 * var(--u));
   color: var(--ink);
-  font-size: max(16px, 17.5 * var(--u));
+  font-size: var(--t-md);
   font-weight: 600;
 }
 .back {
   display: inline-block;
   color: var(--sec);
-  font-size: max(15.5px, 17 * var(--u));
+  font-size: var(--t-sm);
   font-weight: 600;
 }
 @media (max-width: 899px) {
@@ -718,7 +723,7 @@ main:focus {
 /* the small line under a name */
 .hand {
   color: var(--sec);
-  font-size: 23px;
+  font-size: var(--t-hand);
   line-height: 1.1;
 }
 
@@ -784,8 +789,8 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 /* Prose styling for MDX notes & project write-ups */
 .prose-body {
   color: var(--sec);
-  font-size: 17.5px;
-  line-height: 1.72;
+  font-size: var(--t-md);
+  line-height: 1.65;
 }
 
 .prose-body > * + * {
@@ -793,12 +798,12 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 }
 
 .prose-body h2 {
-  margin-top: 3.4rem;
+  margin-top: 2.9rem;
   margin-bottom: 1rem;
-  font-size: clamp(24px, 2vw, 28px);
-  line-height: 1.12;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-size: var(--t-xl);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   color: var(--ink);
   scroll-margin-top: 28px;
 }
@@ -806,10 +811,10 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 .prose-body h3 {
   margin-top: 2.2rem;
   margin-bottom: 0.6rem;
-  font-size: 20px;
-  line-height: 1.25;
-  font-weight: 650;
-  letter-spacing: -0.025em;
+  font-size: var(--t-lg);
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--ink);
   scroll-margin-top: 28px;
 }
@@ -994,7 +999,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   scrollbar-width: thin;
   scrollbar-color: var(--surface1) transparent;
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 13.5px;
+  font-size: var(--t-xs);
   line-height: 1.65;
 }
 .prose-body pre code {
@@ -1064,7 +1069,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   gap: 8px 18px;
   margin: max(14px, 20 * var(--u)) 0 0;
   color: var(--sec);
-  font-size: max(15.5px, 17 * var(--u));
+  font-size: var(--t-sm);
   font-weight: 500;
 }
 .project-status {
@@ -1182,7 +1187,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 .prose-body table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15.5px;
+  font-size: var(--t-sm);
   margin: 1.5rem 0;
 }
 
@@ -1197,7 +1202,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   color: var(--ink);
   font-weight: 500;
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 12.5px;
+  font-size: var(--t-xs);
 }
 
 /* Arrow nudge micro-interaction */
@@ -1440,7 +1445,7 @@ a:hover .arrow-right-nudge {
   }
 
   .prose-body {
-    font-size: 15px;
+    font-size: var(--t-sm);
   }
 
   html[data-theme] .astro-code,
@@ -1498,4 +1503,25 @@ a:hover .arrow-right-nudge {
 /* In a note the text keeps its reading width, code and pictures may use the whole column */
 .narrow .prose-body > :not(.code-box, figure, table, astro-island) {
   max-width: 680px;
+}
+
+/* the last line: who and when at the left, what else there is at the right */
+.foot,
+.foot > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+}
+.foot {
+  justify-content: space-between;
+  gap: 14px 48px;
+  padding-top: 28px;
+  color: var(--faint);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.foot > div:last-child {
+  position: relative;
 }

@@ -10,6 +10,7 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
   <a href={site.github} {...outside}>github <span class="arrow-nudge">↗</span></a>
   <a href={site.linkedin} {...outside}>linkedin <span class="arrow-nudge">↗</span></a>
   <button type="button" data-copy-email={site.email} title={`Copy ${site.email}`}><span data-copy-label>email</span></button>
+  {big && <a href="/brief">one page <span class="arrow-right-nudge">→</span></a>}
 </div>
 
 <style>
@@ -40,7 +41,7 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
 
   .is-small {
     gap: 8px 10px;
-    font-size: 13.5px;
+    font-size: var(--t-xs);
   }
   .is-small :is(a, button):not(.resume) {
     padding: 7px 14px;
@@ -70,7 +71,7 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
   @media (max-width: 429px) {
     .is-small {
       gap: 8px 6px;
-      font-size: 12.5px;
+      font-size: var(--t-xs);
     }
     .is-small .resume,
     .is-small :is(a, button):not(.resume) {
@@ -82,7 +83,7 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
       display: grid;
       grid-template-columns: repeat(2, max-content);
       gap: 10px;
-      font-size: 13.5px;
+      font-size: var(--t-xs);
       text-align: center;
     }
     .is-small .resume,
@@ -95,7 +96,7 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
     justify-content: space-between;
     gap: 14px 40px;
     padding: max(24px, 34 * var(--u)) 0 max(14px, 20 * var(--u));
-    font-size: max(30px, 40 * var(--u));
+    font-size: var(--t-2xl);
     line-height: 1.2;
     letter-spacing: -0.045em;
   }
@@ -112,7 +113,7 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
     justify-content: flex-start;
     gap: 6px max(24px, 36 * var(--u));
     padding: max(20px, 24 * var(--u)) 0 0;
-    font-size: max(19px, 22 * var(--u));
+    font-size: var(--t-lg);
     letter-spacing: -0.02em;
   }
   :global(.quiet) .is-big :is(a, button) {

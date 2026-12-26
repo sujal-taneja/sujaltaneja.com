@@ -1168,7 +1168,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     min-height: 30px;
   }
   h1 {
-    font-size: 22px;
+    font-size: var(--t-hand);
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: -0.03em;
@@ -1177,7 +1177,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   .mine {
     margin-left: auto;
     color: var(--on-2);
-    font-size: 21px;
+    font-size: var(--t-hand);
     line-height: 1.2;
     white-space: nowrap;
     transform: rotate(-2deg);
@@ -1197,7 +1197,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     padding: 3px 9px;
     border-radius: 7px;
     color: var(--on-3);
-    font-size: 13px;
+    font-size: var(--t-xs);
     line-height: 1.5;
     cursor: var(--cursor-pointer, pointer);
   }
@@ -1251,7 +1251,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   }
   .fm {
     color: var(--on-2);
-    font-size: 17px;
+    font-size: var(--t-md);
     line-height: 1.3;
     font-variant-numeric: tabular-nums;
   }
@@ -1273,7 +1273,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   .singer {
     min-width: 0;
     color: var(--on-2);
-    font-size: 22px;
+    font-size: var(--t-hand);
     line-height: 1.3;
     text-decoration: underline transparent;
     text-underline-offset: 5px;
@@ -1358,7 +1358,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     right: 190px;
     bottom: 11px;
     color: var(--on);
-    font-size: 22px;
+    font-size: var(--t-hand);
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
@@ -1444,7 +1444,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     min-height: 46px;
     margin-top: clamp(4px, 1.6svh, 18px);
     color: var(--on-3);
-    font-size: 13px;
+    font-size: var(--t-xs);
     white-space: nowrap;
   }
   .after ul {
@@ -1484,7 +1484,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   }
   .full {
     color: var(--on);
-    font-size: 13px;
+    font-size: var(--t-xs);
     white-space: nowrap;
     text-decoration: underline;
     text-decoration-color: var(--on-line);
@@ -1516,7 +1516,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   .after ul :global(button span) {
     min-width: 0;
     overflow: hidden;
-    font-size: 12.5px;
+    font-size: var(--t-xs);
     line-height: 1.4;
     text-overflow: ellipsis;
   }
@@ -1524,7 +1524,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     display: block;
     overflow: hidden;
     color: var(--on);
-    font-size: 14px;
+    font-size: var(--t-sm);
     font-weight: 400;
     text-overflow: ellipsis;
   }
@@ -1568,23 +1568,23 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       --art: 50px;
     }
     h1 {
-      font-size: 19px;
+      font-size: var(--t-lg);
     }
     .mine {
-      font-size: 19px;
+      font-size: var(--t-lg);
     }
     .now {
       --words: 174px;
     }
     .fm {
-      font-size: 15px;
+      font-size: var(--t-sm);
     }
     h2 {
       margin: 4px 0 6px -0.04em;
       font-size: 46px;
     }
     .singer {
-      font-size: 17px;
+      font-size: var(--t-md);
     }
     .keys {
       gap: 4px;
@@ -1595,7 +1595,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       height: 58px;
     }
     .hint {
-      font-size: 20px;
+      font-size: var(--t-hand);
     }
     .clips,
     .wide,
@@ -1706,7 +1706,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       margin-block: 0 4px;
     }
     .singer {
-      font-size: 17px;
+      font-size: var(--t-md);
     }
     .bar {
       height: calc(var(--art) + 54px);
@@ -1723,7 +1723,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     justify-content: space-between;
     gap: 20px 40px;
     margin-top: 72px;
-    font-size: 13.5px;
+    font-size: var(--t-xs);
     line-height: 1.7;
   }
   .credit p {

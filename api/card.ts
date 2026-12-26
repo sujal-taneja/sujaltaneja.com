@@ -41,7 +41,7 @@ const CARD = [
   splitRow(`${FAINT}experience${RESET}`, `${FAINT}jul - dec 2026${RESET}`),
   row(`${BOLD}${TEXT}Autodesk${RESET} ${SUB}· Software Development Intern, Fusion${RESET}`),
   row(`${SUB}Built Kanban and inline editing for Task Management (React, GraphQL)${RESET}`),
-  row(`${SUB}and its telemetry in the C++ desktop client. 1,000+ users in 4 weeks.${RESET}`),
+  row(`${SUB}and its telemetry in the C++ desktop client. Launched in October 2026.${RESET}`),
   row(),
   row(`${FAINT}projects${RESET}`),
   row(`${MAUVE}01${RESET}  ${TEXT}tardi${RESET}                  ${SUB}Durable workflow engine on Postgres${RESET} ${GREEN}(building)${RESET}`),

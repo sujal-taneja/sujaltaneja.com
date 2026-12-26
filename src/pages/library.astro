@@ -28,8 +28,8 @@ const total = top.length + rest.length;
       <a data-pick-result target="_blank" rel="noopener noreferrer" class="result flex min-w-0 items-center gap-3.5" hidden>
         <img data-pick-cover alt="" width={44} height={64} class="pick-cover shrink-0" />
         <span class="min-w-0">
-          <span data-pick-title class="line-clamp-2 text-[16px] leading-tight font-semibold" style="color: var(--ink);"></span>
-          <span data-pick-line class="font-hand block truncate text-[20px] leading-tight" style="color: var(--accent);"></span>
+          <span data-pick-title class="line-clamp-2 text-[15px] leading-tight font-semibold" style="color: var(--ink);"></span>
+          <span data-pick-line class="font-hand block truncate leading-tight" style="font-size: var(--t-hand); color: var(--accent);"></span>
         </span>
       </a>
       <span class="sr-only" role="status" data-pick-status></span>
@@ -77,7 +77,7 @@ const total = top.length + rest.length;
       covers belong to their artists and publishers. each one links to the series.
     </p>
     <p class="flex items-center gap-2.5 whitespace-nowrap select-none" style="color: var(--sec);" aria-hidden="true">
-      <span class="font-hand text-[24px] leading-none">to be continued...</span> (=^･ω･^=)
+      <span class="font-hand leading-none" style="font-size: var(--t-hand);">to be continued...</span> (=^･ω･^=)
     </p>
   </div>
 </Base>
@@ -162,7 +162,7 @@ const total = top.length + rest.length;
     border-radius: 99px;
     background: var(--accent);
     color: var(--accent-ink);
-    font-size: max(16px, 17.5 * var(--u));
+    font-size: var(--t-md);
     font-weight: 600;
     transition:
       opacity 150ms ease,
@@ -175,7 +175,7 @@ const total = top.length + rest.length;
   .counted {
     display: inline-block;
     margin-left: 4px;
-    font-size: 23px;
+    font-size: var(--t-hand);
     line-height: 1;
     rotate: -1.5deg;
   }
@@ -263,7 +263,7 @@ const total = top.length + rest.length;
     display: block;
     margin-top: 12px;
     color: var(--ink);
-    font-size: max(14px, 16 * var(--u));
+    font-size: var(--t-sm);
     font-weight: 500;
     line-height: 1.3;
   }

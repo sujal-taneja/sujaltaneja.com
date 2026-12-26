@@ -8,7 +8,6 @@ import RadioStrip from '../components/RadioStrip.astro';
 import type { ProjectCardData } from '../components/ProjectsShowcase';
 import ProjectsStage from '../components/ProjectsStage.astro';
 import site from '../content/site.json';
-import { noteFacts } from '../scripts/note-facts';
 
 const projects: ProjectCardData[] = (await getCollection('projects', (p) => p.data.featured))
   .sort((a, b) => a.data.order - b.data.order)
@@ -36,13 +35,13 @@ const job = site.experience[0];
         </a>
         <DateLine text={job.period} />
       </div>
-      <div class="words">
+      <div class="words" data-whole="/work">
         <h3 class="big big-head"><a href="/work">{job.company}</a></h3>
         <p class="lead">{job.role}, {job.team}</p>
         <p class="txt">
-          Built Kanban and inline editing for{' '}
-          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel.split(' ').slice(0, -1).join(' ')}{' '}<span class="whitespace-nowrap">{job.linkLabel.split(' ').at(-1)}&nbsp;<span class="arrow-nudge">↗</span></span></a><span class="comma">,</span>{' '}
-          from the GraphQL API to the UI, and took them from MVP to launch on desktop and web. Featured in the Autodesk University 2026 demo.
+          Built{' '}
+          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel.split(' ').slice(0, -1).join(' ')}{' '}<span class="whitespace-nowrap">{job.linkLabel.split(' ').at(-1)}&nbsp;<span class="arrow-nudge">↗</span></span></a>{' '}
+          in Autodesk Fusion, as part of its product lifecycle management (PLM), and took it from MVP to launch. Shown at Autodesk University 2026.
         </p>
         <p class="with">{job.stack.join(', ')}</p>
       </div>
@@ -61,7 +60,6 @@ const job = site.experience[0];
       <a href={`/notes/${note.id}`} class="group note">
         <h3 class="big big-line">{note.data.title}</h3>
         <p class="links">
-          <span class="time">{noteFacts(note.data)}</span>
           <span>read <span class="arrow-right-nudge">→</span></span>
         </p>
       </a>
@@ -77,6 +75,14 @@ const job = site.experience[0];
 
 <script>
   import { initHomeSteps } from '../scripts/home-steps';
+
+  // a click anywhere on the words opens their page, links in them still go where they say
+  document.addEventListener('click', (e) => {
+    const words = (e.target as Element).closest<HTMLElement>('[data-whole]');
+    if (!words || (e.target as Element).closest('a, button') || String(getSelection())) return;
+    const { ctrlKey, metaKey, shiftKey } = e;
+    words.querySelector(`a[href="${words.dataset.whole}"]`)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }));
+  });
 
   const boot = () => {
     if (document.querySelector('[data-hero]')) initHomeSteps();
@@ -126,7 +132,7 @@ const job = site.experience[0];
     height: auto;
   }
   .big-head {
-    font-size: max(56px, 112 * var(--u));
+    font-size: max(48px, 92 * var(--u));
     color: var(--accent);
   }
   .big-head a,
@@ -138,6 +144,7 @@ const job = site.experience[0];
     margin-top: max(16px, 26 * var(--u));
   }
   .words {
+    cursor: var(--cursor-pointer, pointer);
     align-self: center;
   }
   .words .lead {
@@ -146,7 +153,7 @@ const job = site.experience[0];
   .with {
     margin: max(16px, 24 * var(--u)) 0 0;
     color: var(--sec);
-    font-size: max(15.5px, 17 * var(--u));
+    font-size: var(--t-sm);
     font-weight: 500;
   }
   .note {
@@ -155,21 +162,12 @@ const job = site.experience[0];
   }
   .note h3 {
     max-width: 24em;
-    font-size: clamp(24px, 3.1vw, 42px);
-    line-height: 1.12;
-    letter-spacing: -0.035em;
+    font-size: var(--t-3xl);
+    line-height: 1.1;
     transition: color 160ms ease;
   }
   .note .links {
     margin-top: max(16px, 24 * var(--u));
-  }
-  /* no break between the arrow and its comma */
-  .comma::before {
-    content: '\2060';
-  }
-  .time {
-    color: var(--sec);
-    font-weight: 500;
   }
   .note:hover h3 {
     color: var(--accent);

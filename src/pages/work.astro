@@ -7,7 +7,7 @@ import site from '../content/site.json';
 // Bold key impact metrics inline without repeating them as redundant headings
 const METRICS = [
   'Kanban and inline-editing workflows',
-  '1,000+ users within 4 weeks',
+  'from MVP to production',
   '50 events',
   '300+ static-analysis issues',
 ];
@@ -100,7 +100,7 @@ function splitHighlight(text: string, phrase?: string) {
   }
   .period {
     color: var(--faint);
-    font-size: 14px;
+    font-size: var(--t-sm);
     font-variant-numeric: tabular-nums;
   }
   .lead {
@@ -131,11 +131,11 @@ function splitHighlight(text: string, phrase?: string) {
   .meta,
   .source {
     color: var(--faint);
-    font-size: 13px;
+    font-size: var(--t-xs);
     font-weight: 500;
   }
   .launch .u-title {
-    font-size: max(17.5px, 19 * var(--u));
+    font-size: var(--t-md);
     font-weight: 600;
     line-height: 1.3;
     text-decoration: underline;
@@ -154,7 +154,7 @@ function splitHighlight(text: string, phrase?: string) {
   .quote {
     margin-top: 2px;
     color: var(--sec);
-    font-size: 15px;
+    font-size: var(--t-sm);
     font-style: italic;
     line-height: 1.5;
   }
@@ -182,13 +182,13 @@ function splitHighlight(text: string, phrase?: string) {
   }
   .num {
     color: var(--accent);
-    font-size: 12.5px;
+    font-size: var(--t-xs);
     font-weight: 600;
     letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
   }
   .marks p {
-    font-size: max(15.5px, 17 * var(--u));
+    font-size: var(--t-sm);
     line-height: 1.62;
   }
   .marks strong {
@@ -198,7 +198,7 @@ function splitHighlight(text: string, phrase?: string) {
   .stack-list {
     margin: 0;
     color: var(--sec);
-    font-size: 14.5px;
+    font-size: var(--t-sm);
     font-weight: 500;
   }
 </style>

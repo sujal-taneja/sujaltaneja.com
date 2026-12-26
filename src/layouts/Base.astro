@@ -315,9 +315,10 @@ const cmdItems: CmdItem[] = [
 
     <footer class="footer mt-12" style="border-top: var(--rule);">
       {contact && <Contact big />}
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-6 text-[14.5px] font-medium tabular-nums" style="color: var(--faint);">
-        <span>© {new Date().getFullYear()} {site.name}</span>
-        <div class="relative flex flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:gap-x-3.5">
+      <div class="foot">
+        <div>
+          <span>© {new Date().getFullYear()} {site.name}</span>
+          <span class="whitespace-nowrap"><span data-ist-clock></span> IST</span>
           <button
             type="button"
             data-footer-cat
@@ -327,7 +328,8 @@ const cmdItems: CmdItem[] = [
           >
             <span data-face>=^.^=</span><span class="zzz" data-zzz hidden> zzz</span>
           </button>
-          <span class="max-sm:hidden" style="color: var(--line-strong);">·</span>
+        </div>
+        <div>
           <FooterTips />
         </div>
       </div>

@@ -359,10 +359,36 @@ export function cubeStage(logic, bin) {
     return null;
   }
 
+  // which layer is under the pointer while they float apart: 1, 0, -1 or null
+  function layerAt(e) {
+    var r = el.getBoundingClientRect(), f = Math.tan(FOV / 2);
+    var x = ((e.clientX - r.left) / r.width) * 2 - 1, y = 1 - ((e.clientY - r.top) / r.height) * 2;
+    var inv = qc(qm(view, TILT)), o = qv(inv, [0, 0, DIST]), d = qv(inv, [x * f * r.width / r.height, y * f, -1]);
+    var best = null, near = 1e9;
+    [1, 0, -1].forEach(function (layer) {
+      var t0 = -1e9, t1 = 1e9;
+      for (var k = 0; k < 3; k++) {
+        // a layer is a flat box, three wide and one high
+        var c = k === 2 ? layer * (CUBIE + GAP * apart) : 0, half = k === 2 ? 0.95 : CUBIE + 0.95;
+        var a = (c - half - o[k]) / d[k], b = (c + half - o[k]) / d[k];
+        t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+      }
+      if (t0 <= t1 && t0 < near) { near = t0; best = layer; }
+    });
+    return best;
+  }
+  var under = null;
+  function over(layer) {
+    if (layer === under) return;
+    under = layer;
+    if (logic.over) logic.over(layer);
+  }
+
   var on = {
+    pointerleave: function () { over(null); },
     pointerdown: function (e) { if (e.button) return; drag = { x: e.clientX, y: e.clientY, moved: 0 }; idle = false; try { el.setPointerCapture(e.pointerId); } catch (x) {} run(); },
     pointermove: function (e) {
-      if (!drag) return;
+      if (!drag) { if (e.pointerType === 'mouse') over(open && apart > 0.7 ? layerAt(e) : null); return; }
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
       view = qn(qm(qm(qa([1, 0, 0], dy * 0.01), qa([0, 1, 0], dx * 0.01)), view));

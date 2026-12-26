@@ -136,7 +136,7 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
                   <a
                     href={`#${h.slug}`}
                     onClick={(e) => handleJump(e, h.slug)}
-                    className="-ml-0.5 block border-l-2 py-0.5 text-[14.5px] leading-[1.4] transition-colors duration-150"
+                    className="-ml-0.5 block border-l-2 py-0.5 text-[15px] leading-[1.4] transition-colors duration-150"
                     style={{
                       paddingLeft: isSub ? '1.35rem' : '0.85rem',
                       borderColor: isActive ? 'var(--accent)' : 'transparent',
@@ -181,7 +181,7 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
         }}
       >
         <span className="flex min-w-0 items-baseline gap-2">
-          <span className="shrink-0 text-[14px]" style={{ color: 'var(--faint)' }}>
+          <span className="shrink-0 text-[13px]" style={{ color: 'var(--faint)' }}>
             on this page
           </span>
           {activeHeading && (

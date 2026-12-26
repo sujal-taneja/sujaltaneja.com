@@ -1,6 +1,12 @@
 ---
 // Three covers from the library, next to the radio on home
 import library from '../content/library.json';
+import read from '../content/manhwas-read.json';
+import { coverOf } from '../scripts/covers';
+
+// the ones with "home" in their entry, or the first three of my list
+const chosen = [...(library.manhwas as { image: string; home?: boolean }[]), ...(read as { title: string; anilist?: number; image?: string; home?: boolean }[])].filter((m) => m.home);
+const covers = await Promise.all((chosen.length === 3 ? chosen : library.manhwas.slice(0, 3)).map((m) => coverOf(m as { title: string })));
 ---
 <a href="/library" class="shelf">
   <span class="text">
@@ -8,7 +14,7 @@ import library from '../content/library.json';
     <span class="font-hand hand">manhwas i recommend <span class="arrow" aria-hidden="true">→</span></span>
   </span>
   <span class="covers" aria-hidden="true">
-    {library.manhwas.slice(0, 3).map((m) => <img src={m.image} alt="" width={460} height={655} fetchpriority="low" decoding="async" data-preload-idle />)}
+    {covers.map((src) => <img src={src} alt="" width={460} height={655} fetchpriority="low" decoding="async" data-preload-idle />)}
   </span>
 </a>
 
