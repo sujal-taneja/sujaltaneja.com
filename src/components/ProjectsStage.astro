@@ -131,9 +131,12 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     width: fit-content;
     padding-bottom: 0.14em;
     font-size: min(14.5vw, 84px, var(--s) * 0.09);
-    color: color-mix(in srgb, var(--ink) 50%, var(--bg));
+    color: color-mix(in srgb, var(--ink) var(--closed, 60%), var(--bg));
     text-decoration: none;
     transition: color 250ms ease;
+  }
+  :global([data-theme='latte']) .name {
+    --closed: 65%;
   }
   .name:hover {
     color: var(--ink);
@@ -173,7 +176,8 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     font-size: max(15.5px, 17 * var(--u));
     font-weight: 500;
   }
-  @media (max-width: 639px) {
+  /* only where the line has room for it */
+  @media (max-width: 639px), (900px <= width < 1340px) {
     .stack {
       display: none;
     }
@@ -187,7 +191,7 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
   .picture {
     position: absolute;
     right: 0;
-    bottom: 20px;
+    bottom: max(20px, calc((var(--s) - 372px - 58vw) / 2));
     left: 0;
     z-index: var(--i);
     display: grid;
@@ -258,6 +262,9 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
       position: relative;
       top: 0;
       height: auto;
+    }
+    .track {
+      padding-bottom: 32px;
     }
     ul {
       gap: 28px;

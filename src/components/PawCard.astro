@@ -49,6 +49,10 @@ const themed = (name: string) =>
     border-radius: var(--round);
     background: var(--surface);
   }
+  /* yellow into blue is a dull grey */
+  :global([data-theme='blue']) .paw-card {
+    --paw: var(--surface1);
+  }
   .paw {
     position: absolute;
     aspect-ratio: 1;

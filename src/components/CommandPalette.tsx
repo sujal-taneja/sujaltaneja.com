@@ -487,7 +487,7 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="where to?"
                   aria-label="search pages, projects, notes and actions"
-                  className="w-full bg-transparent text-[19px] font-medium tracking-[-0.02em] outline-none placeholder:font-normal placeholder:opacity-45"
+                  className="w-full bg-transparent text-[19px] font-medium tracking-[-0.02em] outline-none placeholder:font-normal placeholder:opacity-75"
                   style={{ color: 'var(--ink)' }}
                 />
                 <button

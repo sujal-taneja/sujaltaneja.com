@@ -41,7 +41,7 @@ const job = site.experience[0];
         <p class="lead">{job.role}, {job.team}</p>
         <p class="txt">
           Built Kanban and inline editing for{' '}
-          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel}&nbsp;<span class="arrow-nudge">↗</span></a>,
+          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="prose-link">{job.linkLabel.split(' ').slice(0, -1).join(' ')}{' '}<span class="whitespace-nowrap">{job.linkLabel.split(' ').at(-1)}&nbsp;<span class="arrow-nudge">↗</span></span></a><span class="comma">,</span>
           from the GraphQL API to the UI, and took them from MVP to launch on desktop and web. Featured in the Autodesk University 2026 demo.
         </p>
         <p class="with">{job.stack.join(', ')}</p>
@@ -147,6 +147,10 @@ const job = site.experience[0];
   }
   .note .links {
     margin-top: max(16px, 24 * var(--u));
+  }
+  /* no break between the arrow and its comma */
+  .comma::before {
+    content: '\2060';
   }
   .time {
     color: var(--sec);

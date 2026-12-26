@@ -180,13 +180,26 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
         };
         // The first time it shows that it's a real one: a few turns, solved again, and then it comes apart
         const [turns, pace] = [5, 115];
+        const start = () => {
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) timer = window.setTimeout(apart, 650, false);
+          else
+            timer = window.setTimeout(() => {
+              cube.scramble(turns, pace);
+              timer = window.setTimeout(apart, turns * pace + 200, false);
+            }, 450);
+        };
+        // on tall phones it starts below the edge
+        const onScreen = new IntersectionObserver(
+          ([entry]) => {
+            if (!entry.isIntersecting) return;
+            onScreen.disconnect();
+            if (!seen && logic.waiting) start();
+          },
+          { threshold: 0.5 }
+        );
         if (seen) apart(true);
-        else if (matchMedia('(prefers-reduced-motion: reduce)').matches) timer = window.setTimeout(apart, 650, false);
-        else
-          timer = window.setTimeout(() => {
-            cube.scramble(turns, pace);
-            timer = window.setTimeout(apart, turns * pace + 200, false);
-          }, 450);
+        else onScreen.observe(canvas);
+        signal.addEventListener('abort', () => onScreen.disconnect());
 
         play.addEventListener('click', () => {
           clearTimeout(timer);
@@ -301,7 +314,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     margin-top: 20px;
   }
   h1 {
-    font-size: min(27.5vw, 190px);
+    font-size: min(27.5vw, 190px, 34svh);
   }
   h1 span {
     display: block;
@@ -790,6 +803,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     }
     .track {
       height: auto;
+      padding-bottom: 32px;
     }
     .pin,
     .stage {

@@ -53,6 +53,8 @@ export function cubeStage(logic, bin) {
     COLORS = [null].concat(ORDER.map(function (f) {
       if (!dark && f === 'U') return lin([252, 252, 254]);
       var c = resolveVar(cs, map[f], FALLBACK[f]);
+      // the pale yellow turns into sand on blue
+      if (map[f] === '--yellow' && document.documentElement.dataset.theme === 'blue') c = [255, 223, 138];
       return lin(f === 'R' ? c.map(function (v) { return v * 0.72; }) : c);
     }));
     bodyColor = lin(resolveVar(cs, '--cube-body', [17, 17, 27]));
