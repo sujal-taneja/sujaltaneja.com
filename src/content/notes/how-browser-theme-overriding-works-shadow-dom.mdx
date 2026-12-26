@@ -42,9 +42,10 @@ CSS variables do get inherited into a shadow root, so the obvious thing to try i
 ```js
 document.documentElement.style.setProperty('--x-bg-primary', '#1e1e2e', 'important');
 
-getComputedStyle(document.documentElement).getPropertyValue('--x-bg-primary'); // "#1e1e2e"
-getComputedStyle(shadowHost).getPropertyValue('--x-bg-primary');               // "#fff" (reset by :host)
-getComputedStyle(xchatRoot).getPropertyValue('--x-bg-primary');                // "#000" (reset by [data-theme="dark"])
+const read = (el) => getComputedStyle(el).getPropertyValue('--x-bg-primary');
+read(document.documentElement); // "#1e1e2e"
+read(shadowHost); // "#fff", reset by :host
+read(xchatRoot); // "#000", reset by [data-theme="dark"]
 ```
 
 Nothing. The chat is in a `<div data-xchat-root="route" data-theme="dark">`, and X's dark rule sets the variable right on that div:
