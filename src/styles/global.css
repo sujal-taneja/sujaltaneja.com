@@ -775,14 +775,22 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   background: var(--bg);
 }
 /* solid up to both edges of the screen */
-.toc-mobile::before {
-  content: '';
+.toc-mobile::before,
+.toc-list {
   position: absolute;
   inset: 0;
-  z-index: -1;
   background: var(--bg);
   box-shadow: 0 0 0 100vmax var(--bg);
   clip-path: inset(0 -100vmax);
+}
+.toc-mobile::before {
+  content: '';
+  z-index: -1;
+}
+/* opens over the text, so nothing moves */
+.toc-list {
+  top: calc(100% - 0.625rem);
+  bottom: auto;
 }
 
 /* clears the navbar and the menu bar under it */
@@ -1037,7 +1045,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   transform: scale(1.025);
 }
 /* a picture as light as the light theme needs an edge, the others don't */
-[data-theme="latte"]:not(.blueprint-mode) .on-paper {
+[data-theme="latte"]:not(.blueprint-mode) .on-paper:not(:focus-visible) {
   outline: 1px solid var(--line-strong);
   outline-offset: -1px;
 }
@@ -1408,6 +1416,7 @@ a:hover .arrow-right-nudge {
   body > :not(main, .sheet),
   main > footer,
   .code-copy-btn,
+  .code-box::after,
   a[href="/notes"],
   .prose-body ~ *,
   main astro-island {

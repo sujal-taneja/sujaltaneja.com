@@ -432,7 +432,7 @@ export default function ShadowDomSandbox() {
           </div>
         </div>
 
-        <div ref={hostRef} className="min-h-[214px]" />
+        <div ref={hostRef} className="min-h-[238px]" />
       </div>
 
       <figcaption className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]" style={{ color: 'var(--faint)' }}>

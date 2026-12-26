@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import NoteReaction from './NoteReaction';
 
 export interface TocHeading {
@@ -71,7 +70,10 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
     if (variant !== 'mobile' || !open) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key !== 'Escape') return;
+      const bar = mobileRef.current;
+      if (bar?.contains(document.activeElement)) bar.querySelector('button')?.focus();
+      setOpen(false);
     };
     const onPointerDown = (e: PointerEvent) => {
       if (mobileRef.current && !mobileRef.current.contains(e.target as Node)) {
@@ -93,11 +95,11 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
     const el = document.getElementById(slug);
     if (!el) return;
     e.preventDefault();
-    // the phone menu pushes the text down while it's open, so it has to be gone before measuring where to scroll
-    flushSync(() => setOpen(false));
+    setOpen(false);
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-    window.history.replaceState(null, '', `#${slug}`);
+    // its state is Astro's, without it the back button changes only the address
+    window.history.replaceState(window.history.state, '', `#${slug}`);
     setActiveSlug(slug);
     // the keyboard goes on from there
     el.tabIndex = -1;
@@ -191,7 +193,7 @@ export default function TableOfContents({ headings, variant, note }: TableOfCont
       {open && (
         <nav
           aria-label="Table of contents"
-          className="max-h-[55vh] overflow-y-auto border-b py-3"
+          className="toc-list max-h-[55vh] overflow-y-auto border-b py-3"
           style={{ borderColor: 'var(--line)' }}
         >
           <ul

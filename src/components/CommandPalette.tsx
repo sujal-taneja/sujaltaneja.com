@@ -234,7 +234,9 @@ export default function CommandPalette({ items, email }: CommandPaletteProps) {
   const modal = open || help;
   useEffect(() => {
     if (!modal) return;
-    const before = document.activeElement as HTMLElement | null;
+    let before = document.activeElement as HTMLElement | null;
+    // the field in the note's chat demo sits in a shadow root of its own
+    while (before?.shadowRoot?.activeElement) before = before.shadowRoot.activeElement as HTMLElement;
     const root = document.documentElement;
     root.style.overflow = 'hidden';
     root.style.scrollbarGutter = 'stable';

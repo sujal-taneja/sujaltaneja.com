@@ -510,7 +510,8 @@ const cmdItems: CmdItem[] = [
         const copySection = async () => {
           const url = `${window.location.origin}${window.location.pathname}#${h.id}`;
           try {
-            window.history.replaceState(null, '', `#${h.id}`);
+            // its state is Astro's, without it the back button changes only the address
+            window.history.replaceState(window.history.state, '', `#${h.id}`);
             await navigator.clipboard.writeText(url);
             h.dataset.copied = 'true';
             btn.textContent = 'copied!';

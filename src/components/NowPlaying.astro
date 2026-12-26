@@ -283,4 +283,24 @@
       animation: none;
     }
   }
+  /* the smallest phones: a smaller cover, so "playing right now" fits on one line */
+  @media (max-width: 359.98px) {
+    .now {
+      gap: 14px;
+    }
+    .sleeve,
+    .sleeve img {
+      width: 64px;
+      height: 64px;
+    }
+    .now[data-playing] .sleeve {
+      margin-right: 25px;
+    }
+    .now[data-playing] .record {
+      transform: translateX(29px);
+    }
+    .now[data-playing] .bars {
+      display: none;
+    }
+  }
 </style>
