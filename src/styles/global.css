@@ -432,6 +432,7 @@ a[aria-current="page"] > .nav-link-inner {
   font-size: max(17px, 21 * var(--u));
   font-weight: 450;
   line-height: 1.45;
+  text-wrap: pretty;
 }
 .lead {
   margin: 0;
@@ -731,7 +732,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 .prose-body h2 {
   margin-top: 3.4rem;
   margin-bottom: 1rem;
-  font-size: clamp(26px, 2.4vw, 34px);
+  font-size: clamp(24px, 2vw, 28px);
   line-height: 1.12;
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -742,7 +743,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
 .prose-body h3 {
   margin-top: 2.2rem;
   margin-bottom: 0.6rem;
-  font-size: 21px;
+  font-size: 20px;
   line-height: 1.25;
   font-weight: 650;
   letter-spacing: -0.025em;
@@ -872,6 +873,12 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+/* a name like --x-* must not break after its first sign. Phones need every break they can get */
+@media (min-width: 640px) {
+  .prose-body :not(pre) > code {
+    white-space: nowrap;
+  }
+}
 
 .stack-list {
   display: flex;
@@ -951,8 +958,9 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
   border-top: var(--rule);
   cursor: var(--cursor-pointer, pointer);
 }
-.project-rows li:last-child {
-  border-bottom: var(--rule);
+/* on home the line of the section stands above its name */
+.sec > :is(astro-island, div) > .project-rows > li:first-child {
+  border-top: 0;
 }
 .project-words .big {
   display: block;

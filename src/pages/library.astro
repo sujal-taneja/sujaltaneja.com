@@ -250,7 +250,8 @@ const total = top.length + rest.length;
   }
 
   .rest {
-    margin-top: 0;
+    /* the covers above it already leave some room */
+    margin-top: max(34px, 52 * var(--u));
   }
   .rest ul {
     display: grid;

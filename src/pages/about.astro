@@ -95,8 +95,8 @@ import site from '../content/site.json';
     gap: max(16px, 20 * var(--u));
     max-width: 480px;
   }
-  .listening > :global([data-now][hidden]) + p .more,
-  .listening > :global([data-now]:not([hidden])) + p .none {
+  .listening > :global([data-now][hidden]) ~ p .more,
+  .listening > :global([data-now]:not([hidden])) ~ p .none {
     display: none;
   }
   .last {

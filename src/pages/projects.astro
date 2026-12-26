@@ -34,7 +34,7 @@ const linkAttrs = (href: string) => (href.startsWith('/') ? { href } : { href, t
     <ProjectsShowcase client:load projects={mainProjects} mode="explorer" />
   </div>
 
-  <section class="more">
+  <section class="sec more">
     <div class="sec-top"><h2>more</h2></div>
     <ul>
       {/* the title link stretches over its whole card; the other links sit above it */}
@@ -67,9 +67,6 @@ const linkAttrs = (href: string) => (href.startsWith('/') ? { href } : { href, t
 <style>
   .list {
     margin-top: max(26px, 34 * var(--u));
-  }
-  .more {
-    margin-top: max(28px, 40 * var(--u));
   }
   ul {
     display: grid;

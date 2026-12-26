@@ -5,14 +5,14 @@ import { PROJECT_COLOR, statusLabel } from '../../scripts/project-look';
 import { shareCard } from '../../scripts/share-card';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects');
-  return projects.map((project) => ({
+  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  return projects.map((project, i) => ({
     params: { slug: project.id },
-    props: { project },
+    props: { project, next: projects[(i + 1) % projects.length] },
   }));
 }
 
-const { project } = Astro.props;
+const { project, next } = Astro.props;
 const { Content } = await render(project);
 const links = Object.entries(project.data.links)
   .filter(([, href]) => Boolean(href))
@@ -58,9 +58,6 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
         </div>
       )}
       {project.data.noLinks && <p class="small">{project.data.noLinks}</p>}
-    </header>
-
-    <div class="words">
       {project.data.status !== 'shipped' && (
         <p class="now">
           {project.data.status === 'wip' ? (
@@ -82,10 +79,7 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
           {project.data.status === 'wip' ? 'currently building this. live demo and repo dropping soon.' : 'design doc ready, queued up next.'}
         </p>
       )}
-      <article class="prose-body">
-        <Content />
-      </article>
-    </div>
+    </header>
 
     {heroImg && (
       <figure>
@@ -117,6 +111,15 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
       </figure>
     )}
   </div>
+
+  <article class="prose-body">
+    <Content />
+  </article>
+
+  <nav class="on" aria-label="projects">
+    <a href="/projects" class="back u-link tap">← all projects</a>
+    <a href={`/projects/${next.id}`} class="next u-link tap">next: {next.data.title} <span class="arrow-right-nudge">→</span></a>
+  </nav>
 </Base>
 
 <style>
@@ -129,51 +132,93 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
     display: grid;
     align-items: start;
     gap: 28px calc(60 * var(--u));
-    grid-template-areas: 'top' 'picture' 'words';
-    margin-top: max(14px, 22 * var(--u));
+    margin: max(14px, 22 * var(--u)) 0 max(32px, 44 * var(--u));
   }
   .top {
-    grid-area: top;
     display: grid;
     gap: max(12px, 16 * var(--u));
   }
-  .picture {
-    grid-area: picture;
+  figure {
+    margin: 0;
   }
   .picture :is(img, video) {
     display: block;
     width: 100%;
     height: auto;
   }
-  .words {
-    grid-area: words;
-    max-width: 700px;
-    padding-top: max(20px, 28 * var(--u));
-    border-top: var(--rule);
+  figcaption {
+    max-width: 44em;
+    margin-top: 12px;
+    text-wrap: pretty;
   }
   .now {
     display: flex;
     align-items: center;
     gap: 14px;
-    margin: 0 0 max(20px, 26 * var(--u));
+    margin: max(6px, 8 * var(--u)) 0 0;
     color: var(--ink);
     font-size: max(16px, 17.5 * var(--u));
     font-weight: 600;
     line-height: 1.35;
   }
-  article > :global(:first-child) {
-    margin-top: 0;
+
+  /* like the rows on work and about: the heading is the label on the left, what it says stands beside it */
+  article {
+    padding: max(20px, 28 * var(--u)) 0 max(36px, 48 * var(--u));
+    border-top: var(--rule);
+  }
+  article > :global(*) {
+    max-width: 680px;
+  }
+  article > :global(h2) {
+    margin: 0;
+    color: var(--sec);
+    font-size: max(15.5px, 18 * var(--u));
+    font-weight: 600;
+    line-height: 30px;
+    letter-spacing: 0;
+  }
+  article > :global(h2:not(:first-child)) {
+    margin-top: 2.2rem;
+  }
+  .on {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 24px;
+    padding-top: max(18px, 24 * var(--u));
+    border-top: var(--rule);
+  }
+  .on .back {
+    margin: 0;
+  }
+  .next {
+    color: var(--ink);
+    font-size: max(15.5px, 17 * var(--u));
+    font-weight: 600;
+  }
+  @media (min-width: 900px) {
+    article {
+      display: grid;
+      grid-template-columns: calc(310 * var(--u)) minmax(0, 1fr);
+      column-gap: calc(48 * var(--u));
+    }
+    article > :global(*) {
+      grid-column: 2;
+    }
+    article > :global(h2) {
+      grid-column: 1;
+    }
+    article > :global(h2 + *) {
+      margin-top: 0;
+    }
+    article > :global(h2:not(:first-child) + *) {
+      margin-top: 2.2rem;
+    }
   }
   @media (min-width: 1100px) {
     .body {
-      grid-template-areas: 'top picture' 'words picture';
       grid-template-columns: minmax(400px, 1fr) minmax(0, calc(848 * var(--u)));
-      grid-template-rows: auto 1fr;
-    }
-    /* stays beside the text while it scrolls */
-    .picture {
-      position: sticky;
-      top: 92px;
     }
   }
 </style>

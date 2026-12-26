@@ -30,7 +30,7 @@ const parts = [
 
   <section class="sec work">
     <div class="sec-top">
-      <h2 style="color: var(--accent);">work</h2>
+      <h2>work</h2>
       <a href="/work" class="u-link tap">what i did there →</a>
     </div>
     <div class="sides">
@@ -54,7 +54,7 @@ const parts = [
     </div>
   </section>
 
-  <section class="projects">
+  <section class="sec projects">
     <div class="sec-top">
       <h2>projects</h2>
       <a href="/projects" class="u-link tap">all projects →</a>
@@ -133,13 +133,6 @@ const parts = [
     color: var(--sec);
     text-align: right;
   }
-  .projects {
-    margin-top: max(48px, 64 * var(--u));
-  }
-  .sec.notes {
-    margin-top: 0;
-    border-top: 0;
-  }
   .note {
     display: block;
     padding-bottom: 10px;
@@ -168,6 +161,18 @@ const parts = [
     justify-content: space-between;
     gap: 56px 40px;
     padding-top: max(36px, 44 * var(--u));
+  }
+  /* under each other, the library starts with a line too */
+  @media (max-width: 899px) {
+    .more {
+      gap: 0;
+    }
+    .more > :global(.shelf) {
+      width: 100%;
+      margin-top: 40px;
+      padding-top: 36px;
+      border-top: var(--rule);
+    }
   }
   @media (min-width: 900px) {
     .sides {

@@ -231,7 +231,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
       className={`sticky top-0 z-40 border-b transition-[border-color,background-color] duration-200 ${scrolled ? 'backdrop-blur-md' : ''}`}
       style={{
         borderColor: scrolled ? 'var(--line)' : 'transparent',
-        backgroundColor: scrolled ? 'color-mix(in srgb, var(--bg) 84%, transparent)' : 'transparent',
+        backgroundColor: scrolled ? 'color-mix(in srgb, var(--bg) 92%, transparent)' : 'transparent',
       }}
     >
       <div className="wrap flex h-15 items-center justify-between">
@@ -264,6 +264,8 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
             className="h-[34px] w-[34px] origin-bottom rounded-lg border object-cover sm:h-[38px] sm:w-[38px] sm:rounded-[10px]"
             style={{ borderColor: 'var(--line-strong)' }}
           />
+          {/* home says it big already, and the radio is a page of its own */}
+          {path !== '/' && path !== '/radio' && <span className="ml-3.5 hidden text-[17px] font-semibold md:inline">sujal taneja</span>}
         </a>
 
         <div className="flex items-center gap-2.5 max-[359px]:gap-1.5 sm:gap-7">
