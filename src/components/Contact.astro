@@ -61,25 +61,33 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
     border-radius: 99px;
     background: var(--accent);
     color: var(--accent-ink);
-    transition:
-      opacity 150ms ease,
-      transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 150ms ease;
   }
   .is-small .resume:hover {
     opacity: 0.9;
-    transform: translateY(-1px);
   }
-  /* all four in one line on phones too */
-  @media (max-width: 440px) {
+  /* four in a line down to 375, under that two and two. Never three and one */
+  @media (max-width: 429px) {
     .is-small {
-      gap: 6px 7px;
+      gap: 8px 6px;
       font-size: 12.5px;
     }
-    .is-small .resume {
-      padding: 7px 12px;
-    }
+    .is-small .resume,
     .is-small :is(a, button):not(.resume) {
-      padding: 6px 10px;
+      padding: 7px 11px;
+    }
+  }
+  @media (max-width: 374px) {
+    .is-small {
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
+      gap: 10px;
+      font-size: 13.5px;
+      text-align: center;
+    }
+    .is-small .resume,
+    .is-small :is(a, button):not(.resume) {
+      padding: 8px 16px;
     }
   }
 

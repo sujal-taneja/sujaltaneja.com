@@ -331,11 +331,9 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.96 }}
                     transition={reducedMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 mt-3 overflow-hidden rounded-2xl p-3"
+                    className="fixed top-[62px] right-3 left-3 z-50 w-auto overflow-hidden rounded-2xl p-3 sm:absolute sm:top-auto sm:left-auto sm:right-0 sm:mt-3 sm:w-[336px]"
                     style={{
-                      width: '324px',
-                      maxWidth: 'calc(100vw - 2rem)',
-                      backgroundColor: 'color-mix(in srgb, var(--surface) 92%, transparent)',
+                      backgroundColor: 'color-mix(in srgb, var(--surface) 94%, transparent)',
                       backdropFilter: 'blur(24px)',
                       WebkitBackdropFilter: 'blur(24px)',
                       boxShadow:
@@ -344,11 +342,8 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                   >
                     {/* theme pill bar with animated sliding indicator */}
                     <div
-                      className="rounded-xl p-1"
+                      className="grid grid-cols-5 gap-0.5 rounded-xl p-1"
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(5, auto)',
-                        gap: '2px',
                         backgroundColor: 'color-mix(in srgb, var(--bg) 75%, transparent)',
                       }}
                     >
@@ -363,7 +358,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                             onClick={() => selectFlavor(f.id)}
                             onMouseEnter={() => setHoveredFlavor(f.id)}
                             onMouseLeave={() => setHoveredFlavor(null)}
-                            className="relative cursor-pointer rounded-lg py-1.5 text-center text-[11.5px] font-medium whitespace-nowrap transition-all duration-150 active:scale-95"
+                            className="relative cursor-pointer rounded-lg px-0.5 py-1.5 text-center text-[10.5px] font-medium whitespace-nowrap transition-all duration-150 active:scale-95 sm:px-1 sm:text-[11.5px]"
                             style={{
                               color: active || isHov ? 'var(--ink)' : 'var(--faint)',
                               backgroundColor: !active && isHov ? 'color-mix(in srgb, var(--surface-2) 50%, transparent)' : 'transparent',

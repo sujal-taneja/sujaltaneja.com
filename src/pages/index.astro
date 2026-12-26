@@ -154,7 +154,10 @@ const job = site.experience[0];
     padding-bottom: 10px;
   }
   .note h3 {
-    max-width: 17.5em;
+    max-width: 24em;
+    font-size: clamp(24px, 3.1vw, 42px);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
     transition: color 160ms ease;
   }
   .note .links {
@@ -204,6 +207,18 @@ const job = site.experience[0];
     /* with the footer it is one screen */
     .last {
       min-height: calc(100svh - 61px - 235px);
+    }
+  }
+
+  /* where nothing stays on the screen, no part has to fill it */
+  @media (min-height: 1200px) and (max-aspect-ratio: 1/1) {
+    .sec.work,
+    .last {
+      min-height: 0;
+    }
+    .sec.work,
+    .last {
+      padding-block: 72px;
     }
   }
 

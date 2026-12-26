@@ -62,6 +62,7 @@ const cmdItems: CmdItem[] = [
   })),
   { id: 'page-library', label: 'library', sublabel: 'manhwas i recommend', group: 'pages', href: '/library', shortcut: ['g', 'l'] },
   { id: 'page-radio', label: 'suzie radio', sublabel: 'the songs i play too much', group: 'pages', href: '/radio', shortcut: ['g', 'r'] },
+  { id: 'page-brief', label: 'one-pager', sublabel: '1-page overview & print sheet', group: 'pages', href: '/brief', shortcut: ['g', 'b'] },
   ...projects
     .sort((a, b) => a.data.order - b.data.order)
     .map((p) => ({
@@ -316,7 +317,7 @@ const cmdItems: CmdItem[] = [
       {contact && <Contact big />}
       <div class="flex flex-wrap items-center justify-between gap-3 pt-6 text-[14.5px] font-medium tabular-nums" style="color: var(--faint);">
         <span>© {new Date().getFullYear()} {site.name}</span>
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:gap-x-3.5">
+        <div class="relative flex flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:gap-x-3.5">
           <button
             type="button"
             data-footer-cat
@@ -335,7 +336,7 @@ const cmdItems: CmdItem[] = [
   <LookNote />
   <span id="look-ready" hidden></span>
 
-  {!path.startsWith('/notes/') && <PrintSheet />}
+  {!path.startsWith('/notes/') && path !== '/brief' && <PrintSheet />}
   <Blueprint />
   <CopyPaw />
   <PageMorph />
@@ -358,6 +359,26 @@ const cmdItems: CmdItem[] = [
     // A new version of the site while someone has it open: its scripts would join the old ones. So the next page
     // gets loaded from scratch
     const build = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name="build"]')?.content;
+    const ensureStyles = (doc: Document) => {
+      const links = [...doc.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href]')];
+      if (!links.length) return Promise.resolve();
+      const loaded = new Set([...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href]')].map((l) => l.getAttribute('href')));
+      const missing = links.map((l) => l.getAttribute('href')!).filter((h) => h && !loaded.has(h));
+      if (!missing.length) return Promise.resolve();
+      const waits = missing.map(
+        (href) =>
+          new Promise<void>((res) => {
+            const link = document.createElement('link');
+            link.rel = 'preload';
+            link.as = 'style';
+            link.href = href;
+            link.onload = () => res();
+            link.onerror = () => res();
+            document.head.append(link);
+          })
+      );
+      return Promise.race([Promise.all(waits).then(() => {}), new Promise<void>((res) => setTimeout(res, 3000))]);
+    };
     document.addEventListener('astro:before-preparation', (e) => {
       // a page that is still scrolling would go on scrolling the next one
       scrollTo({ top: scrollY, behavior: 'instant' });
@@ -372,6 +393,7 @@ const cmdItems: CmdItem[] = [
             if (html) {
               const doc = new DOMParser().parseFromString(html, 'text/html');
               if (build(doc) === build(document)) {
+                await ensureStyles(doc);
                 e.newDocument = doc;
                 return;
               }

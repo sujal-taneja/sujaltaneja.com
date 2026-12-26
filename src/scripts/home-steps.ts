@@ -44,13 +44,27 @@ export function initHomeSteps(): void {
   const projectRows = [...projects.querySelectorAll<HTMLElement>('[data-stop]')];
   const projectCount = projectRows.length;
 
-  const isPinnedActive = (): boolean => {
+  const measurePinned = (): boolean => {
     if (calm.matches) return false;
     const [hTrack, hPin] = heroStays();
     return stopAt(hTrack, hPin, 3) !== null && stopAt(projects, projectsPin, projectCount) !== null;
   };
 
-  const getStops = (): StopDef[] => {
+  // Measured once and again after a resize. Doing it on every scroll event made the page stutter
+  let measured: StopDef[] | undefined;
+  let pinned: boolean | undefined;
+  const forget = () => {
+    measured = undefined;
+    pinned = undefined;
+  };
+  const isPinnedActive = () => (pinned ??= measurePinned());
+  const getStops = () => (measured ??= measureStops());
+  const sizes = new ResizeObserver(forget);
+  for (const part of [hero, work, projects, last]) sizes.observe(part);
+  signal.addEventListener('abort', () => sizes.disconnect());
+  calm.addEventListener('change', forget, { signal });
+
+  const measureStops = (): StopDef[] => {
     const [hTrack, hPin] = heroStays();
     const raw: StopDef[] = [];
 
@@ -117,6 +131,7 @@ export function initHomeSteps(): void {
   document.body.append(rail);
 
   let railButtons: HTMLButtonElement[] = [];
+  let railAt = -1;
   const renderRail = () => {
     if (!isPinnedActive()) {
       rail.hidden = true;
@@ -125,6 +140,7 @@ export function initHomeSteps(): void {
     rail.hidden = false;
     const stops = getStops();
     if (railButtons.length !== stops.length) {
+      railAt = -1;
       rail.innerHTML = '';
       railButtons = stops.map((s, idx) => {
         const btn = document.createElement('button');
@@ -144,6 +160,8 @@ export function initHomeSteps(): void {
       });
     }
     const active = animating && targetIndex >= 0 ? targetIndex : nearestStop(stops);
+    if (active === railAt) return;
+    railAt = active;
     railButtons.forEach((btn, i) => {
       btn.classList.toggle('is-on', i === active);
       btn.setAttribute('aria-current', i === active ? 'step' : 'false');
@@ -407,7 +425,14 @@ export function initHomeSteps(): void {
   );
 
   window.addEventListener('scroll', renderRail, { passive: true, signal });
-  window.addEventListener('resize', renderRail, { signal });
+  window.addEventListener(
+    'resize',
+    () => {
+      forget();
+      renderRail();
+    },
+    { signal }
+  );
   renderRail();
 
   document.addEventListener(

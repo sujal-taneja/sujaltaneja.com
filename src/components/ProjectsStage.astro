@@ -260,8 +260,8 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     }
   }
 
-  /* too low for one at a time: all of them, one after the other */
-  @media (max-height: 479px) {
+  /* too low for the names and a picture together, or so tall that both leave most of it empty: one after the other */
+  @media (max-height: 580px), (min-height: 1200px) and (max-aspect-ratio: 1/1) {
     .track,
     .pin {
       position: relative;
@@ -274,9 +274,10 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     ul {
       gap: 28px;
       width: auto;
+      height: auto;
     }
     .name {
-      font-size: 60px;
+      font-size: clamp(38px, 9vw, 56px);
       color: var(--project);
     }
     .open {
@@ -288,7 +289,8 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
       position: relative;
       inset: auto;
       width: 100%;
-      height: 260px;
+      height: clamp(190px, 42vw, 520px);
+      margin-top: 12px;
       clip-path: none;
       pointer-events: auto;
     }

@@ -12,8 +12,11 @@ import { statusLabel } from '../scripts/project-look';
 
 const projects = (await getCollection('projects', (p) => p.data.featured)).sort((a, b) => a.data.order - b.data.order).slice(0, 3);
 const [note] = (await getCollection('notes', (n) => !n.data.draft && n.data.featured)).sort((a, b) => b.data.date.localeCompare(a.data.date));
+const job = site.experience[0];
 const before = site.headline.split('promises');
 const name = (p: (typeof projects)[number]) => (p.data.short ?? p.data.title).replaceAll(' ', '\u00a0');
+// the closed names say a little more where there is room for it
+const ABOUT: Record<string, string> = { tardi: 'durable workflow engine', xchat: 'a theme for all of it', isthatcat: 'skribbl.io in a terminal' };
 const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', isthatcat: '/previews/isthatcat-thumb.webp' };
 ---
 <section class="hero" data-hero>
@@ -28,6 +31,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     </p>
     <p class="txt">{site.subheadline}</p>
     <Contact />
+    <p class="brief-row"><a href="/brief" class="u-link">1-page overview <span class="arrow-right-nudge">→</span></a></p>
   </div>
 
   <div class="track" data-track>
@@ -46,14 +50,17 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     <ol class="index" data-index data-at="0">
       <li data-layer="1" data-on>
         <a href="/work" class="label" data-label>work</a>
+        <p class="peek" aria-hidden="true">Autodesk<span class="more-room"> · Fusion Task Management</span></p>
         <div class="open"><div>
           <a href="/work" class="title big">Autodesk</a>
           <p class="where">my internship, on Task Management in Fusion</p>
           <p class="users"><b>1,000+</b> <span>users in<br />4 weeks</span></p>
+          <p class="stack-hint">{job.period} · {job.stack.slice(0, 4).join(', ')}</p>
         </div></div>
       </li>
       <li data-layer="0">
         <a href="/projects" class="label" data-label>projects</a>
+        <p class="peek names" aria-hidden="true">{projects.map((p) => <span><b>{p.data.short ?? p.data.title}</b><i>{ABOUT[p.data.previewType]}</i></span>)}</p>
         <div class="open"><div>
           {projects.map((p) => (
             <a href={`/projects/${p.id}`} class="one">
@@ -68,6 +75,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
       </li>
       <li data-layer="-1">
         <a href="/notes" class="label" data-label>notes</a>
+        {note && <p class="peek" aria-hidden="true"><span class="full">{note.data.title}</span><span class="short">{note.data.short ?? note.data.title}</span> <span class="when">{noteFacts(note.data)}</span></p>}
         {note && (
           <div class="open"><div>
             <a href={`/notes/${note.id}`} class="title big">{note.data.short ?? note.data.title}</a>
@@ -305,7 +313,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
 <style>
   .hero {
     /* phones and tablets: the text, and under it the cube with its words. --n is a pixel on a phone 390 wide */
-    --s: calc(100svh - 61px); /* the screen under the top bar */
+    --s: calc(100svh - 61px);
     --n: min(1.75px, var(--wide) / 358, (var(--s) - 30px) / 470);
   }
   /* the cube stays while this passes */
@@ -337,6 +345,60 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
   }
   .me :global(.contact) {
     margin-top: 24px;
+  }
+  .brief-row {
+    margin: 14px 0 0;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--faint);
+  }
+  .brief-row a {
+    color: var(--sec);
+  }
+  .peek {
+    margin: 4px 0 0;
+    color: var(--sec);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    max-width: 26ch;
+    transition: opacity 180ms ease;
+  }
+  .peek b {
+    font-weight: inherit;
+  }
+  .peek i,
+  .peek .full {
+    display: none;
+  }
+  .names span:not(:last-child) b::after {
+    content: ', ';
+  }
+  .peek .when::before {
+    content: '· ';
+  }
+  .index[data-at='0'] li:nth-child(1) .peek,
+  .index[data-at='1'] li:nth-child(2) .peek,
+  .index[data-at='2'] li:nth-child(3) .peek {
+    display: none;
+  }
+  /* on a phone the words have half the width, and one line each */
+  @media (max-width: 639px) {
+    .peek .when,
+    .more-room,
+    .stack-hint {
+      display: none;
+    }
+    .users span {
+      white-space: nowrap;
+    }
+  }
+  .stack-hint {
+    margin: 12px 0 0;
+    color: var(--sec);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
   }
   .promises {
     position: relative;
@@ -591,7 +653,13 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
       letter-spacing: -0.02em;
     }
     .users {
+      gap: 6px;
       margin-top: 7px;
+      font-size: 12.5px;
+      letter-spacing: -0.02em;
+    }
+    .one {
+      padding-top: 5px;
     }
   }
 
@@ -694,7 +762,57 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     }
     .me :global(.contact) {
       flex-wrap: nowrap;
-      margin-top: calc(30 * var(--h));
+      margin-top: calc(34 * var(--h));
+    }
+    .brief-row {
+      font-size: max(14px, 16 * var(--h));
+    }
+    /* no room for four beside the cube */
+    @media (max-width: 1279px) {
+      .me :global(.contact) {
+        display: grid;
+        grid-template-columns: repeat(2, max-content);
+        gap: 10px;
+        text-align: center;
+      }
+    }
+    .peek {
+      margin-top: calc(8 * var(--h));
+      font-size: max(15px, 19 * var(--h));
+      max-width: none;
+    }
+    .names span {
+      display: flex;
+      gap: calc(12 * var(--h));
+    }
+    .names b {
+      min-width: 4.9em;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .names span:not(:last-child) b::after {
+      content: none;
+    }
+    .peek i {
+      display: inline;
+      font-style: normal;
+    }
+    .peek .full {
+      display: block;
+      max-width: 23em;
+    }
+    .peek .short {
+      display: none;
+    }
+    .peek .when {
+      display: block;
+    }
+    .peek .when::before {
+      content: none;
+    }
+    .stack-hint {
+      margin-top: calc(16 * var(--h));
+      font-size: max(14px, 17 * var(--h));
     }
     .cube {
       left: calc(668 * var(--u) - 320 * var(--h));
@@ -718,7 +836,7 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     }
     .index[data-at='2'] {
       --one: 96;
-      --two: 262;
+      --two: 228;
       --three: 404;
     }
     .index li {
@@ -798,8 +916,9 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
       translate: -50%;
     }
   }
-  /* too low for one thing per screen: all of it as it was, one after the other */
-  @media (max-height: 479px) {
+  /* Too low for one thing per screen, or so tall that one thing leaves most of it empty (a phone that asks for the desktop
+     site, a screen on its side): one after the other */
+  @media (max-height: 479px), (min-height: 1200px) and (max-aspect-ratio: 1/1) {
     .hero {
       --s: 780px;
       height: auto;
@@ -815,15 +934,55 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
       height: auto;
     }
   }
-  /* the links in one line would run into the cube */
-  @media (min-width: 1024px) and (max-width: 1279px) {
-    .me :global(.contact) {
-      flex-wrap: wrap;
-      gap: 2px 16px;
-      margin-top: calc(26 * var(--h));
+  /* the caption hangs on the bottom of it, under the cube */
+  @media (min-width: 1024px) and (max-height: 479px), (min-width: 1024px) and (min-height: 1200px) and (max-aspect-ratio: 1/1) {
+    .pin {
+      --down: 0px;
+      height: calc(800 * var(--h));
+      margin-bottom: 40px;
     }
-    .me :global(.resume) {
-      margin-right: 100%;
+  }
+  /* the desktop site on a phone is 980 wide and shown at 40%, so everything is as big as it gets */
+  @media (min-width: 640px) and (max-width: 1023px) and (min-height: 1200px) and (max-aspect-ratio: 1/1) {
+    .hero {
+      --n: min(2.5px, var(--wide) / 358);
+      --s: calc(490 * var(--n));
+    }
+    h1 {
+      font-size: min(27.5vw, 280px);
+    }
+    .lead {
+      margin-top: 40px;
+      font-size: 36px;
+    }
+    .me .txt {
+      margin-top: 22px;
+      font-size: 26px;
+    }
+    .me :global(.contact) {
+      gap: 14px;
+      margin-top: 36px;
+      font-size: 22px;
+    }
+    .brief-row,
+    .peek,
+    .stack-hint,
+    .made,
+    .one-status,
+    .facts {
+      font-size: 21px;
+    }
+    .where {
+      font-size: 25px;
+    }
+    .users {
+      font-size: 22px;
+    }
+    .index li:first-child .label {
+      font-size: 28px !important;
+    }
+    .made .hand {
+      font-size: 32px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -18,10 +18,10 @@ import site from '../content/site.json';
       currently
       <img src="/emojis/typingcat.webp" alt="" aria-hidden="true" width={30} height={30} loading="lazy" decoding="async" class="h-[30px] w-[30px] rounded select-none" />
     </h2>
-    <ul class="txt">
-      <li><span>looking for new-grad software engineering roles</span></li>
-      <li><span>building <a href="/projects/tardi" class="prose-link">tardi</a></span></li>
-      <li><span>writing <a href="/notes" class="prose-link">notes</a> when debugging something interesting</span></li>
+    <ul class="now-list">
+      <li><small>looking for</small> new-grad software engineering roles</li>
+      <li><small>building</small> <span><a href="/projects/tardi" class="prose-link">tardi</a>, a durable workflow engine</span></li>
+      <li><small>writing</small> <span><a href="/notes" class="prose-link">notes</a> when debugging something interesting</span></li>
     </ul>
   </section>
 
@@ -55,7 +55,9 @@ import site from '../content/site.json';
       </div>
     </div>
   </section>
-  <CoverFan />
+  <div class="library-band">
+    <CoverFan />
+  </div>
 </Base>
 
 <style>
@@ -81,27 +83,35 @@ import site from '../content/site.json';
     align-items: center;
     gap: 12px;
     align-self: start;
-  }
-  ul {
-    display: grid;
-    gap: 8px;
     margin: 0;
+    color: var(--sec);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+  /* three beside each other, so the row is as wide as the text under it */
+  .now-list {
+    display: grid;
+    gap: 18px 40px;
+    margin: 16px 0 0;
     padding: 0;
     list-style: none;
+    line-height: 1.45;
   }
-  li {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
+  .now-list li {
+    display: grid;
+    align-content: start;
+    gap: 3px;
+    font-weight: 500;
   }
-  li::before {
-    content: '';
-    flex-shrink: 0;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
-    translate: 0 -2px;
+  .now-list small {
+    color: var(--sec);
+    font-size: 14px;
+  }
+  @media (min-width: 720px) {
+    .now-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
   .listening {
     display: grid;
@@ -119,6 +129,8 @@ import site from '../content/site.json';
     grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: 32px 48px;
+    margin-top: 52px;
+    padding-top: 32px;
   }
   .listening-col {
     display: grid;
@@ -136,6 +148,16 @@ import site from '../content/site.json';
     .about-bottom {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     }
+    .listening-col {
+      justify-items: end;
+      text-align: right;
+    }
+    .listening {
+      justify-items: end;
+    }
+  }
+  .library-band {
+    margin-top: 52px;
   }
   .thanks {
     margin: 0;

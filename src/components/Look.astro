@@ -1,7 +1,6 @@
 ---
-// Blueprint drafting wipe between the two looks (old <-> new).
-// Cookie `look=new` selects the new look at the same URLs (see vercel.json).
-// Uses a 560ms CAD scanline wipe (left->right to blueprint, right->left back to classic).
+// The site has two looks at the same addresses, and the cookie look=new picks the new one (see vercel.json).
+// Changing the look folds the page over like a sheet of paper, with the other look under it, and loads the page again.
 interface Props {
   here: 'old' | 'new';
 }
@@ -11,8 +10,6 @@ const { here } = Astro.props;
   var other = here === 'new' ? 'old' : 'new';
   var root = document.documentElement;
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var carries = 'onpagereveal' in window && CSS.supports('view-transition-name', 'a');
-  var AUTO = '@view-transition { navigation: auto; }';
 
   function save(look) {
     document.cookie = 'look=' + look + '; path=/; max-age=300; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
@@ -27,18 +24,6 @@ const { here } = Astro.props;
       else store.setItem(key, value);
     } catch (e) {}
     return null;
-  }
-  function allow() {
-    var style = document.createElement('style');
-    style.textContent = AUTO;
-    document.head.append(style);
-  }
-  function makeRule(label) {
-    var el = document.createElement('div');
-    el.className = 'look-rule';
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<span class="look-rule-ticks"></span><span class="look-rule-tag">' + label + '</span>';
-    return el;
   }
 
   // ---- arriving ----
@@ -78,17 +63,45 @@ const { here } = Astro.props;
     addEventListener('pagehide', clearLook);
     addEventListener('beforeunload', clearLook);
 
-    // Cookie-free edge prefetch of /new/*.html into RAM so navbar switches are instant (~5ms)
+    // The other pages, their styles and their pictures, fetched once this page is done, so that opening one is only drawing it.
+    // From /new/, which needs no cookie
     var pageCache = (window.__newPageCache = window.__newPageCache || new Map());
+    var fetched = (window.__fetched = window.__fetched || new Set());
+    var early = function (href, as) {
+      if (!href || fetched.has(href)) return;
+      fetched.add(href);
+      if (as === 'image') {
+        var img = new Image();
+        img.fetchPriority = 'low';
+        img.src = href;
+        return;
+      }
+      var link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.as = as;
+      link.href = href;
+      document.head.append(link);
+    };
+    var all = function (html, re, as) {
+      var m;
+      while ((m = re.exec(html))) early(m[1], as);
+    };
+    var warmStyles = function (html) {
+      if (html) all(html, /<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g, 'style');
+    };
     var warmNew = function (rawPath) {
       if (!rawPath) return;
       var p = rawPath.replace(/\/$/, '') || '/';
-      if (p !== '/' && !/^\/(?:work|projects|notes|about|library|radio)(?:\/[a-z0-9-]+)?$/.test(p)) return;
+      if (p !== '/' && !/^\/(?:work|projects|notes|about|library|radio|brief)(?:\/[a-z0-9-]+)?$/.test(p)) return;
       if (pageCache.has(p)) return;
       var url = '/new' + (p === '/' ? '/index.html' : p + '/index.html');
       var req = fetch(url, { credentials: 'omit' })
         .then(function (r) {
           return r.ok ? r.text() : null;
+        })
+        .then(function (html) {
+          warmStyles(html);
+          return html;
         })
         .catch(function () {
           pageCache.delete(p);
@@ -96,16 +109,39 @@ const { here } = Astro.props;
         });
       pageCache.set(p, req);
     };
+    var CORE = ['/work', '/projects', '/notes', '/about', '/library', '/radio', '/brief', '/'];
+    var here_ = function () {
+      return location.pathname.replace(/\/$/, '') || '/';
+    };
     var warmCore = function () {
-      ['/work', '/projects', '/notes', '/about', '/'].forEach(function (p) {
-        if ((location.pathname.replace(/\/$/, '') || '/') !== p) warmNew(p);
+      var saving = navigator.connection && navigator.connection.saveData;
+      // the songs, or the radio opens empty and fills up later
+      window.__radioPrefetch =
+        window.__radioPrefetch ||
+        fetch('/api/radio')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; });
+      // one after the other: this must never compete with what is on the screen
+      CORE.reduce(function (before, p) {
+        return before.then(function () {
+          if (here_() === p) return;
+          warmNew(p);
+          return pageCache.get(p).then(function (html) {
+            if (html && !saving && p !== '/') all(html, /<img[^>]+src="(\/[^"]+\.(?:webp|png|gif|jpg))"/g, 'image');
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        document.querySelectorAll('a[href^="/projects/"], a[href^="/notes/"]').forEach(function (a) {
+          warmNew(new URL(a.href).pathname);
+        });
       });
     };
     var scheduleWarm = function () {
-      setTimeout(warmCore, 300);
+      // an open tab in the background can wait, and so can everything until the cube is there
+      setTimeout(warmCore, 900);
     };
-    if (document.readyState !== 'loading') scheduleWarm();
-    else document.addEventListener('DOMContentLoaded', scheduleWarm, { once: true });
+    if (document.readyState === 'complete') scheduleWarm();
+    else addEventListener('load', scheduleWarm, { once: true });
 
     ['pointerover', 'focusin'].forEach(function (evt) {
       document.addEventListener(
@@ -130,33 +166,7 @@ const { here } = Astro.props;
   kept(sessionStorage, 'look-change', null);
   if (change && change.to === here && Date.now() - change.at < 9000) {
     root.classList.add('look-fresh');
-    if (!reduced && !carries) root.classList.add('look-fade');
-    if (!reduced && carries) {
-      allow();
-      root.classList.add('look-change', here === 'new' ? 'look-to-new' : 'look-to-old');
-      var wait = document.createElement('link');
-      wait.rel = 'expect';
-      wait.href = '#look-ready';
-      wait.blocking = 'render';
-      document.head.append(wait);
-      addEventListener(
-        'pagereveal',
-        function (e) {
-          if (!e.viewTransition) {
-            root.classList.remove('look-change', 'look-to-new', 'look-to-old');
-            return;
-          }
-          var rule = makeRule(here === 'new' ? 'SHEET B · BLUEPRINT' : 'SHEET A · CLASSIC');
-          rule.style.viewTransitionName = 'look-rule';
-          document.body.append(rule);
-          e.viewTransition.finished.finally(function () {
-            rule.remove();
-            root.classList.remove('look-change', 'look-to-new', 'look-to-old');
-          });
-        },
-        { once: true }
-      );
-    }
+    if (!reduced) root.classList.add('look-fade');
   }
 
   addEventListener('pageshow', function (e) {
@@ -197,50 +207,122 @@ const { here } = Astro.props;
     ready = undefined;
   });
 
+  // ---- the paper ----
+  // The page is a sheet, and its bottom right corner gets folded over to `p`. The fold is the line halfway between the
+  // corner and p: what lies behind it is off the table (the other look shows), and the flap is that same piece mirrored.
+  // One mechanism for every browser and both directions: dragging moves p with the hand, a click sends it off by itself.
   function colour() {
     var BASE = { mocha: '#1e1e2e', macchiato: '#24273a', frappe: '#303446', latte: '#eff1f5' };
-    var picked = BASE[kept(localStorage, 'theme')];
+    var picked = BASE[kept(localStorage, other === 'new' ? 'theme-new' : 'theme')];
     if (picked) return picked;
     if (other === 'new') return location.pathname === '/' ? '#2247bd' : '#182d74';
     return matchMedia('(prefers-color-scheme: light)').matches ? BASE.latte : BASE.mocha;
   }
+  var paper = null;
+  function openPaper() {
+    if (paper) return paper;
+    var box = document.createElement('div');
+    box.className = 'look-paper';
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = '<div class="look-under"><i></i></div><div class="look-flap"><i></i></div>';
+    var base = colour();
+    var under = box.children[0];
+    under.style.backgroundColor = base;
+    if (base === '#2247bd') under.classList.add('is-grid');
+    document.body.append(box);
+    var W = innerWidth;
+    var H = innerHeight;
+    // where the corner of the old look lies already
+    var corner = document.querySelector('.peel-corner');
+    var size = (corner && corner.offsetWidth) || 0;
+    var points = function (list) {
+      return 'polygon(' + list.map(function (q) { return q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px'; }).join(',') + ')';
+    };
+    paper = {
+      p: [W - size, H - size],
+      to: function (x, y) {
+        paper.p = [x, y];
+        var nx = W - x;
+        var ny = H - y;
+        var len = Math.hypot(nx, ny);
+        if (len < 1) return (box.style.visibility = 'hidden');
+        box.style.visibility = '';
+        nx /= len;
+        ny /= len;
+        var mx = (W + x) / 2;
+        var my = (H + y) / 2;
+        var side = function (q) { return (q[0] - mx) * nx + (q[1] - my) * ny; };
+        var sheet = [[0, 0], [W, 0], [W, H], [0, H]];
+        var off = [];
+        for (var i = 0; i < 4; i++) {
+          var a = sheet[i];
+          var b = sheet[(i + 1) % 4];
+          var sa = side(a);
+          var sb = side(b);
+          if (sa >= 0) off.push(a);
+          if (sa >= 0 !== sb >= 0) {
+            var t = sa / (sa - sb);
+            off.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+          }
+        }
+        under.style.clipPath = points(off);
+        box.children[1].style.clipPath = points(
+          off.map(function (q) {
+            var d = 2 * side(q);
+            return [q[0] - d * nx, q[1] - d * ny];
+          })
+        );
+        // the shadow behind the fold, and the bend of the paper in front of it
+        var turn = 'translate(' + mx + 'px,' + my + 'px) rotate(' + Math.atan2(ny, nx) + 'rad)';
+        under.firstChild.style.transform = turn;
+        box.children[1].firstChild.style.transform = turn;
+      },
+      // p goes to x, y in ms
+      go: function (x, y, ms, ease) {
+        var from = paper.p.slice();
+        var start = performance.now();
+        return new Promise(function (done) {
+          (function step(now) {
+            var t = Math.min(1, Math.max(0, (now - start) / ms));
+            var k = ease(t);
+            paper.to(from[0] + (x - from[0]) * k, from[1] + (y - from[1]) * k);
+            if (t < 1) requestAnimationFrame(step);
+            else done();
+          })(start);
+        });
+      },
+      over: function () {
+        // a sheet is off once its fold has passed the opposite corner
+        var left = Math.min(1, Math.hypot(paper.p[0] + W, paper.p[1] + H) / Math.hypot(2 * W, 2 * H));
+        return paper.go(-W * 1.05, -H * 1.05, 260 + 420 * left, function (t) {
+          return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+        });
+      },
+      away: function () {
+        box.remove();
+        paper = null;
+      },
+    };
+    return paper;
+  }
+  window.__lookPaper = openPaper;
 
   var leaving = false;
   function change_() {
     if (leaving) return;
     leaving = true;
     root.classList.add('look-leaving');
-    var slow = new Promise(function (done) {
-      setTimeout(done, 1200);
+    var loaded = Promise.race([prepare(), new Promise(function (done) { setTimeout(done, 1500); })]);
+    // the fold runs while the other look loads
+    Promise.all([reduced ? null : openPaper().over(), loaded]).then(function () {
+      if (other === 'new') save('new');
+      else clearLook();
+      kept(sessionStorage, 'look-change', JSON.stringify({ to: other, at: Date.now() }));
+      // the one-pager is only in the new look
+      if (other === 'old' && /^\/brief\/?$/.test(location.pathname)) return location.replace('/');
+      history.replaceState(history.state, '', location.pathname + location.search);
+      location.replace(location.href);
     });
-    Promise.race([prepare(), slow])
-      .then(function () {
-        if (reduced || carries) return;
-        var cover = document.createElement('div');
-        cover.className = 'look-cover' + (other === 'new' ? ' is-blueprint' : '');
-        cover.style.backgroundColor = colour();
-        var rule = makeRule(other === 'new' ? 'SHEET B · BLUEPRINT' : 'SHEET A · CLASSIC');
-        document.body.append(cover, rule);
-        var toNew = other === 'new';
-        var a1 = cover.animate(
-          { clipPath: toNew ? ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'] : ['inset(0 0 0 100%)', 'inset(0 0 0 0%)'] },
-          { duration: 500, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' }
-        );
-        rule.animate(
-          { transform: toNew ? ['translateX(0vw)', 'translateX(100vw)'] : ['translateX(100vw)', 'translateX(0vw)'] },
-          { duration: 500, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' }
-        );
-        return a1.finished;
-      })
-      .then(function () {
-        if (other === 'new') save('new');
-        else clearLook();
-        var note = { to: other, at: Date.now() };
-        if (carries && !reduced) allow();
-        kept(sessionStorage, 'look-change', JSON.stringify(note));
-        history.replaceState(history.state, '', location.pathname + location.search);
-        location.replace(location.href);
-      });
   }
   window.__switchLook = change_;
 
@@ -257,108 +339,50 @@ const { here } = Astro.props;
 </script>
 
 <style is:global>
-  @keyframes look-wipe-ltr {
-    from { clip-path: inset(0 100% 0 0); }
-    to { clip-path: inset(0 0% 0 0); }
-  }
-  @keyframes look-wipe-rtl {
-    from { clip-path: inset(0 0 0 100%); }
-    to { clip-path: inset(0 0 0 0%); }
-  }
-  @keyframes look-rule-ltr {
-    from { transform: translateX(0vw); opacity: 1; }
-    92% { opacity: 1; }
-    to { transform: translateX(100vw); opacity: 0; }
-  }
-  @keyframes look-rule-rtl {
-    from { transform: translateX(100vw); opacity: 1; }
-    92% { opacity: 1; }
-    to { transform: translateX(0vw); opacity: 0; }
-  }
   @keyframes look-fade {
     from { opacity: 0; }
   }
-
-  html.look-change::view-transition-image-pair(root) {
-    isolation: auto;
-  }
-  html.look-change::view-transition-old(root),
-  html.look-change::view-transition-new(root) {
-    mix-blend-mode: normal;
-  }
-  html.look-change::view-transition-old(root) {
-    animation: none !important;
-  }
-  html.look-to-new::view-transition-new(root) {
-    animation: look-wipe-ltr 560ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
-  }
-  html.look-to-old::view-transition-new(root) {
-    animation: look-wipe-rtl 560ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
-  }
-  html.look-change::view-transition-group(look-rule) {
-    animation: none !important;
-    z-index: 9999;
-  }
-  html.look-to-new::view-transition-new(look-rule) {
-    animation: look-rule-ltr 560ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
-  }
-  html.look-to-old::view-transition-new(look-rule) {
-    animation: look-rule-rtl 560ms cubic-bezier(0.65, 0, 0.35, 1) both !important;
-  }
-
-  .look-rule {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 2px;
-    background: #f9e2af;
-    box-shadow: 0 0 18px 3px rgb(249 226 175 / 0.7), 0 0 42px 8px rgb(137 180 250 / 0.42);
-    z-index: 101;
-    pointer-events: none;
-  }
-  .look-rule-ticks {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -6px;
-    width: 12px;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      rgb(249 226 175 / 0.85) 0 1px,
-      transparent 1px 16px
-    );
-  }
-  .look-rule-tag {
-    position: absolute;
-    top: 68px;
-    left: 10px;
-    background: #162a6e;
-    border: 1px solid #f9e2af;
-    color: #f9e2af;
-    font-family: ui-monospace, SFMono-Regular, monospace;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    padding: 3px 7px;
-    border-radius: 4px;
-    white-space: nowrap;
-  }
-
-  .look-cover {
+  .look-paper {
     position: fixed;
     inset: 0;
     z-index: 100;
+    overflow: hidden;
     pointer-events: none;
   }
-  .look-cover.is-blueprint {
+  .look-under,
+  .look-flap {
+    position: absolute;
+    inset: 0;
+    will-change: clip-path;
+  }
+  .look-under.is-grid {
     background-image:
-      linear-gradient(rgb(255 255 255 / 0.11) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(255 255 255 / 0.11) 1px, transparent 1px);
+      linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
     background-size: 28px 28px;
   }
+  /* the back of the sheet, a bit lighter than its front */
+  .look-flap {
+    background: color-mix(in srgb, var(--surface-2) 82%, #fff);
+  }
+  .look-paper i {
+    position: absolute;
+    top: -150vmax;
+    left: 0;
+    width: 150vmax;
+    height: 300vmax;
+    transform-origin: 0 150vmax;
+  }
+  .look-under i {
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.12) 26px, transparent 70px);
+  }
+  .look-flap i {
+    left: -150vmax;
+    transform-origin: 150vmax 150vmax;
+    background: linear-gradient(270deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.22) 14px, transparent 60px, rgb(0 0 0 / 0.1) 260px);
+  }
   html.look-fade body > * {
-    animation: look-fade 360ms ease;
+    animation: look-fade 320ms ease;
   }
   html.look-leaving {
     cursor: progress;

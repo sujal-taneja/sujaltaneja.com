@@ -60,10 +60,10 @@ const total = top.length + rest.length;
   <section class="sec rest">
     <div class="sec-top"><h2>also worth your weekend</h2></div>
     <ul>
-      {rest.map((m) => (
+      {rest.map((m, i) => (
         <li>
           <a href={m.href} target="_blank" rel="noopener noreferrer" data-book={m.title} class="book block">
-            <img src={m.image} alt="" width={230} height={337} loading={m.inHand ? 'eager' : 'lazy'} decoding="async" class="cover w-full" />
+            <img src={m.image} alt="" width={230} height={337} loading={m.inHand || i < 12 ? 'eager' : 'lazy'} fetchpriority={i < 12 ? 'low' : undefined} decoding="async" class="cover w-full" />
             <span class="name title">{m.title}</span>
           </a>
         </li>

@@ -1314,7 +1314,7 @@ a:hover .arrow-right-nudge {
 }
 
 .page-enter {
-  animation: pageFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pageFadeIn 120ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -80,11 +80,7 @@ function splitHighlight(text: string, phrase?: string) {
         })}
       </ol>
 
-      <div class="stack-list" aria-label="Tech stack">
-        {job.stack.map((tech) => (
-          <span>{tech}</span>
-        ))}
-      </div>
+      <p class="stack-list" aria-label="Tech stack">{job.stack.join(' · ')}</p>
     </section>
   ))}
 
@@ -200,17 +196,9 @@ function splitHighlight(text: string, phrase?: string) {
     font-weight: 600;
   }
   .stack-list {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 0;
-    color: var(--faint);
-    font-size: 13.5px;
+    margin: 0;
+    color: var(--sec);
+    font-size: 14.5px;
     font-weight: 500;
-  }
-  .stack-list span + span::before {
-    content: '·';
-    margin-inline: 10px;
-    opacity: 0.6;
   }
 </style>

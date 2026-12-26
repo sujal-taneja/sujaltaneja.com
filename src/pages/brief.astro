@@ -1,0 +1,64 @@
+---
+import Base from '../layouts/Base.astro';
+import PrintSheet from '../components/PrintSheet.astro';
+import site from '../content/site.json';
+---
+<Base title="one-pager" description="A 1-page overview of Sujal Taneja's work, projects, and technical writing." contact={false}>
+  <div class="brief-bar">
+    <a href="/" class="u-link back-link">← full site</a>
+    <div class="brief-actions">
+      <button type="button" class="cta-secondary brief-btn" data-print-sheet>print / save pdf</button>
+      <a href={site.resume} target="_blank" rel="noopener noreferrer" data-astro-prefetch="false" class="cta-primary brief-btn">
+        resume.pdf ↗
+      </a>
+    </div>
+  </div>
+
+  <PrintSheet screen />
+</Base>
+
+<script>
+  const wire = () => {
+    document.querySelector<HTMLButtonElement>('[data-print-sheet]')?.addEventListener('click', () => window.print());
+  };
+  wire();
+  document.addEventListener('astro:page-load', wire);
+</script>
+
+<style>
+  .brief-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    max-width: 820px;
+    margin: 0 auto 24px;
+  }
+  .back-link {
+    color: var(--sec);
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+  .brief-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brief-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: var(--cursor-pointer, pointer);
+  }
+  @media print {
+    .brief-bar {
+      display: none !important;
+    }
+  }
+</style>

@@ -77,11 +77,13 @@
 <style>
   .look-note {
     position: fixed;
-    left: 50%;
+    right: 0;
+    left: 0;
+    width: fit-content;
+    margin-inline: auto;
     bottom: max(20px, env(safe-area-inset-bottom));
     z-index: 45;
     display: none;
-    translate: -50%;
     align-items: center;
     gap: 6px;
     max-width: calc(100vw - 24px);
@@ -135,9 +137,8 @@
   }
   @media (min-width: 1024px) {
     .look-note {
-      left: auto;
       right: var(--pad);
-      translate: none;
+      left: auto;
     }
   }
   @media (max-width: 420px) {

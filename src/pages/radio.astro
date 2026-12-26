@@ -995,10 +995,15 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
 
     async function open() {
       loadApi().catch(() => {}); // join() needs it in a moment
-      const months: Month[] = await fetch('/api/radio', { signal })
-        .then((res) => (res.ok ? res.json() : { months: [] }))
-        .then((data: { months: Month[] }) => data.months)
-        .catch(() => []);
+      const prefetched = (window as unknown as { __radioPrefetch?: Promise<{ months?: Month[] } | null> }).__radioPrefetch;
+      const data = prefetched ? await prefetched.catch(() => null) : null;
+      const months: Month[] =
+        data?.months && data.months.length
+          ? data.months
+          : await fetch('/api/radio', { signal })
+              .then((res) => (res.ok ? res.json() : { months: [] }))
+              .then((d: { months: Month[] }) => d.months)
+              .catch(() => []);
       if (signal.aborted) return;
       if (!months.length) {
         radio.hidden = true;
