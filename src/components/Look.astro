@@ -77,6 +77,50 @@ const { here } = Astro.props;
     });
     addEventListener('pagehide', clearLook);
     addEventListener('beforeunload', clearLook);
+
+    // Cookie-free edge prefetch of /new/*.html into RAM so navbar switches are instant (~5ms)
+    var pageCache = (window.__newPageCache = window.__newPageCache || new Map());
+    var warmNew = function (rawPath) {
+      if (!rawPath) return;
+      var p = rawPath.replace(/\/$/, '') || '/';
+      if (p !== '/' && !/^\/(?:work|projects|notes|about|library|radio)(?:\/[a-z0-9-]+)?$/.test(p)) return;
+      if (pageCache.has(p)) return;
+      var url = '/new' + (p === '/' ? '/index.html' : p + '/index.html');
+      var req = fetch(url, { credentials: 'omit' })
+        .then(function (r) {
+          return r.ok ? r.text() : null;
+        })
+        .catch(function () {
+          pageCache.delete(p);
+          return null;
+        });
+      pageCache.set(p, req);
+    };
+    var warmCore = function () {
+      ['/work', '/projects', '/notes', '/about', '/'].forEach(function (p) {
+        if ((location.pathname.replace(/\/$/, '') || '/') !== p) warmNew(p);
+      });
+    };
+    var scheduleWarm = function () {
+      setTimeout(warmCore, 300);
+    };
+    if (document.readyState !== 'loading') scheduleWarm();
+    else document.addEventListener('DOMContentLoaded', scheduleWarm, { once: true });
+
+    ['pointerover', 'focusin'].forEach(function (evt) {
+      document.addEventListener(
+        evt,
+        function (e) {
+          var a = e.target && e.target.closest && e.target.closest('a[href]');
+          if (!a || a.target === '_blank' || a.hasAttribute('data-zoom') || a.getAttribute('data-astro-prefetch') === 'false') return;
+          try {
+            var u = new URL(a.href, location.origin);
+            if (u.origin === location.origin && !u.search) warmNew(u.pathname);
+          } catch (err) {}
+        },
+        { passive: true }
+      );
+    });
   }
 
   var change = null;

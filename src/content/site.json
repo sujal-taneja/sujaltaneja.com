@@ -34,6 +34,7 @@
         "Refactored request-handling code and test suites in a production Node.js GraphQL service, resolving 300+ static-analysis issues with zero regressions via behavior-pinning and randomized comparison tests, and added Jenkins post-deploy smoke tests."
       ],
       "launch": {
+        "text": "Your tasks and your designs, connected in one place.",
         "source": "Autodesk Fusion blog, October 2026",
         "meta": "Launched in October 2026, shown at Autodesk University"
       }

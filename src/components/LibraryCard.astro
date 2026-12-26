@@ -8,7 +8,7 @@ import library from '../content/library.json';
     <span class="font-hand hand">manhwas i recommend <span class="arrow" aria-hidden="true">→</span></span>
   </span>
   <span class="covers" aria-hidden="true">
-    {library.manhwas.slice(0, 3).map((m) => <img src={m.image} alt="" width={460} height={655} loading="lazy" decoding="async" />)}
+    {library.manhwas.slice(0, 3).map((m) => <img src={m.image} alt="" width={460} height={655} fetchpriority="low" decoding="async" data-preload-idle />)}
   </span>
 </a>
 

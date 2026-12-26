@@ -43,16 +43,17 @@ import site from '../content/site.json';
     </div>
   </section>
 
-  <section class="row">
-    <h2>listening</h2>
-    <div class="listening">
-      <NowPlaying />
-      <p class="txt"><span class="more">more of my songs on</span><span class="none">my songs are on</span> <a href="/radio" class="prose-link">suzie radio →</a></p>
+  <section class="row about-bottom">
+    <div class="thanks-col">
+      <p class="font-hand thanks">thanks for stopping by <span class="heart">&lt;3</span></p>
     </div>
-  </section>
-
-  <section class="last">
-    <p class="font-hand thanks">thanks for stopping by <span class="heart">&lt;3</span></p>
+    <div class="listening-col">
+      <h2>listening</h2>
+      <div class="listening">
+        <NowPlaying />
+        <p class="txt"><span class="more">more of my songs on</span><span class="none">my songs are on</span> <a href="/radio" class="prose-link">suzie radio →</a></p>
+      </div>
+    </div>
   </section>
   <CoverFan />
 </Base>
@@ -73,7 +74,7 @@ import site from '../content/site.json';
     position: relative;
     display: grid;
     gap: 1.05em;
-    max-width: 34em;
+    max-width: 100%;
   }
   .currently {
     display: flex;
@@ -106,20 +107,40 @@ import site from '../content/site.json';
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
-    gap: max(16px, 20 * var(--u));
-    max-width: 480px;
+    gap: max(14px, 16 * var(--u));
+    width: 100%;
   }
   .listening > :global([data-now][hidden]) ~ p .more,
   .listening > :global([data-now]:not([hidden])) ~ p .none {
     display: none;
   }
-  .last {
-    margin-top: 60px;
+  .about-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 32px 48px;
+  }
+  .listening-col {
+    display: grid;
+    gap: 12px;
+  }
+  .listening-col h2 {
+    margin: 0;
+    color: var(--sec);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+  }
+  @media (min-width: 720px) {
+    .about-bottom {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    }
   }
   .thanks {
     margin: 0;
     color: var(--ink);
-    font-size: 32px;
+    font-size: 34px;
     line-height: 1.2;
   }
   .heart {

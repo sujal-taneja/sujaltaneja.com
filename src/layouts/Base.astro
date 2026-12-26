@@ -363,6 +363,21 @@ const cmdItems: CmdItem[] = [
       scrollTo({ top: scrollY, behavior: 'instant' });
       const load = e.loader;
       e.loader = async () => {
+        const to = e.to;
+        const norm = to.pathname.replace(/\/$/, '') || '/';
+        const cache = (window as unknown as { __newPageCache?: Map<string, Promise<string | null>> }).__newPageCache;
+        if (to.origin === location.origin && !to.search && cache?.has(norm)) {
+          try {
+            const html = await cache.get(norm);
+            if (html) {
+              const doc = new DOMParser().parseFromString(html, 'text/html');
+              if (build(doc) === build(document)) {
+                e.newDocument = doc;
+                return;
+              }
+            }
+          } catch {}
+        }
         await load();
         if (!e.defaultPrevented && build(e.newDocument) !== build(document)) e.preventDefault();
       };

@@ -31,6 +31,10 @@
     showTimer = window.setTimeout(
       () => {
         note.classList.add('is-visible');
+        // Focus "got it" if user hasn't focused anything else so Enter = got it, Tab+Enter = go back, Esc = dismiss
+        if (!document.activeElement || document.activeElement === document.body) {
+          note.querySelector<HTMLButtonElement>('[data-keep]')?.focus({ preventScroll: true });
+        }
         timer = window.setTimeout(done, 14_000);
       },
       reduced ? 0 : 1200

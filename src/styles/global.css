@@ -226,8 +226,8 @@ html.blueprint-mode[data-theme]:not([data-theme="blue"])[data-accent] {
 
 /* The sizes of the whole site. --u is one pixel of the drawings, which are 1408 wide, and shrinks with the page */
 :root {
-  --pad: clamp(16px, 4.2vw, 64px);
-  --site: 1240px;
+  --pad: clamp(16px, 3.6vw, 56px);
+  --site: 1320px;
   --wide: min(var(--site), 100vw - 2 * var(--pad));
   --main: var(--wide); /* how much of it the page itself uses */
   --round: 14px;

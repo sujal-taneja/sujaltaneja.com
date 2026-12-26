@@ -136,7 +136,7 @@ export function initHomeSteps(): void {
           const curStops = getStops();
           if (curStops[idx]) {
             targetIndex = idx;
-            scrollToY(curStops[idx].y, 480);
+            scrollToY(curStops[idx].y, 380);
           }
         });
         rail.append(btn);
@@ -150,7 +150,7 @@ export function initHomeSteps(): void {
     });
   };
 
-  const scrollToY = (to: number, duration = 480) => {
+  const scrollToY = (to: number, duration = 380) => {
     cancelAnimationFrame(animRaf);
     const from = window.scrollY;
     const diff = to - from;
@@ -172,7 +172,7 @@ export function initHomeSteps(): void {
       } else {
         animating = false;
         targetIndex = -1;
-        lockedUntil = Math.max(lockedUntil, performance.now() + 260);
+        lockedUntil = Math.max(lockedUntil, performance.now() + 110);
         renderRail();
       }
     };
@@ -205,7 +205,7 @@ export function initHomeSteps(): void {
     }
 
     targetIndex = next;
-    scrollToY(stops[next].y, 480);
+    scrollToY(stops[next].y, 380);
     return true;
   };
 
@@ -242,7 +242,7 @@ export function initHomeSteps(): void {
       const absD = Math.abs(dy);
 
       clearTimeout(gestureQuietTimer);
-      const resetDelay = Math.max(260, lockedUntil - now + 140);
+      const resetDelay = Math.max(140, lockedUntil - now + 60);
       gestureQuietTimer = window.setTimeout(() => {
         gestureConsumed = false;
         wheelAcc = 0;
@@ -250,13 +250,13 @@ export function initHomeSteps(): void {
         lastAbsDelta = 0;
       }, resetDelay);
 
-      // Recognize: (1) direction reversal, (2) discrete notched mouse wheel click, (3) clear trackpad re-acceleration
+      // Recognize: (1) direction reversal, (2) discrete notched mouse wheel click, (3) soft or hard new scroll impulse
       const reversed = !animating && wheelAccDir !== 0 && dir !== wheelAccDir;
       const discreteWheel =
         !animating &&
         now >= lockedUntil &&
-        (e.deltaMode !== 0 || (absD >= 80 && gap >= 45 && absD >= lastAbsDelta * 0.9));
-      const reaccelerated = !animating && now >= lockedUntil && absD > Math.max(45, lastAbsDelta * 2.2) && gap > 40;
+        (e.deltaMode !== 0 || (absD >= 72 && gap >= 40 && absD >= lastAbsDelta * 0.9));
+      const reaccelerated = !animating && now >= lockedUntil && absD > Math.max(18, lastAbsDelta * 1.7) && gap > 30;
 
       if (reversed || discreteWheel || reaccelerated) {
         gestureConsumed = false;
@@ -271,10 +271,10 @@ export function initHomeSteps(): void {
       wheelAccDir = dir;
       wheelAcc += dy;
 
-      if (Math.abs(wheelAcc) >= 22) {
+      if (Math.abs(wheelAcc) >= 12) {
         gestureConsumed = true;
         wheelAcc = 0;
-        lockedUntil = now + 540;
+        lockedUntil = now + 420;
         step(dir);
       }
     },
