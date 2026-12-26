@@ -164,7 +164,7 @@ const { here } = Astro.props;
       if (p === location.pathname || !pageCache.has(p)) return;
       pageCache.get(p).then(function (html) {
         var main = html && html.split(/<main\s/)[1]; // this script has the word in it too
-var found = main ? main.split('</main>')[0].match(/<img[^>]+src="\/[^"]+\.(?:webp|png|gif|jpg)"/g) || [] : [];
+        var found = main ? main.split('</main>')[0].match(/<img[^>]+src="\/[^"]+\.(?:webp|png|gif|jpg)"/g) || [] : [];
         found.slice(0, 8).forEach(function (img) {
           early(img.match(/src="([^"]+)"/)[1], 'image');
         });

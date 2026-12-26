@@ -174,12 +174,12 @@ export function cubeStage(logic, bin) {
   window.addEventListener('scroll', onScroll, { passive: true });
 
   function draw(now) {
-    var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    var real = Math.max(0, (now - last) / 1000), dt = Math.min(0.05, real); last = now;
     settle(dt);
     // It turns by itself for a while, slows down and rests, or it would draw for as long as it's on the screen
     if (!idle) spin = 0;
     else if (!drag && !open) {
-      spin += dt;
+      spin += real;
       if (spin >= SPIN) idle = false;
       else view = qn(qm(qa([0, 1, 0], dt * 0.18 * Math.min(1, (SPIN - spin) / 2)), view));
     }
