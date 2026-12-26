@@ -29,7 +29,7 @@
       "stack": ["TypeScript", "React", "Zustand", "GraphQL", "Node.js", "C++"],
       "highlights": [
         "Built Kanban and inline-editing workflows in React, TypeScript, and Zustand, including optimistic updates with race-condition handling.",
-        "Took features from MVP to production, extending GraphQL schemas and resolvers through to the UI for a launch that reached 1,000+ users within 4 weeks.",
+        "Took features from MVP to production, extending GraphQL schemas and resolvers through to the UI for the October 2026 launch.",
         "Standardized product telemetry in the C++ desktop client, instrumenting 50 events across Task Management and Graph View and authoring the event catalog used in Looker dashboards.",
         "Refactored request-handling code and test suites in a production Node.js GraphQL service, resolving 300+ static-analysis issues with zero regressions via behavior-pinning and randomized comparison tests, and added Jenkins post-deploy smoke tests."
       ],
@@ -49,7 +49,7 @@
   "about": {
     "intro": "Hey, I'm Sujal Taneja. CS student graduating in 2027, working across products, backends, and AI.",
     "paragraphs": [
-      "Most recently, I spent six months as an intern at Autodesk, on Fusion. I built Kanban and inline editing for Task Management in React and TypeScript, extended the GraphQL behind them, and added telemetry to the C++ desktop client. It launched in October and reached 1,000+ users in four weeks.",
+      "Most recently, I spent six months as an intern at Autodesk, on Fusion. I built Kanban and inline editing for Task Management in React and TypeScript, extended the GraphQL behind them, and added telemetry to the C++ desktop client. It launched in October 2026.",
       "Most of my side time goes into building tardi (a durable workflow engine on Postgres), reading DDIA, and shipping occasional Catppuccin and open-source fixes for tools I use every day.",
       "Outside of code, I spend time reading manhwas, watching movies, playing with my nephews, tweaking my Linux setup, and fiddling with a Rubik's cube."
     ],
