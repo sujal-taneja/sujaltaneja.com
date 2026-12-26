@@ -244,9 +244,14 @@ export function cubeStage(logic, bin) {
     paint.clearRect(0, 0, w, h);
     paint.drawImage(buf, 0, 0);
     if (logic.moved) logic.moved([1, 0, -1].map(function (layer) {
-      // the middle of the right side of each layer, where its line starts
-      var c = qv(vt, [CUBIE, 0, layer * (CUBIE + GAP * apart)]), z = DIST - c[2];
-      return [(c[0] * f * ch / cw / z * 0.5 + 0.5) * cw, (0.5 - c[1] * f / z * 0.5) * ch];
+      // where its line starts: on the outermost tile of its right side, so it never crosses the cube
+      var up = layer * (CUBIE + GAP * apart), side = CUBIE + 0.95;
+      var at = function (p) {
+        var c = qv(vt, p), z = DIST - c[2];
+        return [(c[0] * f * ch / cw / z * 0.5 + 0.5) * cw, (0.5 - c[1] * f / z * 0.5) * ch];
+      };
+      var a = at([side, CUBIE, up]), b = at([side, -CUBIE, up]);
+      return a[0] > b[0] ? a : b;
     }), apart);
   }
 

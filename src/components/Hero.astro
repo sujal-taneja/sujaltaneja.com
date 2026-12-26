@@ -141,13 +141,15 @@ const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', is
     function drawLeads(points: number[][], apart: number) {
       last = { points, apart };
       const wide = matchMedia('(min-width: 1024px)').matches;
-      const [gap, flat] = wide ? [12, 54] : [6, 12]; // before the word, and how long the line is level
+      const [gap, flat] = wide ? [12, 14] : [6, 12]; // before the word, and how long the line is level
       // they come out once the layers are nearly there
       const out = Math.max(0, (apart - 0.7) / 0.3);
       leads.forEach((lead, i) => {
         const [x, y] = [start.x + points[i][0], start.y + points[i][1]];
         const end = ends[i];
-        lead.querySelector('path')!.setAttribute('d', `M${x.toFixed(1)} ${y.toFixed(1)}L${(end.x - gap - flat).toFixed(1)} ${end.y.toFixed(1)}H${(end.x - gap).toFixed(1)}`);
+        // beside the cube there is room for the same angle everywhere, on a phone they only have to arrive
+        const bend = wide ? Math.min(x + Math.abs(end.y - y) / Math.tan(Math.PI / 3), end.x - gap - flat) : end.x - gap - flat;
+        lead.querySelector('path')!.setAttribute('d', `M${x.toFixed(1)} ${y.toFixed(1)}L${bend.toFixed(1)} ${end.y.toFixed(1)}H${(end.x - gap).toFixed(1)}`);
         lead.querySelector('circle')!.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
         lead.style.setProperty('--out', out.toFixed(3));
       });
