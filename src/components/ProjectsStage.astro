@@ -1,0 +1,291 @@
+---
+// The projects on home, one at a time: the names stay on the screen, and scrolling goes from one to the next.
+// Clicking a name goes there, the one that is open leads to its page.
+import XChatSplit from './XChatSplit';
+import type { ProjectCardData } from './ProjectsShowcase';
+import { PROJECT_COLOR, statusLabel } from '../scripts/project-look';
+
+const { projects } = Astro.props as { projects: (ProjectCardData & { short?: string })[] };
+const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll(' ', ' ');
+---
+<div class="track" data-projects style={`--stops: ${projects.length};`}>
+  <section class="pin" data-pin>
+    <div class="sec-top">
+      <h2>projects</h2>
+      <a href="/projects" class="u-link tap">all projects →</a>
+    </div>
+    <ul>
+      {projects.map((p, i) => (
+        <li data-stop={i} data-on={i === 0} style={`--project: ${PROJECT_COLOR[p.previewType]}; --i: ${i};`}>
+          <a href={`/projects/${p.slug}`} class="big name" data-name>{nameOf(p)}</a>
+          <div class="open"><div>
+            <p class="txt">{p.plain ?? p.summary}</p>
+            <p class="facts">
+              <span class="status">{statusLabel(p)}</span>
+              <span class="stack">{p.stack.slice(0, 3).join(', ')}</span>
+              <a href={`/projects/${p.slug}`} tabindex="-1" aria-hidden="true" class="u-link">open <span class="arrow-right-nudge">→</span></a>
+            </p>
+          </div></div>
+          <a href={`/projects/${p.slug}`} tabindex="-1" aria-hidden="true" class:list={['picture', p.previewType]} data-morph-image={p.slug}>
+            {p.previewType === 'xchat' ? (
+              <XChatSplit size="card" />
+            ) : p.previewType === 'isthatcat' ? (
+              <video data-clip poster="/previews/isthatcat-game.webp" src="/previews/isthatcat-game.mp4" muted playsinline preload="none"></video>
+            ) : (
+              <img src={`/previews/${p.previewType}-words.webp`} alt="" loading="lazy" decoding="async" />
+            )}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</div>
+
+<script>
+  import { goToStop, stopAt } from '../scripts/pinned';
+
+  document.addEventListener('astro:page-load', () => {
+    const track = document.querySelector<HTMLElement>('[data-projects]');
+    if (!track) return;
+    const pin = track.querySelector('[data-pin]')!;
+    const rows = [...track.querySelectorAll<HTMLElement>('[data-stop]')];
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const gone = new AbortController();
+    const { signal } = gone;
+    let at = -1;
+    let near = false;
+
+    // the drawing gets drawn when its turn comes
+    const clip = track.querySelector<HTMLVideoElement>('[data-clip]');
+    const clipStop = rows.findIndex((row) => row.contains(clip));
+    const play = () => {
+      if (!clip || calm.matches) return;
+      if (near && at === clipStop) {
+        clip.currentTime = 0;
+        clip.play().catch(() => {});
+      } else clip.pause();
+    };
+
+    const update = () => {
+      const stop = stopAt(track, pin, rows.length);
+      track.toggleAttribute('data-all', stop === null);
+      if (stop === null || stop === at) return;
+      at = stop;
+      rows.forEach((row, i) => {
+        row.toggleAttribute('data-on', i === at);
+        row.toggleAttribute('data-shown', i <= at);
+      });
+      play();
+    };
+    const seen = new IntersectionObserver(([entry]) => {
+      if (near === entry.isIntersecting) return;
+      near = entry.isIntersecting;
+      play();
+    }, { rootMargin: '-45% 0px' });
+    seen.observe(track);
+
+    rows.forEach((row, i) => {
+      const name = row.querySelector('[data-name]')!;
+      name.addEventListener('click', (e) => {
+        const { ctrlKey, metaKey, shiftKey } = e as MouseEvent;
+        if (i === at || ctrlKey || metaKey || shiftKey || stopAt(track, pin, rows.length) === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        goToStop(track, pin, rows.length, i);
+      });
+      // with the keyboard, the project under the focus opens
+      name.addEventListener('focus', () => name.matches(':focus-visible') && i !== at && goToStop(track, pin, rows.length, i));
+    });
+    addEventListener('scroll', update, { passive: true, signal });
+    addEventListener('resize', update, { signal });
+    update();
+    document.addEventListener('astro:before-swap', () => {
+      gone.abort();
+      seen.disconnect();
+    }, { once: true });
+  });
+</script>
+
+<style>
+  .track {
+    --s: calc(100svh - 61px);
+    height: calc(var(--s) + var(--stops) * 45svh);
+  }
+  .pin {
+    position: sticky;
+    top: 59px; /* its line lies under the one of the top bar */
+    display: flex;
+    flex-direction: column;
+    height: var(--s);
+    border-top: var(--rule);
+  }
+  ul {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .name {
+    display: block;
+    width: fit-content;
+    padding-bottom: 0.14em;
+    font-size: min(14.5vw, 84px, var(--s) * 0.09);
+    color: color-mix(in srgb, var(--ink) 50%, var(--bg));
+    text-decoration: none;
+    transition: color 250ms ease;
+  }
+  .name:hover {
+    color: var(--ink);
+  }
+  [data-on] .name {
+    color: var(--project);
+  }
+  .open {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      grid-template-rows 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 200ms ease,
+      visibility 0s 200ms;
+  }
+  .open > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+  [data-on] .open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0s, 140ms, 0s;
+  }
+  .txt {
+    max-width: 30em;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 10px 0 18px;
+    color: var(--sec);
+    font-size: max(15.5px, 17 * var(--u));
+    font-weight: 500;
+  }
+  @media (max-width: 639px) {
+    .stack {
+      display: none;
+    }
+  }
+  .status {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* all pictures lie on the same place, and the next one slides over the last */
+  .picture {
+    position: absolute;
+    right: 0;
+    bottom: 20px;
+    left: 0;
+    z-index: var(--i);
+    display: grid;
+    place-items: center;
+    height: min(58vw, var(--s) - 372px);
+    min-height: 120px;
+    overflow: hidden;
+    background: #0c0b0a; /* tardi's own */
+    clip-path: inset(100% 0 0);
+    pointer-events: none;
+    transition: clip-path 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-stop='0'] .picture,
+  [data-shown] .picture {
+    clip-path: inset(0);
+  }
+  [data-on] .picture {
+    pointer-events: auto;
+  }
+  .picture > img {
+    width: 92%;
+    height: auto;
+  }
+  .picture video {
+    display: block;
+    /* both screens whole, only a bit of their outer edges is cut */
+    width: 108%;
+    max-width: none;
+    height: auto;
+  }
+
+  @media (min-width: 900px) {
+    /* the names start where the picture does, so the first one never moves */
+    .pin {
+      --tall: min(500 * var(--u), var(--s) - 120px);
+    }
+    ul {
+      flex: none;
+      gap: calc(6 * var(--u));
+      width: calc(580 * var(--u));
+      height: var(--tall);
+      margin-block: auto;
+      position: relative; /* the pictures stand beside it */
+    }
+    .name {
+      font-size: min(124 * var(--u), var(--tall) * 0.25);
+    }
+    .txt {
+      margin-top: 4px;
+    }
+    .facts {
+      margin: calc(16 * var(--u)) 0 calc(24 * var(--u));
+    }
+    .picture {
+      top: 0;
+      bottom: auto;
+      left: calc(628 * var(--u));
+      width: calc(780 * var(--u));
+      height: var(--tall);
+    }
+  }
+
+  /* too low for one at a time: all of them, one after the other */
+  @media (max-height: 479px) {
+    .track,
+    .pin {
+      position: relative;
+      top: 0;
+      height: auto;
+    }
+    ul {
+      gap: 28px;
+      width: auto;
+    }
+    .name {
+      font-size: 60px;
+      color: var(--project);
+    }
+    .open {
+      grid-template-rows: 1fr;
+      visibility: visible;
+      opacity: 1;
+    }
+    .picture {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: 260px;
+      clip-path: none;
+      pointer-events: auto;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .name,
+    .open,
+    .picture {
+      transition: none;
+    }
+  }
+</style>

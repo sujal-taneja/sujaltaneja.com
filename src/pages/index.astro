@@ -5,7 +5,8 @@ import DateLine from '../components/DateLine.astro';
 import Hero from '../components/Hero.astro';
 import LibraryCard from '../components/LibraryCard.astro';
 import RadioStrip from '../components/RadioStrip.astro';
-import ProjectsShowcase, { type ProjectCardData } from '../components/ProjectsShowcase';
+import type { ProjectCardData } from '../components/ProjectsShowcase';
+import ProjectsStage from '../components/ProjectsStage.astro';
 import site from '../content/site.json';
 import { noteFacts } from '../scripts/note-facts';
 
@@ -54,14 +55,9 @@ const parts = [
     </div>
   </section>
 
-  <section class="sec projects">
-    <div class="sec-top">
-      <h2>projects</h2>
-      <a href="/projects" class="u-link tap">all projects →</a>
-    </div>
-    <ProjectsShowcase client:load projects={projects} mode="home" />
-  </section>
+  <ProjectsStage projects={projects} />
 
+  <div class="last">
   <section class="sec notes">
     <div class="sec-top">
       <h2>notes</h2>
@@ -82,15 +78,33 @@ const parts = [
     <RadioStrip />
     <LibraryCard />
   </section>
+  </div>
 </Base>
 
 <style>
+  /* every part fills the screen under the top bar, or more where it needs it */
   .sec.work {
-    margin-top: max(40px, 14 * var(--u));
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - 61px);
+    margin-top: 0;
+    padding-bottom: 32px;
   }
   .sides {
     display: grid;
     gap: 28px calc(60 * var(--u));
+    margin-block: auto;
+  }
+  .last {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .last .sec.notes {
+    margin-top: 0;
+  }
+  .last .sec.more {
+    margin-top: max(40px, 48 * var(--u));
   }
   .board {
     display: block;
@@ -177,9 +191,20 @@ const parts = [
       border-top: var(--rule);
     }
   }
+  @media (max-width: 639px) {
+    /* on /work anyway */
+    dl {
+      display: none;
+    }
+  }
   @media (min-width: 900px) {
     .sides {
-      grid-template-columns: calc(848 * var(--u)) minmax(0, 1fr);
+      /* smaller where the window is low, so the picture and its dates fit */
+      grid-template-columns: min(848 * var(--u), (100svh - 61px - 215px) * 1.54) minmax(0, 1fr);
+    }
+    /* with the footer it is one screen */
+    .last {
+      min-height: calc(100svh - 61px - 235px);
     }
   }
 </style>

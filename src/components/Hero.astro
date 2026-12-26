@@ -1,16 +1,23 @@
 ---
 // The top of the home page. The Rubik's cube is modelled in Autodesk Fusion, and it's the index: it comes apart into three
-// layers, one each for work, projects and notes. Scrolling lights them up one after the other, and so does pointing at their words.
+// layers, one each for work, projects and notes. It stays on the screen while scrolling goes through the three: the layer lights
+// up, and its words open. Pointing at the words only lights the layer.
 // Clicking the cube puts it together, and then it's a cube to play with.
 import { getCollection } from 'astro:content';
 import Contact from './Contact.astro';
+import XChatSplit from './XChatSplit';
 import site from '../content/site.json';
+import { noteFacts } from '../scripts/note-facts';
+import { statusLabel } from '../scripts/project-look';
 
 const projects = (await getCollection('projects', (p) => p.data.featured)).sort((a, b) => a.data.order - b.data.order).slice(0, 3);
 const [note] = (await getCollection('notes', (n) => !n.data.draft && n.data.featured)).sort((a, b) => b.data.date.localeCompare(a.data.date));
 const before = site.headline.split('promises');
+const name = (p: (typeof projects)[number]) => (p.data.short ?? p.data.title).replaceAll(' ', '\u00a0');
+const THUMBS: Record<string, string> = { tardi: '/previews/tardi-small.webp', isthatcat: '/previews/isthatcat-thumb.webp' };
 ---
 <section class="hero" data-hero>
+  <div class="pin" data-pin>
   <div class="me">
     <div class="name group/name">
       <h1 class="big">{site.name.split(' ').map((word) => <><span>{word}</span>{' '}</>)}</h1>
@@ -23,7 +30,9 @@ const before = site.headline.split('promises');
     <Contact />
   </div>
 
-  <div class="stage">
+  <div class="track" data-track>
+  <div class="stage" data-stage>
+  <div class="drawing">
     <div class="cube" data-cube-root>
       <canvas
         role="img"
@@ -33,22 +42,43 @@ const before = site.headline.split('promises');
     <svg class="leads" aria-hidden="true">
       {[0, 1, 2].map(() => <g data-lead><path pathLength="1" /><circle r="5" /></g>)}
     </svg>
-    <ol class="index" data-index>
+    <ol class="index" data-index data-at="0">
       <li data-layer="1" data-on>
         <a href="/work" class="label" data-label>work</a>
         <a href="/work" class="title big first">Task Management</a>
-        <p class="where">my internship at Autodesk, on Fusion</p>
-        <p class="users"><b>1,000+</b> <span>users in<br />4 weeks</span></p>
+        <div class="open"><div>
+          <p class="where">my internship at Autodesk, on Fusion</p>
+          <p class="users"><b>1,000+</b> <span>users in<br />4 weeks</span></p>
+        </div></div>
       </li>
       <li data-layer="0">
         <a href="/projects" class="label" data-label>projects</a>
-        <p class="title big big-small">
-          {projects.map((p, i) => <><a href={`/projects/${p.id}`}>{(p.data.short ?? p.data.title).replaceAll(' ', '\u00a0')}</a>{i < projects.length - 1 && ', '}</>)}
+        <p class="title big big-small brief">
+          {projects.map((p, i) => <><a href={`/projects/${p.id}`}>{name(p)}</a>{i < projects.length - 1 && ', '}</>)}
         </p>
+        <div class="open"><div>
+          {projects.map((p) => (
+            <a href={`/projects/${p.id}`} class="one">
+              <span class="big one-name">{name(p)}</span>
+              <span class="one-status">{statusLabel(p.data)}</span>
+              <span class="thumb" aria-hidden="true">
+                {p.data.previewType === 'xchat' ? <XChatSplit size="thumb" /> : <img src={THUMBS[p.data.previewType]} alt="" decoding="async" />}
+              </span>
+            </a>
+          ))}
+        </div></div>
       </li>
       <li data-layer="-1">
         <a href="/notes" class="label" data-label>notes</a>
-        {note && <a href={`/notes/${note.id}`} class="title big big-small">{note.data.short ?? note.data.title}</a>}
+        {note && (
+          <>
+            <a href={`/notes/${note.id}`} class="title big big-small">{note.data.short ?? note.data.title}</a>
+            <div class="open"><div>
+              <p class="where">{note.data.title}</p>
+              <p class="facts"><span>{noteFacts(note.data)}</span> <a href={`/notes/${note.id}`} class="u-link" tabindex="-1" aria-hidden="true">read →</a></p>
+            </div></div>
+          </>
+        )}
       </li>
     </ol>
     <p class="made">
@@ -56,11 +86,15 @@ const before = site.headline.split('promises');
       <span class="how" data-how><span class="mouse">click a face to turn it</span><span class="finger">tap a face to turn it</span></span>
     </p>
   </div>
+  </div>
+  </div>
+  </div>
 </section>
 
 <script>
   import { cubeStage } from '../scripts/cube-stage.js';
   import { pawCursor } from '../scripts/paw-cursor';
+  import { stopAt } from '../scripts/pinned';
   import openPaw from '../assets/cursors/grab.svg?raw';
   import closedPaw from '../assets/cursors/grabbing.svg?raw';
 
@@ -190,20 +224,42 @@ const before = site.headline.split('promises');
           row.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show(row));
           row.addEventListener('focusin', () => show(row));
         }
-        // From the whole cube being on the screen to half of it being gone, each layer gets a third of the way.
-        // The light stays at about the same height while the cube moves up through it.
+        // Beside the text everything stays, on phones and tablets only the cube with its words
+        const wide = matchMedia('(min-width: 1024px)');
         const reached = () => {
-          const { top, bottom } = box.getBoundingClientRect();
-          const from = Math.max(0, scrollY + bottom - innerHeight);
-          const to = scrollY + (top + bottom) / 2 - 60; // the top bar
-          const step = Math.floor((3 * (scrollY - from)) / Math.max(1, to - from));
-          return rows[Math.min(2, Math.max(0, step))];
+          const at = wide.matches
+            ? stopAt(hero, hero.querySelector('[data-pin]')!, 3)
+            : stopAt(hero.querySelector('[data-track]')!, hero.querySelector('[data-stage]')!, 3);
+          return rows[at ?? 0];
+        };
+        // the words of the layer open and the others move, and the lines follow them
+        let follow = 0;
+        const open = (row: HTMLElement) => {
+          const at = String(rows.indexOf(row));
+          if (index.dataset.at === at) return;
+          index.dataset.at = at;
+          cancelAnimationFrame(follow);
+          const until = performance.now() + 600;
+          const step = () => {
+            measure();
+            if (performance.now() < until && !signal.aborted) follow = requestAnimationFrame(step);
+          };
+          step();
         };
         const pointedAt = () => index.matches(':focus-within') || (matchMedia('(hover: hover)').matches && rows.some((row) => row.matches(':hover')));
-        addEventListener('scroll', () => pointedAt() || show(reached()), { passive: true, signal });
+        let at: HTMLElement | undefined;
+        const scrolled = () => {
+          const row = reached();
+          open(row);
+          // a new stop wins over the mouse that happens to rest on the words
+          if (row !== at || !pointedAt()) show(row);
+          at = row;
+        };
+        addEventListener('scroll', scrolled, { passive: true, signal });
+        addEventListener('resize', scrolled, { signal });
         index.addEventListener('pointerleave', () => show(reached()));
         index.addEventListener('focusout', (e) => !index.contains(e.relatedTarget as Node) && show(reached()));
-        show(reached());
+        scrolled();
 
         const sizes = new ResizeObserver(measure);
         sizes.observe(hero);
@@ -222,7 +278,13 @@ const before = site.headline.split('promises');
 <style>
   .hero {
     /* phones and tablets: the text, and under it the cube with its words. --n is a pixel on a phone 390 wide */
-    --n: min(1.75px, var(--wide) / 358);
+    --s: calc(100svh - 61px); /* the screen under the top bar */
+    --n: min(1.75px, var(--wide) / 358, (var(--s) - 30px) / 470);
+  }
+  /* the cube stays while this passes */
+  .track {
+    height: calc(var(--s) + 110svh);
+    margin-top: 20px;
   }
   h1 {
     font-size: min(27.5vw, 190px);
@@ -263,9 +325,15 @@ const before = site.headline.split('promises');
   }
 
   .stage {
+    position: sticky;
+    top: 61px;
+    display: grid;
+    align-items: center;
+    height: var(--s);
+  }
+  .drawing {
     position: relative;
     height: calc(462 * var(--n));
-    margin-top: 44px;
   }
   .cube {
     position: absolute;
@@ -337,14 +405,90 @@ const before = site.headline.split('promises');
     left: calc(190 * var(--n));
     right: -8px;
   }
+  /* where the three stand: the one that is open needs the room */
+  .index {
+    --px: var(--n);
+    --one: 4;
+    --two: 196;
+    --three: 338;
+  }
+  .index[data-at='1'] {
+    --two: 104;
+    --three: 352;
+  }
+  .index[data-at='2'] {
+    --two: 104;
+    --three: 214;
+  }
+  .index li {
+    transition: top 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
   .index li:nth-child(1) {
-    top: calc(4 * var(--n));
+    top: calc(var(--one) * var(--px));
   }
   .index li:nth-child(2) {
-    top: calc(196 * var(--n));
+    top: calc(var(--two) * var(--px));
   }
   .index li:nth-child(3) {
-    top: calc(338 * var(--n));
+    top: calc(var(--three) * var(--px));
+  }
+  .open {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      grid-template-rows 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 200ms ease,
+      visibility 0s 200ms;
+  }
+  .open > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .index[data-at='0'] li:nth-child(1) .open,
+  .index[data-at='1'] li:nth-child(2) .open,
+  .index[data-at='2'] li:nth-child(3) .open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0s, 160ms, 0s;
+  }
+  .index[data-at='1'] .brief {
+    display: none;
+  }
+  .index:not([data-at='0']) .first {
+    font-size: calc(26 * var(--n));
+  }
+  .one {
+    display: block;
+    padding-top: 9px;
+  }
+  .one-name {
+    display: block;
+    padding-bottom: 0.1em;
+    font-size: calc(33 * var(--n));
+  }
+  .one-status {
+    color: var(--sec);
+    font-size: 14.5px;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .one:hover .one-name {
+    color: var(--accent);
+  }
+  .thumb {
+    display: none;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    margin: 8px 0 0;
+    color: var(--sec);
+    font-size: 14.5px;
+    font-weight: 500;
   }
   .index a {
     color: inherit;
@@ -361,7 +505,9 @@ const before = site.headline.split('promises');
   .title {
     display: block;
     margin-top: 6px;
-    transition: color 200ms ease;
+    transition:
+      color 200ms ease,
+      font-size 450ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .title.big-small {
     font-size: calc(26 * var(--n));
@@ -466,101 +612,172 @@ const before = site.headline.split('promises');
     }
   }
 
-  /* everything on one screen, the cube between the two columns */
+  /* everything on one screen, the cube between the two columns. --h is --u, or less where the window is low */
   @media (min-width: 1024px) {
     .hero {
-      position: relative;
-      height: calc(770 * var(--u));
-      margin-top: calc(-48 * var(--u));
+      --h: min(var(--u), var(--s) / 775);
+      height: calc(var(--s) + 110svh);
+      margin-top: -56px;
+    }
+    .pin {
+      /* so tall windows have the same room above and below */
+      --down: max(0px, (var(--s) - 770 * var(--h)) / 2);
+      position: sticky;
+      top: 61px;
+      height: var(--s);
+    }
+    .track,
+    .stage,
+    .drawing {
+      display: contents;
     }
     .me {
       position: relative;
       z-index: 1;
       width: calc(416 * var(--u));
-      padding-top: calc(68 * var(--u));
+      padding-top: calc(var(--down) + 68 * var(--h));
     }
     h1 {
-      margin-left: calc(-3 * var(--u));
-      font-size: calc(146 * var(--u));
+      margin-left: calc(-3 * var(--h));
+      font-size: calc(146 * var(--h));
       line-height: 0.82;
       letter-spacing: -0.065em;
     }
     .lead {
-      margin-top: calc(38 * var(--u));
+      margin-top: calc(38 * var(--h));
       line-height: 1.24;
     }
     .me .txt {
-      margin-top: calc(22 * var(--u));
-      font-size: max(16px, 20 * var(--u));
+      margin-top: calc(22 * var(--h));
+      font-size: max(16px, 20 * var(--h));
       line-height: 1.42;
     }
     .me :global(.contact) {
       flex-wrap: nowrap;
-      margin-top: calc(30 * var(--u));
-    }
-    .stage {
-      position: static;
-      height: auto;
-      margin: 0;
+      margin-top: calc(30 * var(--h));
     }
     .cube {
-      left: calc(310 * var(--u));
-      top: calc(-36 * var(--u));
-      width: calc(700 * var(--u));
-      height: calc(770 * var(--u));
+      left: calc(660 * var(--u) - 350 * var(--h));
+      top: calc(var(--down) - 36 * var(--h));
+      width: calc(700 * var(--h));
+      height: calc(770 * var(--h));
     }
     .leads path {
       stroke-width: 2;
     }
+    .index {
+      --px: var(--h);
+      --one: 56;
+      --two: 424;
+      --three: 594;
+    }
+    .index[data-at='1'] {
+      --two: 206;
+      --three: 616;
+    }
+    .index[data-at='2'] {
+      --two: 206;
+      --three: 372;
+    }
     .index li {
       left: calc(956 * var(--u));
       right: 0;
-    }
-    .index li:nth-child(1) {
-      top: calc(56 * var(--u));
-    }
-    .index li:nth-child(2) {
-      top: calc(424 * var(--u));
-    }
-    .index li:nth-child(3) {
-      top: calc(594 * var(--u));
+      margin-top: var(--down);
     }
     .first {
-      margin-top: calc(10 * var(--u));
-      font-size: calc(77 * var(--u));
+      margin-top: calc(10 * var(--h));
+      font-size: calc(77 * var(--h));
       line-height: 0.9;
       letter-spacing: -0.055em;
     }
+    .index:not([data-at='0']) .first {
+      font-size: calc(44 * var(--h));
+      line-height: 1;
+    }
     .title.big-small {
-      margin-top: calc(8 * var(--u));
-      font-size: calc(44 * var(--u));
+      margin-top: calc(8 * var(--h));
+      font-size: calc(44 * var(--h));
       line-height: 1;
       /* a wide scrollbar must not break it into two lines */
       white-space: nowrap;
     }
+    .index[data-at='2'] li:nth-child(3) .title {
+      font-size: calc(77 * var(--h));
+    }
     .where {
-      margin-top: calc(14 * var(--u));
-      font-size: max(17px, 24 * var(--u));
+      margin-top: calc(14 * var(--h));
+      font-size: max(17px, 24 * var(--h));
       letter-spacing: -0.015em;
     }
     .users {
-      gap: calc(14 * var(--u));
-      margin-top: calc(20 * var(--u));
-      font-size: max(15px, 20 * var(--u));
+      gap: calc(14 * var(--h));
+      margin-top: calc(20 * var(--h));
+      font-size: max(15px, 20 * var(--h));
     }
     .users b {
-      font-size: calc(66 * var(--u));
+      font-size: calc(66 * var(--h));
+    }
+    .one {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: calc(22 * var(--h));
+      margin-top: calc(14 * var(--h));
+      padding: 0;
+    }
+    .one-name {
+      grid-area: 1 / 2;
+      align-self: end;
+      font-size: calc(56 * var(--h));
+    }
+    .one-status {
+      grid-area: 2 / 2;
+      align-self: start;
+      font-size: max(15px, 17 * var(--h));
+    }
+    .thumb {
+      position: relative;
+      display: block;
+      grid-area: 1 / 1 / 3;
+      width: calc(152 * var(--h));
+      height: calc(95 * var(--h));
+      overflow: hidden;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .facts {
+      margin-top: calc(18 * var(--h));
+      font-size: max(15.5px, 18 * var(--h));
     }
     /* under the middle of the cube */
     .made {
       left: calc(660 * var(--u));
       translate: -50%;
-      bottom: calc(14 * var(--u));
-      font-size: max(14.5px, 16.5 * var(--u));
+      bottom: calc(var(--down) + 14 * var(--h));
+      font-size: max(14.5px, 16.5 * var(--h));
     }
     .how {
       left: calc(100% + 10px);
       top: 0;
+    }
+  }
+  /* too low for one thing per screen: all of it as it was, one after the other */
+  @media (max-height: 479px) {
+    .hero {
+      --s: 780px;
+      height: auto;
+    }
+    .track {
+      height: auto;
+    }
+    .pin,
+    .stage {
+      position: relative;
+      top: 0;
+      height: auto;
     }
   }
   /* the links in one line would run into the cube */
@@ -568,7 +785,7 @@ const before = site.headline.split('promises');
     .me :global(.contact) {
       flex-wrap: wrap;
       gap: 2px 16px;
-      margin-top: calc(26 * var(--u));
+      margin-top: calc(26 * var(--h));
     }
     .me :global(.resume) {
       margin-right: 100%;
@@ -577,7 +794,9 @@ const before = site.headline.split('promises');
   @media (prefers-reduced-motion: reduce) {
     canvas,
     [data-lead],
-    .title {
+    .title,
+    .open,
+    .index li {
       transition: none;
     }
   }
