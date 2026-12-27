@@ -34,6 +34,7 @@ interface Props {
 
 const { title, description = site.description, image = '/og.png', noindex = false, contact = true } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const sheet = path === '/' || path === '/work';
 const fullTitle = title ? `${title} · ${site.name}` : site.name;
 const canonical = new URL(path, site.url).href;
 const og = new URL(image, site.url).href;
@@ -100,8 +101,8 @@ const cmdItems: CmdItem[] = [
 ];
 ---
 <!doctype html>
-{/* home is loud. The other pages are about what's on them, so their titles, lines and colours step back */}
-<html lang="en" class:list={[path !== '/' && 'quiet', path !== '/' && path !== '/radio' && 'narrow']} data-theme="blue" data-accent="yellow">
+{/* home and work are one drawing sheet. The other pages are about what's on them, so their titles, lines and colours step back */}
+<html lang="en" class:list={[!sheet && 'quiet', !sheet && path !== '/radio' && 'narrow']} data-theme="blue" data-accent="yellow">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -109,7 +110,7 @@ const cmdItems: CmdItem[] = [
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
   {noindex && <meta name="robots" content="noindex" />}
-  <meta name="theme-color" content={path === '/' ? '#2247bd' : '#182d74'} />
+  <meta name="theme-color" content={sheet ? '#2247bd' : '#182d74'} />
   <!-- fetched early, or the text re-wraps when it arrives and pushes the page down -->
   <link rel="preload" href={geistFile} as="font" type="font/woff2" crossorigin />
   <link rel="icon" href="/favicon.png?v=3" type="image/png" />
