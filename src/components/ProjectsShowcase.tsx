@@ -27,7 +27,6 @@ export interface ProjectCardData {
 // Only what is finished has a picture. What isn't gets one when there is something real to show
 const PREVIEW_IMAGES: Partial<Record<ProjectCardData['previewType'], string>> = {
   xchat: '/previews/xchat.webp',
-  meow: '/previews/meow.svg',
   isthatcat: '/previews/isthatcat-small.webp',
 };
 
