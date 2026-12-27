@@ -112,6 +112,7 @@ const cmdItems: CmdItem[] = [
   <meta name="theme-color" content={sheet ? '#2247bd' : '#182d74'} />
   <!-- fetched early, or the text re-wraps when it arrives and pushes the page down -->
   <link rel="preload" href={geistFile} as="font" type="font/woff2" crossorigin />
+  {path === '/' && <link rel="preload" href="/cube.bin" as="fetch" crossorigin />}
   <link rel="icon" href="/favicon.png?v=3" type="image/png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
   <link rel="manifest" href="/site.webmanifest" />
@@ -368,6 +369,11 @@ const cmdItems: CmdItem[] = [
       },
       { capture: true }
     );
+
+    // Astro says "loaded" on the first page only when every picture of it is there, down to the last cover. Nothing here
+    // has to wait for that, so it is said as soon as the page is read. The later one is dropped by the check above
+    if (document.readyState !== 'complete')
+      document.addEventListener('DOMContentLoaded', () => document.dispatchEvent(new Event('astro:page-load')), { once: true });
 
     // A new version of the site while someone has it open: its scripts would join the old ones. So the next page
     // gets loaded from scratch

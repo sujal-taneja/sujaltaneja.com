@@ -47,9 +47,9 @@ const total = top.length + rest.length;
     {top.map((m) => (
       <li>
         <a href={m.href} target="_blank" rel="noopener noreferrer" data-book={m.title} class="book">
-          <img src={m.image} alt="" width={460} height={674} decoding="async" class="cover" />
+          <img src={m.image} alt="" width={330} height={484} decoding="async" class="cover" />
           <span class="about">
-            <span class="name big big-small">{m.title}</span>
+            <span class="name big big-small line-up">{m.title}</span>
             <span class="txt">{m.about}</span>
             {m.note && <span class="small">{m.note}</span>}
           </span>
@@ -65,7 +65,7 @@ const total = top.length + rest.length;
         <li>
           <a href={m.href} target="_blank" rel="noopener noreferrer" data-book={m.title} class="book block">
             <img src={m.image} alt="" width={230} height={337} loading={m.inHand || i < 12 ? 'eager' : 'lazy'} fetchpriority={i < 12 ? 'low' : undefined} decoding="async" class="cover w-full" />
-            <span class="name title">{m.title}</span>
+            <span class="name title line-up">{m.title}</span>
           </a>
         </li>
       ))}

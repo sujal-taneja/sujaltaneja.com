@@ -13,12 +13,9 @@ const { here } = Astro.props;
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function save(look) {
-    document.cookie = 'look=' + look + '; path=/; max-age=300; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+    document.cookie = 'look=' + look + '; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
   }
-  // while a link loads its page from scratch, the cookie has to last until it is there
-  var staying = false;
   function clearLook() {
-    if (staying) return;
     document.cookie = 'look=; path=/; max-age=0; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
   }
   function kept(store, key, value) {
@@ -37,60 +34,24 @@ const { here } = Astro.props;
     var clean = new URL(location.href);
     clean.searchParams.delete('look');
     if (asked === here) {
-      clearLook();
+      if (here === 'new') save('new');
+      else clearLook();
       history.replaceState(history.state, '', clean);
     } else {
       if (asked === 'new') save('new');
       else clearLook();
       location.replace(clean);
     }
-  } else {
-    // Always clear look cookie while idle so browser reload always returns to the classic look
-    clearLook();
+  } else if (location.pathname.replace(/\/$/, '') !== '/tldr') {
+    // Whoever picked this look keeps it, for a year after the last visit. The one-pager has only this look, so opening
+    // that says nothing about the rest of the site
+    save('new');
   }
 
   if (here === 'new') {
-    // Track in-flight Astro navigations so rapid link clicks never clear look=new mid-fetch
-    var navPending = 0;
-    document.addEventListener('astro:before-preparation', function () {
-      navPending += 1;
-      save('new');
-    });
-    document.addEventListener('astro:after-preparation', function () {
-      navPending = Math.max(0, navPending - 1);
-      if (navPending === 0) clearLook();
-    });
-    document.addEventListener('astro:after-swap', function () {
-      navPending = 0;
-      clearLook();
-    });
-    window.__keepLook = function () {
-      save('new');
-      staying = true;
-      // it was a download or something else that stays here
-      setTimeout(function () {
-        staying = false;
-        clearLook();
-      }, 8000);
-    };
-    // a click before the scripts are there, which would take over from here
-    var clicked = function (e) {
-      if (e.defaultPrevented || e.button > 1) return;
-      var a = e.target.closest && e.target.closest('a[href]');
-      if (!a || a.origin !== location.origin) return;
-      // a new tab asks with the cookie too, and clears it once it is there
-      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return window.__keepLook();
-      if (e.altKey) return;
-      if (a.pathname === location.pathname && a.hash) return;
-      window.__keepLook();
-    };
-    addEventListener('click', clicked);
-    addEventListener('auxclick', clicked);
-    addEventListener('pagehide', function () {
-      staying = false;
-      clearLook();
-    });
-    addEventListener('beforeunload', clearLook);
+    // going on from the one-pager
+    document.addEventListener('astro:before-preparation', function () { save('new'); });
+    window.__keepLook = function () { save('new'); };
 
     // The other pages with their styles and scripts, fetched once this page is done, so that opening one is only drawing it.
     // From /new/, which needs no cookie. Then the pictures each page opens with, a few at a time. A link that is pointed
@@ -164,6 +125,9 @@ const { here } = Astro.props;
           .then(function (r) { return r.ok ? r.json() : null; })
           .catch(function () { return null; });
       window.__radioPrefetchAt = window.__radioPrefetchAt || Date.now();
+      // the song on about, with its cover
+      window.__now = window.__now || { at: Date.now(), song: fetch('/api/now-playing').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) };
+      window.__now.song.then(function (data) { if (data && data.track && data.track.image) early(data.track.image, 'cover'); });
       CORE.forEach(warmNew);
       document.querySelectorAll('a[href^="/projects/"], a[href^="/notes/"]').forEach(function (a) {
         warmNew(new URL(a.href).pathname);
@@ -184,7 +148,7 @@ const { here } = Astro.props;
       return Promise.resolve(pageCache.get(p)).then(function (html) {
         var main = html && html.split(/<main\s/)[1]; // this script has the word in it too
         var found = main ? main.split('</main>')[0].match(/<img[^>]+src="\/[^"]+\.(?:webp|png|gif|jpg)"/g) || [] : [];
-        return found.slice(0, p === '/about' ? 20 : 8).map(function (img) {
+        return found.slice(0, p === '/about' || p === '/library' ? 20 : 8).map(function (img) {
           return [img.match(/src="([^"]+)"/)[1], 'image'];
         });
       });
@@ -202,21 +166,22 @@ const { here } = Astro.props;
         list.forEach(function (one) { early(one[0], one[1]); });
       });
     };
-    // all the others, three pictures at a time. On a slow line or with data saving only the ones above
+    // All the others, six pictures at a time, starting with the first ones of every page. On a slow line or with data saving only the ones above
     var warmRest = function () {
       if (saving()) return;
       var pages = CORE.filter(function (p) { return p !== '/' && p !== location.pathname; });
       pageCache.forEach(function (_, p) { if (!CORE.includes(p)) pages.push(p); });
       Promise.all(pages.map(picturesOf)).then(function (lists) {
-        var queue = [].concat.apply([], lists);
+        var queue = [];
+        [[0, 8], [8, 20]].forEach(function (part) {
+          lists.forEach(function (list) { queue = queue.concat(list.slice(part[0], part[1])); });
+        });
         var next = function () {
           var one = queue.shift();
           if (!one) return;
           Promise.resolve(early(one[0], one[1])).then(next);
         };
-        next();
-        next();
-        next();
+        for (var i = 0; i < 6; i++) next();
       });
     };
     var scheduleWarm = function () {
@@ -257,9 +222,10 @@ const { here } = Astro.props;
     if (!reduced) root.classList.add('look-fade');
   }
 
+  // a page the browser kept from before the look was changed
   addEventListener('pageshow', function (e) {
-    // Only reload classic bfcache if look=new is explicitly active; never eject new-look bfcache on external Back
-    if (e.persisted && here === 'old' && /(?:^|; )look=new/.test(document.cookie)) location.reload();
+    if (!e.persisted || location.pathname.indexOf('/tldr') === 0) return;
+    if ((here === 'new') !== /(?:^|; )look=new/.test(document.cookie)) location.reload();
   });
 
   // ---- leaving ----
