@@ -343,6 +343,11 @@ const cmdItems: CmdItem[] = [
       { capture: true }
     );
 
+    // Astro says "loaded" on the first page only when every picture of it is there, down to the last cover. Nothing here
+    // has to wait for that, so it is said as soon as the page is read. The later one is dropped by the check above
+    if (document.readyState !== 'complete')
+      document.addEventListener('DOMContentLoaded', () => document.dispatchEvent(new Event('astro:page-load')), { once: true });
+
     // A new version of the site while someone has it open: its scripts would join the old ones. So the next page
     // gets loaded from scratch
     const build = (page: Document) => page.querySelector<HTMLMetaElement>('meta[name="build"]')?.content;

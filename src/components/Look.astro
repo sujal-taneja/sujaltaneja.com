@@ -12,7 +12,7 @@ const { here } = Astro.props;
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function save(look) {
-    document.cookie = 'look=' + look + '; path=/; max-age=300; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+    document.cookie = 'look=' + look + '; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
   }
   function clearLook() {
     document.cookie = 'look=; path=/; max-age=0; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
@@ -33,35 +33,14 @@ const { here } = Astro.props;
     var clean = new URL(location.href);
     clean.searchParams.delete('look');
     if (asked === here) {
-      clearLook();
+      if (here === 'new') save('new');
+      else clearLook();
       history.replaceState(history.state, '', clean);
     } else {
       if (asked === 'new') save('new');
       else clearLook();
       location.replace(clean);
     }
-  } else {
-    // Always clear look cookie while idle so browser reload always returns to the classic look
-    clearLook();
-  }
-
-  if (here === 'new') {
-    // Track in-flight Astro navigations so rapid link clicks never clear look=new mid-fetch
-    var navPending = 0;
-    document.addEventListener('astro:before-preparation', function () {
-      navPending += 1;
-      save('new');
-    });
-    document.addEventListener('astro:after-preparation', function () {
-      navPending = Math.max(0, navPending - 1);
-      if (navPending === 0) clearLook();
-    });
-    document.addEventListener('astro:after-swap', function () {
-      navPending = 0;
-      clearLook();
-    });
-    addEventListener('pagehide', clearLook);
-    addEventListener('beforeunload', clearLook);
   }
 
   var change = null;
@@ -74,9 +53,10 @@ const { here } = Astro.props;
     if (!reduced) root.classList.add('look-fade');
   }
 
+  // a page the browser kept from before the look was changed
   addEventListener('pageshow', function (e) {
-    // Only reload classic bfcache if look=new is explicitly active; never eject new-look bfcache on external Back
-    if (e.persisted && here === 'old' && /(?:^|; )look=new/.test(document.cookie)) location.reload();
+    if (!e.persisted || location.pathname.indexOf('/tldr') === 0) return;
+    if ((here === 'new') !== /(?:^|; )look=new/.test(document.cookie)) location.reload();
   });
 
   // ---- leaving ----
