@@ -1,91 +1,167 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import PageHead from '../components/PageHead.astro';
 import XChatSplit from '../components/XChatSplit';
 import { noteFacts } from '../scripts/note-facts';
 
-const allNotes = await getCollection('notes');
-const notes = allNotes
+const [newest, ...older] = (await getCollection('notes'))
   .filter((n) => !n.data.draft)
   .sort((a, b) => b.data.date.localeCompare(a.data.date));
 ---
 <Base title="notes" description="What Sujal Taneja writes down after debugging something interesting.">
-  <PageHead title="notes">
-    <p class="txt">what i write down after debugging something interesting.</p>
-    <p slot="side" class="links"><a href="/rss.xml" class="u-link tap">rss.xml <span class="arrow-nudge">↗</span></a></p>
-  </PageHead>
+  <header class="top">
+    <h1 class="page-name">notes</h1>
+    <p class="txt">what i write down after debugging something interesting. <a href="/rss.xml" class="u-link rss">rss.xml <span class="arrow-nudge">↗</span></a></p>
+  </header>
 
-  <div class="list">
-    {notes.map((note) => (
-      <a href={`/notes/${note.id}`} class="group note">
-        <div>
-          <h2 class="big big-line">{note.data.title}</h2>
-          <p class="txt">{note.data.summary}</p>
-          <p class="links">
-            <span class="time">{noteFacts(note.data)}</span>
-            <span>read <span class="arrow-right-nudge">→</span></span>
-          </p>
+  <a href={`/notes/${newest.id}`} class="group note newest">
+    <h2 class="big giant">{newest.data.title}</h2>
+    <div class="sheet-cols">
+      {newest.data.cover && (
+        <div data-morph-image={newest.id} class="cover">
+          {newest.data.cover === '/previews/xchat.webp' ? (
+            <XChatSplit size="card" />
+          ) : (
+            <img src={newest.data.cover} alt="" decoding="async" class="transition-transform duration-200 group-hover:scale-[1.03]" />
+          )}
         </div>
+      )}
+      <div class="words">
+        <p class="facts">{noteFacts(newest.data)}</p>
+        <p class="summary">{newest.data.summary}</p>
+        <p class="links"><span>read <span class="arrow-right-nudge">→</span></span></p>
+      </div>
+    </div>
+  </a>
 
-        {note.data.cover && (
-          <div data-morph-image={note.id} class="cover">
-            {note.data.cover === '/previews/xchat.webp' ? (
-              <div class="aspect-[16/10]" aria-hidden="true">
-                <XChatSplit size="thumb" />
-              </div>
-            ) : (
-              <img
-                src={note.data.cover}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                decoding="async"
-                class="block h-auto w-full transition-transform duration-200 group-hover:scale-[1.03]"
-              />
-            )}
-          </div>
-        )}
-      </a>
-    ))}
-  </div>
+  {older.length > 0 && (
+    <ul class="older">
+      {older.map((note) => (
+        <li>
+          <a href={`/notes/${note.id}`} class="group note">
+            <p class="facts">{noteFacts(note.data)}</p>
+            <h2 class="big big-small">{note.data.title}</h2>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
 </Base>
 
 <style>
-  .list {
-    display: grid;
-    gap: 52px;
-    margin-top: 44px;
+  .top .txt {
+    margin-top: 6px;
+  }
+  .rss {
+    margin-left: 6px;
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
   }
   .note {
-    display: grid;
-    align-items: center;
-    gap: 20px 40px;
+    display: block;
     text-decoration: none;
   }
-  h2 {
+  .note h2 {
     transition: color 160ms ease;
   }
-  .note:hover h2 {
+  .giant {
+    margin: max(28px, 48 * var(--u)) 0 0 -0.03em;
     color: var(--accent);
+    font-size: clamp(40px, 11.4vw, 72px);
+    line-height: 0.98;
+    letter-spacing: -0.05em;
   }
-  .note .txt {
-    margin-top: 12px;
-  }
-  .note .links {
-    margin-top: 14px;
-  }
-  .time {
-    color: var(--sec);
-    font-weight: 500;
+  .note:not(.newest):hover h2 {
+    color: var(--accent);
   }
   .cover {
     overflow: hidden;
+    aspect-ratio: 16 / 10;
+    margin-top: 32px;
     border-radius: var(--round);
   }
-  @media (min-width: 700px) {
-    .note {
-      grid-template-columns: minmax(0, 1fr) 300px;
+  .cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .words {
+    margin-top: 28px;
+  }
+  .words p {
+    margin: 0;
+  }
+  .facts {
+    margin: 0;
+    color: var(--accent);
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .words .summary {
+    margin-top: 12px;
+    color: var(--ink);
+    font-size: var(--t-lg);
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+  }
+  .words .links {
+    margin-top: 22px;
+  }
+  .older {
+    display: grid;
+    gap: 48px calc(60 * var(--u));
+    margin: max(56px, 100 * var(--u)) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .older h2 {
+    margin-top: 10px;
+  }
+  @media (min-width: 900px) {
+    .giant {
+      font-size: calc(84 * var(--u));
+      line-height: 0.95;
+    }
+    .cover {
+      margin-top: calc(60 * var(--u));
+      aspect-ratio: 848 / 460;
+    }
+    /* the line comes out of the picture and the words stand on it */
+    .words {
+      position: relative;
+      align-self: center;
+      margin-top: calc(60 * var(--u));
+    }
+    .words::before {
+      content: '';
+      position: absolute;
+      right: calc(100% + 14 * var(--u));
+      top: 0.7em;
+      width: calc(46 * var(--u));
+      height: 2px;
+      background: var(--accent);
+    }
+    .words::after {
+      content: '';
+      position: absolute;
+      right: calc(100% + 60 * var(--u) - 6px);
+      top: calc(0.7em - 5px);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .older {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 1240px) {
+    .words .summary {
+      font-size: var(--t-xl);
+      line-height: 1.4;
     }
   }
 </style>

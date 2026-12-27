@@ -34,7 +34,7 @@ interface Props {
 
 const { title, description = site.description, image = '/og.png', noindex = false, contact = true } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const sheet = path === '/' || path === '/work';
+const sheet = ['/', '/work', '/projects', '/notes', '/about'].includes(path);
 const fullTitle = title ? `${title} · ${site.name}` : site.name;
 const canonical = new URL(path, site.url).href;
 const og = new URL(image, site.url).href;
@@ -101,7 +101,7 @@ const cmdItems: CmdItem[] = [
 ];
 ---
 <!doctype html>
-{/* home and work are one drawing sheet. The other pages are about what's on them, so their titles, lines and colours step back */}
+{/* home and the pages in the menu are one drawing sheet. What opens from them is there to be read, so its titles, lines and colours step back */}
 <html lang="en" class:list={[!sheet && 'quiet', !sheet && path !== '/radio' && 'narrow']} data-theme="blue" data-accent="yellow">
 <head>
   <meta charset="utf-8" />

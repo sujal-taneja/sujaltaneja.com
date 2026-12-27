@@ -27,7 +27,7 @@ function splitHighlight(text: string, phrase?: string) {
 }
 ---
 <Base title="work" description="Where Sujal Taneja works, and what he has shipped there: Task Management in Autodesk Fusion.">
-  <h1 class="page">work</h1>
+  <h1 class="page-name">work</h1>
 
   {site.experience.map((job) => (
     <section class="job">
@@ -94,12 +94,6 @@ function splitHighlight(text: string, phrase?: string) {
 </Base>
 
 <style>
-  .page {
-    margin: max(20px, 30 * var(--u)) 0 0;
-    color: var(--sec);
-    font-size: var(--t-md);
-    font-weight: 600;
-  }
   .job {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

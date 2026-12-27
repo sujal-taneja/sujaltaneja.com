@@ -74,15 +74,8 @@ const job = site.experience[0];
 </Base>
 
 <script>
+  import '../scripts/whole';
   import { initHomeSteps } from '../scripts/home-steps';
-
-  // a click anywhere on the words opens their page, links in them still go where they say
-  document.addEventListener('click', (e) => {
-    const words = (e.target as Element).closest<HTMLElement>('[data-whole]');
-    if (!words || (e.target as Element).closest('a, button') || String(getSelection())) return;
-    const { ctrlKey, metaKey, shiftKey } = e;
-    words.querySelector(`a[href="${words.dataset.whole}"]`)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }));
-  });
 
   const boot = () => {
     if (document.querySelector('[data-hero]')) initHomeSteps();

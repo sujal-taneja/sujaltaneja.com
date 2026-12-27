@@ -477,6 +477,44 @@ a[aria-current="page"] > .nav-link-inner {
   letter-spacing: -0.025em;
 }
 
+/* The pages in the menu, all on the sheet of home: a small name on top, one word as big as it gets, and two
+   columns. The wide one is as wide as the picture of work on home, so coming from there it stays */
+.page-name {
+  margin: max(20px, 30 * var(--u)) 0 0;
+  color: var(--sec);
+  font-size: var(--t-md);
+  font-weight: 600;
+}
+.sheet-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 900px) {
+  .sheet-cols {
+    grid-template-columns: calc(848 * var(--u)) minmax(0, 1fr);
+    column-gap: calc(60 * var(--u));
+  }
+}
+/* words that hang on a line from the picture over them */
+.hang {
+  --hang: var(--accent);
+  position: relative;
+  margin-left: 28px;
+  border-left: 2px solid var(--hang);
+  padding: max(24px, 30 * var(--u)) 0 0 20px;
+}
+.hang::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--hang);
+  translate: -50%;
+}
+
 /* text to read. The same on every page, notes included */
 .txt {
   margin: 0;
