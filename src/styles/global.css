@@ -167,8 +167,12 @@
 }
 
 @layer base {
+  /* 100vw counts the scrollbar too, so what is that wide would scroll sideways by it */
+  html,
+  body {
+    overflow-x: clip;
+  }
   html {
-    overflow-x: clip; /* 100vw counts the scrollbar too, so what is that wide would scroll sideways by it */
     background: var(--bg);
     color: var(--ink);
     font-family: "Geist Variable", "Geist", system-ui, -apple-system, sans-serif;
