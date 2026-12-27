@@ -33,7 +33,7 @@ interface Props {
 
 const { title, description = site.description, image = '/og.png', noindex = false, contact = true } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const sheet = ['/', '/work', '/projects', '/notes', '/about'].includes(path);
+const sheet = ['/', '/work', '/projects', '/notes', '/about', '/library'].includes(path);
 const fullTitle = title ? `${title} · ${site.name}` : site.name;
 const canonical = new URL(path, site.url).href;
 const og = new URL(image, site.url).href;
@@ -100,7 +100,7 @@ const cmdItems: CmdItem[] = [
 ];
 ---
 <!doctype html>
-{/* home and the pages in the menu are one drawing sheet. What opens from them is there to be read, so its titles, lines and colours step back */}
+{/* home, the pages in the menu and the library are one drawing sheet. What opens from them is there to be read, so its titles, lines and colours step back */}
 <html lang="en" class:list={[sheet && path !== '/' && 'sheet', !sheet && 'quiet', !sheet && path !== '/radio' && 'narrow']} data-theme="blue" data-accent="yellow">
 <head>
   <meta charset="utf-8" />

@@ -1,84 +1,116 @@
 ---
+// An index of everything I recommend, with one frame beside it that shows the cover of the row somebody points at.
+// On a phone there is no room beside it and nothing to point with, so there a tap opens the same thing under the row.
 import Base from '../layouts/Base.astro';
-import PageHead from '../components/PageHead.astro';
 import library from '../content/library.json';
 import read from '../content/manhwas-read.json';
 import { coverOf } from '../scripts/covers';
+import { factsOf } from '../scripts/facts';
 
-type Top = { title: string; about: string; note?: string; image: string; href: string };
-const top: Top[] = library.manhwas;
-const rest = await Promise.all(read.map(async (m) => ({
-  title: m.title,
-  href: m.href ?? `https://anilist.co/manga/${m.anilist}`,
-  image: await coverOf(m),
-  inHand: m.anilist === 105398, // the seventh cover in the fan on home, so it's already loaded when it flies here
-})));
+type Entry = { title: string; image?: string; href?: string; anilist?: number; about?: string; note?: string };
+const row = async (m: Entry) => {
+  const { chapters, status } = await factsOf(m);
+  return {
+    ...m,
+    href: m.href ?? `https://anilist.co/manga/${m.anilist}`,
+    image: await coverOf(m),
+    chapters: chapters && `${chapters}${status === 'finished' || status === 'cancelled' ? '' : '+'}`,
+    status,
+  };
+};
+const top = await Promise.all((library.manhwas as Entry[]).map(row));
+const rest = await Promise.all((read as Entry[]).map(row));
+const parts = [
+  { rows: top, from: 1 },
+  { rows: rest, from: top.length + 1, name: 'also worth your weekend' },
+];
 const total = top.length + rest.length;
+const first = top[0];
 ---
 <Base title="library" description={`${total} manhwas Sujal Taneja would tell you to read.`} image="/og-library.jpg">
-  <PageHead title="library">
-    <p class="txt">my top recommendations. <span class="font-hand counted">20,000+ chapters, then i stopped counting</span></p>
-
-    <!-- shuffles through the covers and lands on one. the row keeps its height, so nothing moves -->
-    <div class="flex min-h-[66px] items-center gap-5" data-picker>
-      <button type="button" data-pick class="pick shrink-0 cursor-pointer">
+  <div data-index>
+    <header class="head">
+      <div>
+        <h1 class="title">library</h1>
+        <p class="txt intro">my top recommendations. <span class="font-hand counted">20,000+ chapters, then i stopped counting</span></p>
+      </div>
+      <!-- runs through the rows and stops at one -->
+      <button type="button" data-pick class="pick cursor-pointer">
         <span data-pick-label>pick one for me</span>
-        <span data-pick-face aria-hidden="true" class="inline-block min-w-[58px] text-center whitespace-nowrap">( •_•)</span>
+        <span data-pick-face aria-hidden="true" class="face">( •_•)</span>
       </button>
-      <a data-pick-result target="_blank" rel="noopener noreferrer" class="result flex min-w-0 items-center gap-3.5" hidden>
-        <img data-pick-cover alt="" width={44} height={64} class="pick-cover shrink-0" />
-        <span class="min-w-0">
-          <span data-pick-title class="line-clamp-2 text-[15px] leading-tight font-semibold" style="color: var(--ink);"></span>
-          <span data-pick-line class="font-hand block truncate leading-tight" style="font-size: var(--t-hand); color: var(--accent);"></span>
-        </span>
-      </a>
       <span class="sr-only" role="status" data-pick-status></span>
-    </div>
-    <p slot="side" class="by-button small items-center gap-x-[0.3em] min-[1000px]:flex min-[1000px]:min-h-[66px]">
-      yap about them on discord:{' '}
-      <a href="https://discord.com/users/1388917611798069308" target="_blank" rel="noopener noreferrer" class="prose-link">sujaltaneja</a>
-      <button type="button" data-copy-text="sujaltaneja" aria-label="copy my discord username" class="u-link tap ml-2 cursor-pointer border-0 bg-transparent p-0">
-        <span data-copy-label>copy</span>
-      </button>
-    </p>
-  </PageHead>
+    </header>
 
-  <ul class="top">
-    {top.map((m) => (
-      <li>
-        <a href={m.href} target="_blank" rel="noopener noreferrer" data-book={m.title} class="book">
-          <img src={m.image} alt="" width={330} height={484} decoding="async" class="cover" />
-          <span class="about">
-            <span class="name big big-small line-up">{m.title}</span>
-            <span class="txt">{m.about}</span>
-            {m.note && <span class="small">{m.note}</span>}
-          </span>
-        </a>
-      </li>
-    ))}
-  </ul>
+    <div class="cols">
+      <div class="index font-mono-code">
+        <p class="line names" aria-hidden="true">
+          <span>#</span><span>title</span><span class="count">chapters</span><span class="status">status</span><span class="note">note</span>
+        </p>
+        {parts.map(({ rows, from, name }) => (
+          <Fragment>
+            {name && <h2 class="part">{name}</h2>}
+            <ol start={from}>
+              {rows.map((m, i) => (
+                <li>
+                  <a
+                    href={m.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class:list={['line', m === first && 'on']}
+                    data-row
+                    data-cover={m.image}
+                  >
+                    <span class="no" aria-hidden="true">{String(from + i).padStart(2, '0')}</span>
+                    <span class="name" data-title>{m.title}</span>
+                    <span class="count">{m.chapters}<span class="sr-only"> chapters</span></span>
+                    <span class="status" data-status>{m.status}</span>
+                    <span class="note font-hand" data-note>{m.note}</span>
+                  </a>
+                  {m.about && <p class="sr-only" data-about>{m.about}</p>}
+                  {m === first && (
+                    <div class="under" data-under data-frame>
+                      <span class="cover" data-book data-cover-box><img src={m.image} alt="" width={330} height={484} /></span>
+                      <div>
+                        <p class="small" data-fill="status">{m.status}</p>
+                        <p class="font-hand hand" data-fill="note">{m.note}</p>
+                        <p class="small about" data-fill="about">{m.about}</p>
+                        <p class="font-hand hand" data-pick-line></p>
+                        <a href={m.href} target="_blank" rel="noopener noreferrer" class="small open" data-fill-href><span class="line-up">open the series</span> ↗</a>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </Fragment>
+        ))}
+      </div>
 
-  <section class="sec rest">
-    <div class="sec-top"><h2>also worth your weekend</h2></div>
-    <ul>
-      {rest.map((m, i) => (
-        <li>
-          <a href={m.href} target="_blank" rel="noopener noreferrer" data-book={m.title} class="book block">
-            <img src={m.image} alt="" width={230} height={337} loading={m.inHand || i < 12 ? 'eager' : 'lazy'} fetchpriority={i < 12 ? 'low' : undefined} decoding="async" class="cover w-full" />
-            <span class="name title line-up">{m.title}</span>
+      <!-- everything in here is in the rows too -->
+      <div class="side" aria-hidden="true">
+        <div class="frame" data-frame>
+          <a href={first.href} target="_blank" rel="noopener noreferrer" tabindex="-1" class="cover marks" data-book data-cover-box data-fill-href>
+            <img src={first.image} alt="" width={330} height={484} />
           </a>
-        </li>
-      ))}
-    </ul>
-  </section>
+          <p class="lead" data-fill="title">{first.title}</p>
+          <p class="small about" data-fill="about">{first.about}</p>
+          <p class="font-hand hand from-row" data-fill="note">{first.note}</p>
+          <p class="font-hand hand" data-pick-line></p>
+        </div>
+      </div>
+    </div>
 
-  <div class="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-    <p class="text-[15px]" style="color: var(--faint);">
-      covers belong to their artists and publishers. each one links to the series.
-    </p>
-    <p class="flex items-center gap-2.5 whitespace-nowrap select-none" style="color: var(--sec);" aria-hidden="true">
-      <span class="font-hand leading-none" style="font-size: var(--t-hand);">to be continued...</span> (=^･ω･^=)
-    </p>
+    <div class="end small">
+      <p>
+        yap about them on discord:{' '}
+        <a href="https://discord.com/users/1388917611798069308" target="_blank" rel="noopener noreferrer" class="prose-link">sujaltaneja</a>
+        <button type="button" data-copy-text="sujaltaneja" aria-label="copy my discord username" class="u-link tap ml-2 cursor-pointer border-0 bg-transparent p-0">
+          <span data-copy-label>copy</span>
+        </button>
+      </p>
+      <p>covers belong to their artists and publishers.</p>
+    </div>
   </div>
 </Base>
 
@@ -92,72 +124,175 @@ const total = top.length + rest.length;
     "don't blame me at 4am.",
   ];
   const FACE = { idle: '( •_•)', rolling: '(⊙_⊙)', done: '(≧◡≦)' };
+  const narrow = matchMedia('(max-width: 899px)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-  function setup(picker: HTMLElement) {
-    const el = <T extends HTMLElement>(name: string) => picker.querySelector<T>(`[data-pick${name}]`)!;
-    const button = el<HTMLButtonElement>('');
-    const result = el<HTMLAnchorElement>('-result');
-    const cover = el<HTMLImageElement>('-cover');
-    const books = [...document.querySelectorAll<HTMLAnchorElement>('[data-book]')].map((a) => ({
-      title: a.dataset.book!,
-      href: a.href,
-      image: a.querySelector('img')!.src,
-    }));
-    let last = -1;
-    let line = Math.floor(Math.random() * LINES.length);
+  const covers = new Map<string, Promise<unknown>>();
+  function load(src: string) {
+    if (!covers.has(src)) {
+      const img = Object.assign(new Image(), { src });
+      covers.set(src, img.decode().catch(() => {}));
+    }
+    return covers.get(src)!;
+  }
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends HTMLElement>(q: string, from: ParentNode = root) => from.querySelector<T>(q)!;
+    const rows = [...root.querySelectorAll<HTMLAnchorElement>('[data-row]')];
+    const frames = [...root.querySelectorAll<HTMLElement>('[data-frame]')];
+    const under = $('[data-under]');
+    const lines = root.querySelectorAll('[data-pick-line]');
+    const say = (words: string) => lines.forEach((el) => (el.textContent = words));
+    let on: HTMLAnchorElement | null = rows[0];
+    let turn = 0;
+
+    // the new cover fades in over the old one, once it can be drawn. If another row was next by then, it isn't needed
+    async function draw(box: HTMLElement, src: string, fade: boolean) {
+      const mine = turn;
+      await load(src);
+      if (mine !== turn) return;
+      const old = [...box.querySelectorAll('img')];
+      const img = old[0].cloneNode() as HTMLImageElement;
+      img.src = src;
+      box.append(img);
+      if (fade && !calm.matches) await img.animate({ opacity: [0, 1] }, { duration: 170, easing: 'ease-out' }).finished.catch(() => {});
+      old.forEach((o) => o.remove());
+    }
+
+    function show(row: HTMLAnchorElement, fade = true) {
+      if (row === on) return;
+      turn++;
+      on?.classList.remove('on');
+      row.classList.add('on');
+      on = row;
+      say('');
+      const li = row.parentElement!;
+      const text = (name: string) => li.querySelector(`[data-${name}]`)?.textContent ?? '';
+      const words: Record<string, string> = { title: text('title'), status: text('status'), note: text('note'), about: text('about') };
+      for (const frame of frames) {
+        frame.querySelectorAll<HTMLElement>('[data-fill]').forEach((el) => (el.textContent = words[el.dataset.fill!]));
+        frame.querySelectorAll<HTMLAnchorElement>('[data-fill-href]').forEach((el) => (el.href = row.href));
+        const box = $('[data-cover-box]', frame);
+        draw(box, row.dataset.cover!, fade && box.offsetWidth > 0);
+      }
+    }
+    // the part that opens under a row on a phone
+    function open(row: HTMLAnchorElement | null) {
+      if (row) {
+        // the old cover has no business under the new row
+        if (row !== on) $('[data-cover-box] img', under).removeAttribute('src');
+        show(row, false);
+        row.parentElement!.append(under);
+      } else {
+        on?.classList.remove('on');
+        on = null;
+      }
+      under.hidden = !row;
+      rows.forEach((r) => (narrow.matches ? r.setAttribute('aria-expanded', String(r === row)) : r.removeAttribute('aria-expanded')));
+    }
+
+    let before: HTMLAnchorElement | null = null; // the row that was on when a finger came down
+    for (const row of rows) {
+      row.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse' && !narrow.matches && !rolling) show(row);
+      });
+      row.addEventListener('focus', () => {
+        if (!narrow.matches && !rolling && row.matches(':focus-visible')) show(row);
+      });
+      row.addEventListener('pointerdown', (e) => (before = e.pointerType === 'mouse' ? row : on));
+      row.addEventListener('click', (e) => {
+        if (narrow.matches) {
+          e.preventDefault();
+          if (!rolling) open(on === row ? null : row);
+        } else if (e.detail && before !== row) {
+          // a tablet: the first tap shows it, the second one opens it
+          e.preventDefault();
+          show(row);
+        }
+      });
+    }
+    if (narrow.matches) rows.forEach((r) => r.setAttribute('aria-expanded', String(r === on)));
+
+    // ---- pick one for me ----
+    const button = $<HTMLButtonElement>('[data-pick]');
     let rolling = false;
-
-    const random = () => {
-      let i = last;
-      while (i === last) i = Math.floor(Math.random() * books.length);
-      return (last = i);
-    };
-    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
+    let said = Math.floor(Math.random() * LINES.length);
     button.addEventListener('click', async () => {
       if (rolling) return;
       rolling = true;
-      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const stops = Array.from({ length: calm ? 1 : 15 }, random).map((i) => books[i]);
-      // load the covers first, or the fast part would only show empty boxes
-      const loaded = Promise.all(stops.map((b) => Object.assign(new Image(), { src: b.image }).decode().catch(() => {})));
-      el('-face').textContent = FACE.rolling;
-      await Promise.race([loaded, wait(1200)]);
-
-      result.hidden = false;
-      result.removeAttribute('href');
-      result.removeAttribute('data-landed');
-      el('-line').textContent = 'hmm...';
-      for (const [i, book] of stops.entries()) {
-        cover.src = book.image;
-        el('-title').textContent = book.title;
-        if (i < stops.length - 1) await wait(55 + (i / stops.length) ** 3 * 330);
+      const stops: HTMLAnchorElement[] = [];
+      while (stops.length < (calm.matches ? 1 : 15)) {
+        const next = rows[Math.floor(Math.random() * rows.length)];
+        if (next !== (stops.at(-1) ?? on)) stops.push(next);
       }
-
-      const picked = stops[stops.length - 1];
-      line = (line + 1) % LINES.length;
-      result.href = picked.href;
-      result.setAttribute('data-landed', '');
-      el('-line').textContent = LINES[line];
-      el('-face').textContent = FACE.done;
-      el('-label').textContent = 'pick another';
-      el('-status').textContent = `${picked.title}. ${LINES[line]}`;
+      const picked = stops.at(-1)!;
+      $('[data-pick-face]').textContent = FACE.rolling;
+      if (narrow.matches) {
+        // rows opening and closing would make the page jump, so here it only thinks for a moment
+        await Promise.all([load(picked.dataset.cover!), wait(calm.matches ? 0 : 500)]);
+        open(picked);
+        picked.parentElement!.scrollIntoView({ block: 'center', behavior: calm.matches ? 'instant' : 'smooth' });
+      } else {
+        // load the covers first, or the fast part would show the same one all the time
+        await Promise.race([Promise.all(stops.map((r) => load(r.dataset.cover!))), wait(1200)]);
+        for (const [i, row] of stops.entries()) {
+          show(row, false);
+          if (row !== picked) await wait(55 + (i / stops.length) ** 3 * 330);
+        }
+      }
+      said = (said + 1) % LINES.length;
+      say(LINES[said]);
+      $('[data-pick-face]').textContent = FACE.done;
+      $('[data-pick-label]').textContent = 'pick another';
+      $('[data-pick-status]').textContent = `${picked.querySelector('[data-title]')!.textContent}. ${LINES[said]}`;
       rolling = false;
     });
+
+    // the other covers, four at a time once the page is there, so that pointing at a row shows its cover at once
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (net?.saveData || /2g/.test(net?.effectiveType ?? '')) return;
+    const queue = rows.map((r) => r.dataset.cover!);
+    const next = async () => {
+      while (queue.length && root.isConnected) await load(queue.shift()!);
+    };
+    const start = () => setTimeout(() => [1, 2, 3, 4].forEach(next), 200);
+    if (document.readyState === 'complete') start();
+    else addEventListener('load', start, { once: true });
   }
 
   document.addEventListener('astro:page-load', () => {
-    const picker = document.querySelector<HTMLElement>('[data-picker]');
-    if (picker) setup(picker);
+    const root = document.querySelector<HTMLElement>('[data-index]');
+    if (root) setup(root);
   });
 </script>
 
 <style>
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 22px 48px;
+  }
+  .title {
+    margin-top: 0;
+  }
+  .intro {
+    margin-top: 14px;
+  }
+  .counted {
+    display: inline-block;
+    margin-left: 4px;
+    font-size: var(--t-hand);
+    line-height: 1;
+    rotate: -1.5deg;
+  }
   .pick {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: max(10px, 13 * var(--u)) max(18px, 22 * var(--u));
+    padding: 12px 20px;
     border: 0;
     border-radius: 99px;
     background: var(--accent);
@@ -172,116 +307,191 @@ const total = top.length + rest.length;
     opacity: 0.9;
     transform: translateY(-1px);
   }
-  .counted {
-    display: inline-block;
-    margin-left: 4px;
-    font-size: var(--t-hand);
-    line-height: 1;
-    rotate: -1.5deg;
-  }
-  .result[hidden] {
-    display: none;
-  }
-  .pick-cover {
-    width: 44px;
-    height: 64px;
-    object-fit: cover;
-  }
-  .result[data-landed] .pick-cover {
-    animation: land 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  .result[data-landed]:hover [data-pick-title] {
-    color: var(--accent) !important;
-  }
-  @keyframes land {
-    from {
-      transform: scale(1.35) rotate(-7deg);
-    }
+  .face {
+    min-width: 58px;
+    text-align: center;
+    white-space: nowrap;
   }
 
-  ul {
+  .cols {
+    margin-top: 40px;
+  }
+  ol,
+  .part,
+  .names {
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .cover {
-    display: block;
-    height: auto;
-    aspect-ratio: 230 / 337;
-    border-radius: 6px;
-    object-fit: cover;
-    background: var(--surface-2);
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  .index {
+    color: var(--sec);
+    font-size: var(--t-sm);
+    font-variant-numeric: tabular-nums;
   }
-  .book {
+  .line {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 16px;
+    margin-inline: -12px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    color: inherit;
+    line-height: 1.35;
     text-decoration: none;
   }
-  .name {
-    transition: color 150ms ease;
+  .names {
+    padding-bottom: 12px;
+    font-size: var(--t-xs);
   }
-  .book:hover .name,
-  .book:focus-visible .name {
+  .part {
+    padding: 34px 0 10px;
+    font-size: var(--t-xs);
+    font-weight: 400;
+  }
+  .name {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .count {
+    text-align: right;
+  }
+  .line :is(.status, .note) {
+    display: none;
+  }
+  .line.on {
+    background: color-mix(in srgb, var(--crust) 42%, transparent);
+  }
+  .line.on .name {
     color: var(--accent);
   }
-  .book:hover .cover,
-  .book:focus-visible .cover {
-    transform: translateY(-5px);
-  }
 
-  .top {
-    display: grid;
-    gap: 36px 40px;
-    margin-top: 44px;
+  .cover {
+    position: relative;
+    display: block;
+    aspect-ratio: 300 / 440;
+    background: var(--surface-2);
   }
-  .top .book {
-    display: flex;
-    gap: 20px;
+  .cover :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
     height: 100%;
-  }
-  .top .cover {
-    flex-shrink: 0;
-    align-self: start;
-    width: 124px;
+    object-fit: cover;
   }
   .about {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: max(10px, 14 * var(--u));
-    min-width: 0;
+    margin: 0;
+    line-height: 1.5;
   }
-  .about .small {
-    margin-top: auto;
+  .under {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 18px;
+    padding: 12px 0 22px;
+    font-family: 'Geist Variable', 'Geist', system-ui, sans-serif;
+  }
+  .under[hidden],
+  .under :global(p:empty) {
+    display: none;
+  }
+  .under > div {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 9px;
+  }
+  .under p {
+    margin: 0;
+  }
+  [data-pick-line] {
+    color: var(--accent);
+  }
+  .open {
+    padding-block: 6px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .side {
+    display: none;
   }
 
-  .rest ul {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 28px 16px;
+  .end {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 32px;
+    margin-top: 48px;
   }
-  .title {
-    display: block;
-    margin-top: 12px;
-    color: var(--ink);
-    font-size: var(--t-sm);
-    font-weight: 500;
-    line-height: 1.3;
+  .end p {
+    margin: 0;
   }
-  @media (min-width: 640px) {
-    .top {
-      grid-template-columns: 1fr 1fr;
+
+  @media (min-width: 900px) {
+    .cols {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 270px;
+      gap: clamp(40px, 5.5vw, 84px);
     }
-    .rest ul {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 36px 22px;
+    .line {
+      grid-template-columns: 20px minmax(0, 1fr) 72px 84px;
+      gap: 0 20px;
+      padding-block: 7px;
+    }
+    .line .status {
+      display: block;
+    }
+    .under {
+      display: none;
+    }
+    .side {
+      display: block;
+    }
+    .frame {
+      position: sticky;
+      top: 96px;
+    }
+    /* the crop marks of a drawing, a little outside its corners */
+    .marks::before {
+      content: '';
+      position: absolute;
+      inset: -13px;
+      --m: linear-gradient(var(--line-strong) 0 0);
+      background:
+        var(--m) 0 0 / 18px 1px, var(--m) 0 0 / 1px 18px,
+        var(--m) 100% 0 / 18px 1px, var(--m) 100% 0 / 1px 18px,
+        var(--m) 0 100% / 18px 1px, var(--m) 0 100% / 1px 18px,
+        var(--m) 100% 100% / 18px 1px, var(--m) 100% 100% / 1px 18px;
+      background-repeat: no-repeat;
+      pointer-events: none;
+    }
+    .frame .lead {
+      margin-top: 30px;
+    }
+    .frame .about {
+      margin-top: 8px;
+    }
+    .frame .hand {
+      margin: 12px 0 0;
+    }
+    .frame p:empty {
+      display: none;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .result[data-landed] .pick-cover {
-      animation: none;
+  @media (min-width: 1280px) {
+    .from-row {
+      display: none;
     }
-    .cover {
-      transition: none;
+    .line {
+      grid-template-columns: 20px minmax(0, 1fr) 72px 84px 250px;
+    }
+    .line .note {
+      display: block;
+    }
+    .line:not(.names) .note {
+      color: var(--ink);
+      font-size: var(--t-hand);
+      line-height: 1;
+      white-space: nowrap;
     }
   }
 </style>
