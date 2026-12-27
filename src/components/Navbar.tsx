@@ -247,7 +247,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
             }
           }}
           aria-label={path === '/' ? 'Pet the cat' : 'Sujal Taneja — Home'}
-          className="flex h-8 shrink-0 items-center transition-opacity hover:opacity-90"
+          className="flex h-9 shrink-0 items-center transition-opacity hover:opacity-90"
           style={{ color: 'var(--ink)' }}
         >
           <motion.img
@@ -333,16 +333,14 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                     transition={reducedMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                     className="fixed top-[62px] right-3 left-3 z-50 w-auto overflow-hidden rounded-2xl p-3 sm:absolute sm:top-auto sm:left-auto sm:right-0 sm:mt-3 sm:w-[336px]"
                     style={{
-                      backgroundColor: 'color-mix(in srgb, var(--surface) 94%, transparent)',
-                      backdropFilter: 'blur(24px)',
-                      WebkitBackdropFilter: 'blur(24px)',
+                      backgroundColor: 'var(--surface)',
                       boxShadow:
                         '0 20px 56px -12px rgba(0, 0, 0, 0.62), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent)',
                     }}
                   >
                     {/* theme pill bar with animated sliding indicator */}
                     <div
-                      className="grid grid-cols-5 gap-0.5 rounded-xl p-1"
+                      className="flex gap-0.5 rounded-xl p-1"
                       style={{
                         backgroundColor: 'color-mix(in srgb, var(--bg) 75%, transparent)',
                       }}
@@ -358,7 +356,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                             onClick={() => selectFlavor(f.id)}
                             onMouseEnter={() => setHoveredFlavor(f.id)}
                             onMouseLeave={() => setHoveredFlavor(null)}
-                            className="relative cursor-pointer rounded-lg px-0.5 py-1.5 text-center text-[10.5px] font-medium whitespace-nowrap transition-all duration-150 active:scale-95 sm:px-1 sm:text-[13px]"
+                            className="relative flex-auto cursor-pointer rounded-lg px-1 py-2 text-center text-[13px] font-medium whitespace-nowrap transition-all duration-150 active:scale-95 max-[359px]:text-[12px]"
                             style={{
                               color: active || isHov ? 'var(--ink)' : 'var(--faint)',
                               backgroundColor: !active && isHov ? 'color-mix(in srgb, var(--surface-2) 50%, transparent)' : 'transparent',
@@ -407,7 +405,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                             onClick={() => selectAccent(a.id)}
                             onMouseEnter={() => setHoveredAccent(a.label)}
                             onMouseLeave={() => setHoveredAccent(null)}
-                            className="flex h-8 w-full cursor-pointer items-center justify-center active:scale-90 sm:h-7"
+                            className="flex h-9 w-full cursor-pointer items-center justify-center active:scale-90 sm:h-7"
                             style={{
                               position: 'relative',
                               zIndex: isHov ? 3 : active ? 2 : 1,

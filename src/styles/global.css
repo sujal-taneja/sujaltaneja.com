@@ -193,7 +193,7 @@ html:is(.blueprint-mode, [data-theme="blue"])[data-theme][data-accent] {
   --surface1: #a3b3e8;
   --surface0: #3a5ccb;
   --base: #2247bd;
-  --mantle: #1d3da8;
+  --mantle: #1a3695;
   --crust: #142a78;
   --line: #5874d2;
   --sec: var(--subtext0);
@@ -286,6 +286,7 @@ html:is(.blueprint-mode, [data-theme="blue"]) {
 
 @layer base {
   html {
+    overflow-x: clip; /* 100vw counts the scrollbar too, so what is that wide would scroll sideways by it */
     background: var(--bg);
     color: var(--ink);
     font-family: "Geist Variable", "Geist", system-ui, -apple-system, sans-serif;

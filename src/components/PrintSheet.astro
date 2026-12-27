@@ -6,18 +6,19 @@ import XChatSplit from './XChatSplit';
 import site from '../content/site.json';
 
 const { screen = false } = Astro.props as { screen?: boolean };
+const Name = screen ? 'h1' : 'p'; // hidden on the other pages, which have a heading of their own
 const job = site.experience[0];
-// College and CGPA are for the PDF only, which is printed from the dev server, so the built site never contains them.
-const school = import.meta.env.DEV ? site.education : null;
+const school = site.education;
 const projects = (await getCollection('projects', (p) => p.data.featured)).sort((a, b) => a.data.order - b.data.order);
 const [note] = (await getCollection('notes', (n) => !n.data.draft && n.data.featured)).sort((a, b) =>
   b.data.date.localeCompare(a.data.date)
 );
 
 const IMAGES: Record<string, string> = {
-  tardi: '/previews/tardi.png',
   isthatcat: '/previews/isthatcat-thumb.webp',
+  meow: '/previews/meow.svg',
 };
+const underway = (await getCollection('projects', (p) => p.data.status !== 'shipped')).sort((a, b) => a.data.order - b.data.order);
 const STATUS: Record<string, string> = { wip: 'building', upcoming: 'up next' };
 
 const bare = (url: string) => url.replace(/^https:\/\/(www\.)?/, '');
@@ -29,17 +30,11 @@ const contact = [
 <div class:list={['sheet', screen && 'is-screen']}>
   <header>
     <div>
-      <h1>{site.name}</h1>
+      <Name class="name">{site.name}</Name>
       <p class="lead">{site.headline}</p>
-      {school ? (
-        <>
-          <p>{school.degree} at {school.school}, graduating in {school.graduating}, {school.grade}</p>
-          <p>Looking for new-grad software roles.</p>
-        </>
-      ) : (
-        <p>CS student graduating in 2027, looking for new-grad software roles.</p>
-      )}
-      <p class="contact">{contact.map(({ href, text }) => <a href={href}>{text}</a>)}</p>
+      <p>{school.degree} at {school.school}, graduating in {school.graduating}, {school.grade}</p>
+      <p>Looking for new-grad software roles.</p>
+      <p class="contact">{contact.map(({ href, text }) => <a href={href} class="tap">{text}</a>)}</p>
     </div>
     <img class="avatar" src="/avatar.webp" alt="" loading="lazy" />
   </header>
@@ -75,6 +70,11 @@ const contact = [
           </div>
         </a>
       ))}
+      {underway.length > 0 && (
+        <p class="underway">
+          In progress: {underway.map(({ id, data }, i) => <>{i > 0 && ', '}<a href={`${screen ? '' : site.url}/projects/${id}`}>{data.title}</a> ({data.status === 'wip' ? 'building it now' : 'up next'})</>)}
+        </p>
+      )}
     </div>
   </section>
 
@@ -88,17 +88,21 @@ const contact = [
     </section>
   )}
 
-  <p class="rest"><a href={screen ? '/' : site.url}>full site at {bare(site.url)}</a></p>
+  <p class="rest"><a class="tap" href={screen ? '/' : site.url}>full site at {bare(site.url)}</a></p>
 </div>
 
 <script>
-  // The sheet is hidden, so its lazy pictures would never load, and once printing starts it's too late
+  // The sheet is hidden, so its lazy pictures would never load, and once printing starts it's too late.
+  // Phones hardly ever print, so there they only load when it does start
   const load = () => document.querySelectorAll<HTMLImageElement>('.sheet img').forEach((img) => (img.loading = 'eager'));
   const later = () => ('requestIdleCallback' in window ? requestIdleCallback(load) : setTimeout(load, 1500));
-  document.addEventListener('astro:page-load', () => {
-    if (document.readyState === 'complete') later();
-    else addEventListener('load', later, { once: true });
-  });
+  addEventListener('beforeprint', load);
+  if (matchMedia('(any-pointer: fine)').matches) {
+    document.addEventListener('astro:page-load', () => {
+      if (document.readyState === 'complete') later();
+      else addEventListener('load', later, { once: true });
+    });
+  }
 </script>
 
 <style>
@@ -123,13 +127,13 @@ const contact = [
     text-decoration-color: var(--accent);
     text-underline-offset: 4px;
   }
-  .sheet.is-screen h1,
+  .sheet.is-screen .name,
   .sheet.is-screen h3,
   .sheet.is-screen .lead,
   .sheet.is-screen .launch a {
     color: var(--ink);
   }
-  .sheet.is-screen h1 {
+  .sheet.is-screen .name {
     font-size: var(--t-3xl);
     font-weight: 700;
     line-height: 1.02;
@@ -171,7 +175,7 @@ const contact = [
     font-size: var(--t-sm);
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 20px;
+    gap: 14px 20px;
   }
   .sheet.is-screen .contact a {
     color: var(--accent);
@@ -304,13 +308,13 @@ const contact = [
       print-color-adjust: exact;
       -webkit-print-color-adjust: exact;
     }
-    h1,
+    .name,
     h3,
     .lead,
     .launch a {
       color: #111;
     }
-    h1 {
+    .name {
       font-size: 29pt;
       font-weight: 650;
       line-height: 1;

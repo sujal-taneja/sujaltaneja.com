@@ -5,7 +5,7 @@ const [IMG_W, IMG_H] = [1578, 728];
 
 // x, y and w are the part of the screenshot each side shows, in its own pixels
 const CROPS = {
-  card: { themed: { x: 925, y: 145, w: 620 }, plain: { x: 14, y: 162, w: 710 }, cut: [57, 43] },
+  card: { themed: { x: 925, y: 145, w: 620 }, plain: { x: 70, y: 162, w: 710 }, cut: [57, 43] },
   thumb: { themed: { x: 925, y: 145, w: 760 }, plain: { x: 155, y: 195, w: 620 }, cut: [49, 37] },
 };
 

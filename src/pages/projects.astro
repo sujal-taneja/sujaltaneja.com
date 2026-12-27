@@ -14,7 +14,7 @@ const [first, ...others] = (await getCollection('projects'))
     href: `/projects/${id}`,
     color: PROJECT_COLOR[data.previewType],
     words: data.plain ?? data.summary,
-    state: data.side && data.caption ? data.caption : statusLabel(data),
+    state: data.status === 'wip' ? 'in progress' : data.status === 'upcoming' ? 'up next, not built yet' : statusLabel(data),
   }));
 ---
 <Base title="projects" description="Things Sujal Taneja has built or is working on.">
@@ -27,31 +27,30 @@ const [first, ...others] = (await getCollection('projects'))
         <p class="lead">{first.words}</p>
         <p class="small">{first.stack.join(', ')}</p>
         <p class="links">
-          <span class="state">
-            <picture class="shrink-0"><source media="(prefers-reduced-motion: reduce)" srcset="/emojis/kirby-vibing-still.webp" /><img src="/emojis/kirby-vibing.webp" alt="" aria-hidden="true" width={24} height={24} decoding="async" class="h-6 w-6 select-none" /></picture>
-            {first.state}
-          </span>
+          <span class="state">{first.state}</span>
           <a href={first.href} class="u-link" tabindex="-1" aria-hidden="true">open <span class="arrow-right-nudge">→</span></a>
         </p>
       </div>
-      <div data-morph-image={first.id} class="picture tardi">
-        <img src="/previews/tardi-words.webp" alt="the headline of tardi's page" decoding="async" />
+      <div data-morph-image={first.id} class="picture wide">
+        <DrawingPreview client:visible still="/previews/isthatcat-game.webp" clip="/previews/isthatcat-game.mp4" alt="the same drawing in a terminal and in a browser" />
       </div>
     </li>
 
     {others.map((p) => (
       <li class="group" data-whole={p.href} style={`--project:${p.color}`}>
         {p.previewType === 'xchat' && <div data-morph-image={p.id} class="picture"><XChatSplit size="card" /></div>}
-        {p.previewType === 'isthatcat' && (
-          <div data-morph-image={p.id} class="picture">
-            <DrawingPreview client:visible still="/previews/isthatcat-game.webp" clip="/previews/isthatcat-game.mp4" alt="the same drawing in a terminal and in a browser" />
+        {p.previewType === 'meow' && <PawCard href={p.href} slug={p.id} />}
+        {p.status !== 'shipped' && (
+          <div class="picture planned small">
+            {p.status === 'wip' && (
+              <picture class="shrink-0"><source media="(prefers-reduced-motion: reduce)" srcset="/emojis/kirby-vibing-still.webp" /><img src="/emojis/kirby-vibing.webp" alt="" aria-hidden="true" width={24} height={24} decoding="async" class="h-6 w-6 select-none" /></picture>
+            )}
+            {p.state}
           </div>
         )}
-        {p.previewType === 'meow' && <PawCard href={p.href} slug={p.id} />}
-        {p.status === 'upcoming' && <div class="picture planned small">{p.state}</div>}
         <h2 class="big big-small"><a href={p.href}>{p.title}</a></h2>
         <p class="txt">{p.words}</p>
-        {p.status !== 'upcoming' && <p class="small">{p.state}</p>}
+        {p.status === 'shipped' && <p class="small">{p.state}</p>}
       </li>
     ))}
   </ul>
@@ -108,11 +107,6 @@ const [first, ...others] = (await getCollection('projects'))
     margin-top: 22px;
     font-size: var(--t-sm);
   }
-  .state {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
 
   .picture,
   li > :global(.paw-card) {
@@ -123,24 +117,18 @@ const [first, ...others] = (await getCollection('projects'))
     overflow: hidden;
     border-radius: var(--round);
   }
-  .tardi {
-    display: grid;
-    place-items: center;
+  .wide {
     margin-top: 24px;
-    background: #0c0b0a; /* tardi's own */
-  }
-  .tardi img {
-    width: min(94%, 600px);
-    height: auto;
-    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .group:hover .tardi img {
-    transform: scale(1.025);
+    aspect-ratio: 1200 / 548;
   }
   /* what isn't built yet is dashed on a drawing */
   .planned {
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 16px;
+    text-align: center;
     border: 2px dashed var(--line-strong);
   }
 
@@ -164,8 +152,7 @@ const [first, ...others] = (await getCollection('projects'))
     .first .title {
       margin-top: -4px;
     }
-    .tardi {
-      aspect-ratio: 793 / 310;
+    .wide {
       margin: 0;
     }
   }

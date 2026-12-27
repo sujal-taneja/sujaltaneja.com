@@ -1,17 +1,21 @@
 ---
 // The projects on home, one at a time: the names stay on the screen, and scrolling goes from one to the next.
 // Clicking a name goes there, the one that is open leads to its page.
+import { getCollection } from 'astro:content';
+import PawCard from './PawCard.astro';
 import XChatSplit from './XChatSplit';
 import type { ProjectCardData } from './ProjectsShowcase';
 import { PROJECT_COLOR, statusLabel } from '../scripts/project-look';
 
 const { projects } = Astro.props as { projects: (ProjectCardData & { short?: string })[] };
+const [next] = (await getCollection('projects', (p) => p.data.status === 'wip')).sort((a, b) => a.data.order - b.data.order);
 const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll(' ', ' ');
 ---
 <div class="track" data-projects style={`--stops: ${projects.length};`}>
   <section class="pin" data-pin>
     <div class="sec-top">
       <h2>projects</h2>
+      {next && <p class="next">in progress: <a href={`/projects/${next.id}`} class="u-link tap">{next.data.title}</a></p>}
       <a href="/projects" class="u-link tap">all projects →</a>
     </div>
     <ul>
@@ -26,15 +30,16 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
               <a href={`/projects/${p.slug}`} tabindex="-1" aria-hidden="true" class="u-link">open <span class="arrow-right-nudge">→</span></a>
             </p>
           </div></div>
-          <a href={`/projects/${p.slug}`} tabindex="-1" aria-hidden="true" class:list={['picture', p.previewType]} data-morph-image={p.slug}>
-            {p.previewType === 'xchat' ? (
-              <XChatSplit size="card" />
-            ) : p.previewType === 'isthatcat' ? (
-              <video data-clip poster="/previews/isthatcat-game.webp" src="/previews/isthatcat-game.mp4" muted playsinline preload="none"></video>
-            ) : (
-              <img src={`/previews/${p.previewType}-words.webp`} alt="" decoding="async" />
-            )}
-          </a>
+          {p.previewType === 'meow' ? (
+            <div class="picture"><PawCard href={`/projects/${p.slug}`} slug={p.slug} /></div>
+          ) : (
+            <a href={`/projects/${p.slug}`} tabindex="-1" aria-hidden="true" class="picture" data-morph-image={p.slug}>
+              {p.previewType === 'xchat' && <XChatSplit size="card" />}
+              {p.previewType === 'isthatcat' && (
+                <video data-clip poster="/previews/isthatcat-game.webp" src="/previews/isthatcat-game.mp4" muted playsinline preload="none"></video>
+              )}
+            </a>
+          )}
         </li>
       ))}
     </ul>
@@ -127,6 +132,10 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     padding: 0;
     list-style: none;
   }
+  .next {
+    margin: 0 auto 0 0;
+    font-weight: 500;
+  }
   .name {
     display: block;
     width: fit-content;
@@ -177,10 +186,11 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     font-size: var(--t-sm);
     font-weight: 500;
   }
-  /* only where the line has room for it */
+  /* on a line of its own where one line has no room for everything */
   @media (max-width: 639px), (900px <= width < 1340px) {
     .stack {
-      display: none;
+      order: 1;
+      flex-basis: 100%;
     }
   }
   .status {
@@ -208,7 +218,7 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     min-height: 120px;
     overflow: hidden;
     border-radius: var(--round);
-    background: #0c0b0a; /* tardi's own */
+    background: #000; /* the clip is wider than its place */
     clip-path: inset(100% 0 0);
     pointer-events: none;
     transition: clip-path 550ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -220,9 +230,11 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
   [data-on] .picture {
     pointer-events: auto;
   }
-  .picture > img {
-    width: 92%;
-    height: auto;
+  .picture > :global(.paw-card) {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
   }
   .picture video {
     display: block;

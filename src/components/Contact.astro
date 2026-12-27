@@ -144,4 +144,13 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
       display: flex;
     }
   }
+  /* big enough for a finger */
+  @media (pointer: coarse) {
+    .contact.is-small :is(a, button):is(.resume, :not(.resume)) {
+      padding-block: 9px;
+    }
+    .contact.is-big :is(a, button) {
+      padding-block: 8px;
+    }
+  }
 </style>

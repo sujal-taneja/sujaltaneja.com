@@ -10,7 +10,6 @@ import { ClientRouter } from 'astro:transitions';
 import { getCollection } from 'astro:content';
 import Look from '../components/Look.astro';
 import LookNote from '../components/LookNote.astro';
-import Analytics from '@vercel/analytics/astro';
 import Navbar from '../components/Navbar';
 import Blueprint from '../components/Blueprint.astro';
 import CopyPaw from '../components/CopyPaw.astro';
@@ -343,7 +342,17 @@ const cmdItems: CmdItem[] = [
   <Blueprint />
   <CopyPaw />
   <PageMorph />
-  <Analytics />
+  <script>
+    // only the real site counts visits. Anywhere else there is nothing to send them to
+    import { computeRoute, inject, pageview } from '@vercel/analytics';
+    if (/^(www\.)?sujaltaneja\.com$/.test(location.hostname)) {
+      inject({ framework: 'astro', disableAutoTrack: true });
+      document.addEventListener('astro:page-load', () => {
+        const path = location.pathname;
+        pageview({ route: computeRoute(path, {}), path });
+      });
+    }
+  </script>
 
   <script>
     import '../scripts/tips';
