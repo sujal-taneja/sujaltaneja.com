@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "smoke": "node scripts/smoke.mjs",
     "resume": "node scripts/resume-pdf.mjs"
   },
   "dependencies": {

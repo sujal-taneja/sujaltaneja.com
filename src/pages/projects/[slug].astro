@@ -6,9 +6,10 @@ import { shareCard } from '../../scripts/share-card';
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-  return projects.map((project, i) => ({
+  const listed = projects.filter((p) => p.data.listed);
+  return projects.map((project) => ({
     params: { slug: project.id },
-    props: { project, next: projects[(i + 1) % projects.length] },
+    props: { project, next: listed[(listed.indexOf(project) + 1) % listed.length] },
   }));
 }
 

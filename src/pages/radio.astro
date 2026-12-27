@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { NO_COLOR } from '../scripts/cover-color';
 import site from '../content/site.json';
 
 // The scale under the covers: a tall line every ten, a middle one every five. One song is ten lines.
@@ -82,6 +83,14 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       the music comes out of here <span class="whitespace-nowrap" style="color: var(--accent);" aria-hidden="true">(=^･ω･^=)♪</span><br />
       <span style="color: var(--faint);">songs and covers from spotify. a singer's name opens the song.</span>
     </p>
+    <details class="how">
+      <summary>how does it work?</summary>
+      <div>
+        <p>the songs come from my playlist on spotify. the site keeps the list for ten minutes before it asks again, and when spotify doesn't answer it uses the last one it got.</p>
+        <p>a new song makes spotify's player load again, and that is a few seconds of silence. so where the browser allows it there are two players: while one plays, the other gets the next song ready, and then they swap.</p>
+        <p>the background gets its color from the cover, the strongest one on it. right now that's <span class="whitespace-nowrap" data-color>{NO_COLOR}</span>.</p>
+      </div>
+    </details>
     <div class="player" data-player data-playlist={site.playlist?.split('/').pop()}></div>
   </div>
 </Base>
@@ -118,6 +127,10 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     let songs: Song[] = [];
     let current = -1; // the song on the page
     const colors = new Map<string, string>();
+    const paint = (color: string) => {
+      radio.style.setProperty('--song', color);
+      el('color').textContent = color;
+    };
 
     // ---- the sound ----
 
@@ -711,7 +724,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
         for (const img of el('after').querySelectorAll('img')) img.src ||= img.dataset.src!;
       };
       small.src = song.image;
-      radio.style.setProperty('--song', colors.get(song.id) ?? NO_COLOR);
+      paint(colors.get(song.id) ?? NO_COLOR);
       bar.setAttribute('aria-valuenow', String(i + 1));
       bar.setAttribute('aria-valuetext', `${song.title}, ${song.artist}`);
       el('after').replaceChildren(
@@ -935,7 +948,7 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
             } catch {
               return; // no colour then
             }
-            if (songs[current]?.id === song.id) radio.style.setProperty('--song', colors.get(song.id)!);
+            if (songs[current]?.id === song.id) paint(colors.get(song.id)!);
           });
           slot.addEventListener('click', () => (i === current ? toggle() : tune(i)));
           slot.append(img);
@@ -1726,6 +1739,28 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
   .credit p {
     flex: 1 1 280px;
     color: var(--sec);
+  }
+  .how {
+    order: 1;
+    flex: 1 1 100%;
+    color: var(--sec);
+  }
+  .how summary {
+    width: fit-content;
+    padding: 6px 0;
+    color: var(--ink);
+    font-weight: 600;
+    cursor: var(--cursor-pointer, pointer);
+  }
+  .how summary:hover {
+    color: var(--accent);
+  }
+  .how div {
+    display: grid;
+    gap: 10px;
+    max-width: 62ch;
+    padding: 8px 0 4px;
+    font-size: var(--t-sm);
   }
   .player {
     display: grid;

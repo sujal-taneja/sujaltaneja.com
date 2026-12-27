@@ -2,12 +2,11 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import DrawingPreview from '../components/DrawingPreview';
-import PawCard from '../components/PawCard.astro';
 import XChatSplit from '../components/XChatSplit';
 import { PROJECT_COLOR } from '../scripts/project-look';
 import site from '../content/site.json';
 
-const [first, ...others] = (await getCollection('projects'))
+const [first, ...others] = (await getCollection('projects', (p) => p.data.listed))
   .sort((a, b) => a.data.order - b.data.order)
   .map(({ id, data }) => ({
     id,
@@ -29,6 +28,7 @@ const [first, ...others] = (await getCollection('projects'))
         <p class="small">{first.stack.join(', ')}</p>
         <p class="links">
           <a href={first.href} class="u-link" tabindex="-1" aria-hidden="true">open <span class="arrow-right-nudge">→</span></a>
+          {first.links.github && <a href={first.links.github} target="_blank" rel="noopener noreferrer" class="u-link">code <span class="arrow-nudge">↗</span></a>}
         </p>
       </div>
       <div data-morph-image={first.id} class="picture wide">
@@ -37,9 +37,8 @@ const [first, ...others] = (await getCollection('projects'))
     </li>
 
     {others.map((p) => (
-      <li class="group" data-whole={p.href} style={`--project:${p.color}`}>
+      <li class:list={['group', p.status === 'shipped' && 'shipped']} data-whole={p.href} style={`--project:${p.color}`}>
         {p.previewType === 'xchat' && <div data-morph-image={p.id} class="picture"><XChatSplit size="card" /></div>}
-        {p.previewType === 'meow' && <PawCard href={p.href} slug={p.id} />}
         {p.status !== 'shipped' && (
           <div class="picture planned small">
             {p.status === 'wip' && (
@@ -51,6 +50,7 @@ const [first, ...others] = (await getCollection('projects'))
         <h2 class="big big-small"><a href={p.href} class="line-up">{p.title}</a></h2>
         <p class="txt">{p.words}</p>
         {p.status === 'shipped' && <p class="small">{p.stack.slice(0, 3).join(', ')}</p>}
+        {p.links.github && <p class="links"><a href={p.links.github} target="_blank" rel="noopener noreferrer" class="u-link">code <span class="arrow-nudge">↗</span></a></p>}
       </li>
     ))}
   </ul>
@@ -116,18 +116,18 @@ const [first, ...others] = (await getCollection('projects'))
   .first .small {
     margin-top: 10px;
   }
+  li .links {
+    margin-top: 10px;
+    font-size: var(--t-sm);
+  }
   .first .links {
     align-items: center;
     margin-top: 22px;
-    font-size: var(--t-sm);
   }
 
-  .picture,
-  li > :global(.paw-card) {
-    aspect-ratio: 16 / 10;
-  }
   .picture {
     position: relative;
+    aspect-ratio: 16 / 10;
     overflow: hidden;
     border-radius: var(--round);
   }
@@ -191,6 +191,21 @@ const [first, ...others] = (await getCollection('projects'))
       grid-column: 1 / -1;
     }
   }
+  /* three don't fill rows of two, so the finished one takes a row, its words beside the picture */
+  @media (640px <= width < 900px) {
+    .shipped {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      grid-template-rows: auto auto auto 1fr;
+    }
+    .shipped .picture {
+      grid-row: 1 / -1;
+    }
+    .shipped .big {
+      margin-top: 0;
+    }
+  }
   @media (min-width: 900px) {
     .pulls {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -205,9 +220,9 @@ const [first, ...others] = (await getCollection('projects'))
       margin: 0;
     }
   }
-  @media (min-width: 1100px) {
+  @media (min-width: 900px) {
     ul {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 </style>

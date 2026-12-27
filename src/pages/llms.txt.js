@@ -6,7 +6,7 @@ const STATUS = { shipped: '', wip: ' (building)', upcoming: ' (up next)' };
 const url = (path) => new URL(path, site.url).href;
 
 export async function GET() {
-  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  const projects = (await getCollection('projects', (p) => p.data.listed)).sort((a, b) => a.data.order - b.data.order);
   const notes = (await getCollection('notes'))
     .filter((n) => !n.data.draft)
     .sort((a, b) => b.data.date.localeCompare(a.data.date));
@@ -57,7 +57,7 @@ ${notes.map(({ id, data }) => `- [${data.title}](${url(`/notes/${id}`)}): ${data
 - [notes](${url('/notes')}): write-ups, also as [RSS](${url('/rss.xml')})
 - [about](${url('/about')}): background and what I'm doing now
 - [library](${url('/library')}): manhwa recommendations
-- [suzie radio](${url('/radio')}): the songs I play most, month by month
+- [suzie radio](${url('/radio')}): the songs I play too much
 
 ## Contact
 

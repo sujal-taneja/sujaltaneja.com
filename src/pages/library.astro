@@ -69,7 +69,7 @@ const no = (i: number) => String(i).padStart(2, '0');
                   <div>
                     <p class="small" data-fill="status">{m.status}</p>
                     <p class="font-hand hand" data-pick-line></p>
-                    <button type="button" data-again hidden class="small again line-up">pick another</button>
+                    <button type="button" data-again hidden class="small again">pick another</button>
                     <a href={m.href} target="_blank" rel="noopener noreferrer" class="small open" data-fill-href><span class="line-up">open the series</span> ↗</a>
                   </div>
                 </div>
@@ -86,7 +86,7 @@ const no = (i: number) => String(i).padStart(2, '0');
             </a>
             <p class="lead" data-fill="title">{first.title}</p>
             <p class="font-hand hand" data-pick-line></p>
-            <button type="button" data-again hidden tabindex="-1" class="small again line-up">pick another</button>
+            <button type="button" data-again hidden tabindex="-1" class="small again">pick another</button>
           </div>
         </div>
       </div>
@@ -396,8 +396,14 @@ const no = (i: number) => String(i).padStart(2, '0');
     padding: 4px 0;
     border: 0;
     background: none;
-    color: var(--ink);
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline 1.5px;
+    text-underline-offset: 4px;
     cursor: var(--cursor-pointer, pointer);
+  }
+  .again:hover {
+    color: var(--ink);
   }
   .again[hidden] {
     display: none;

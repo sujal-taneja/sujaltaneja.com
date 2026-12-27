@@ -16,7 +16,6 @@ const [note] = (await getCollection('notes', (n) => !n.data.draft && n.data.feat
 
 const IMAGES: Record<string, string> = {
   isthatcat: '/previews/isthatcat-thumb.webp',
-  meow: '/previews/meow.svg',
 };
 const underway = (await getCollection('projects', (p) => p.data.status !== 'shipped')).sort((a, b) => a.data.order - b.data.order);
 const STATUS: Record<string, string> = { wip: 'building', upcoming: 'up next' };
@@ -60,16 +59,22 @@ const contact = [
     <h2>projects</h2>
     <div class="projects">
       {projects.map(({ id, data }) => (
-        <a href={screen ? `/projects/${id}` : (data.links.github ?? `${site.url}/projects/${id}`)}>
+        <div class="project" data-whole={screen && `/projects/${id}`}>
           <div class="picture">
             {data.previewType === 'xchat' ? <XChatSplit size="thumb" /> : <img src={IMAGES[data.previewType]} alt="" loading="lazy" />}
           </div>
           <div>
-            <h3><span class="line-up">{data.title}</span> <small class:list={[!STATUS[data.status] && 'repo']}>{STATUS[data.status] ?? (data.links.github && bare(data.links.github))}</small></h3>
+            <h3>
+              <a href={screen ? `/projects/${id}` : (data.links.github ?? `${site.url}/projects/${id}`)} class="line-up">{data.title}</a>{' '}
+              {STATUS[data.status] && <small>{STATUS[data.status]}</small>}
+              {data.links.github && (
+                <small><a href={data.links.github} target="_blank" rel="noopener noreferrer" class="repo tap"><span class="address">{bare(data.links.github)}</span><span class="word">code</span><span class="out"> ↗</span></a></small>
+              )}
+            </h3>
             <p>{data.plain ?? data.summary}</p>
             <small>{data.stack.join(', ')}</small>
           </div>
-        </a>
+        </div>
       ))}
       {underway.length > 0 && (
         <p class="underway">
@@ -116,7 +121,8 @@ const contact = [
 </script>
 
 <style>
-  .sheet {
+  .sheet,
+  .word {
     display: none;
   }
   @media screen {
@@ -260,16 +266,28 @@ const contact = [
     display: grid;
     gap: 28px;
   }
+  .sheet.is-screen .repo {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+  }
+  .sheet.is-screen .repo:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+  }
   /* an address doesn't fit beside the picture on a phone */
   @media (max-width: 559px) {
-    .sheet.is-screen .projects h3 .repo {
+    .sheet.is-screen .word {
+      display: inline;
+    }
+    .sheet.is-screen .address {
       display: none;
     }
   }
   .sheet.is-screen .projects p {
     margin: 3px 0 4px;
   }
-  .sheet.is-screen .projects > a {
+  .sheet.is-screen .project {
     display: grid;
     grid-template-columns: 84px minmax(0, 1fr);
     gap: 14px;
@@ -278,13 +296,13 @@ const contact = [
     color: inherit;
   }
   @media (min-width: 560px) {
-    .sheet.is-screen .projects > a {
+    .sheet.is-screen .project {
       grid-template-columns: 124px minmax(0, 1fr);
       gap: 18px;
       align-items: center;
     }
   }
-  .sheet.is-screen .projects > a:hover h3 {
+  .sheet.is-screen .project:hover h3 > a {
     color: var(--accent);
   }
   .sheet.is-screen .picture {
@@ -424,7 +442,7 @@ const contact = [
       display: grid;
       gap: 4mm;
     }
-    .projects > a {
+    .project {
       display: grid;
       grid-template-columns: 33mm 1fr;
       gap: 5mm;
@@ -450,7 +468,8 @@ const contact = [
     .pulls a {
       color: #111;
     }
-    .pulls .words {
+    .pulls .words,
+    .out {
       display: none;
     }
     .rest {

@@ -13,6 +13,7 @@ import site from '../content/site.json';
     <div>
       <p class="title">Hey, I'm Sujal</p>
       <p class="lead intro">CS student graduating in 2027. I work on products, backends and AI.</p>
+      <p class="txt school">{site.education.degree}, {site.education.school}, {site.education.grade}.</p>
       <h2 class="label">lately</h2>
       <div class="lately txt">
         <LinkPeeks />
@@ -48,10 +49,6 @@ import site from '../content/site.json';
           <li>writing <a href="/notes" class="prose-link">notes</a> when debugging something interesting</li>
         </ul>
       </section>
-      <section>
-        <h2 class="label">education</h2>
-        <p class="txt school">{site.education.degree}, {site.education.school}. Graduating in {site.education.graduating}, {site.education.grade}.</p>
-      </section>
       <p class="font-hand thanks">thanks for stopping by <span class="heart">&lt;3</span></p>
     </div>
   </div>
@@ -70,7 +67,7 @@ import site from '../content/site.json';
   .intro {
     margin-top: 12px;
   }
-  .intro + .label {
+  .school + .label {
     margin-top: 32px;
   }
   .label {
@@ -110,7 +107,7 @@ import site from '../content/site.json';
     max-width: 720px;
   }
   .school {
-    margin: 0;
+    margin: 8px 0 0;
   }
   .side ul {
     margin: 0;

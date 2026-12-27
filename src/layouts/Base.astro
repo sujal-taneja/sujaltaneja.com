@@ -39,7 +39,7 @@ const canonical = new URL(path, site.url).href;
 const og = new URL(image, site.url).href;
 
 const [projects, notes] = await Promise.all([
-  getCollection('projects'),
+  getCollection('projects', (p) => p.data.listed),
   getCollection('notes'),
 ]);
 
