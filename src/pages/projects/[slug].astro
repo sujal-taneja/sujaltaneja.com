@@ -30,19 +30,16 @@ const statusLabel =
     : project.data.status === 'upcoming'
       ? 'up next'
       : project.data.year;
+// what isn't finished gets a picture when there is something real to show
 const PREVIEW_IMAGES: Record<string, string> = {
-  tardi: '/previews/tardi.png',
-  dendro: '/previews/dendro.png',
   xchat: '/previews/xchat.webp',
-  meow: '/previews/meow-set.png',
+  meow: '/previews/meow-set.webp',
   isthatcat: '/previews/isthatcat-game.webp',
 };
 const heroImg = PREVIEW_IMAGES[project.data.previewType];
-// the size keeps its room before it has loaded, or the page jumps as the thumbnail flies in. The small one is already
-// there from the list, and shows until the full one is in
-const HERO_SIZE: Record<string, [number, number]> = { tardi: [1600, 1000], dendro: [1600, 1000], xchat: [1578, 728], meow: [1012, 368] };
+// the size keeps its room before it has loaded, or the page jumps as the thumbnail flies in
+const HERO_SIZE: Record<string, [number, number]> = { xchat: [1578, 728], meow: [1012, 368] };
 const [heroW, heroH] = HERO_SIZE[project.data.previewType] ?? [];
-const heroSmall = ['tardi', 'dendro'].includes(project.data.previewType) && `/previews/${project.data.previewType}-small.webp`;
 const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat-game.mp4' : null;
 ---
 <Base title={project.data.title} description={project.data.summary} image={shareCard(project.id)}>
@@ -154,12 +151,8 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
           src={heroImg}
           width={heroW}
           height={heroH}
-          style={heroSmall && `background: url(${heroSmall}) center / 100% 100%`}
           alt={`${project.data.title} preview`}
-          class:list={[
-            'block h-auto w-full rounded-lg',
-            project.data.previewType === 'dendro' && 'brightness-95',
-          ]}
+          class="block h-auto w-full rounded-lg"
         />
       )}
     </div>

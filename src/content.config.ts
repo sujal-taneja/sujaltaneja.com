@@ -12,7 +12,6 @@ const projects = defineCollection({
     year: z.string(),
     status: z.enum(['shipped', 'wip', 'upcoming']).default('shipped'),
     featured: z.boolean().default(false), // on the homepage
-    side: z.boolean().default(false), // under "more" on the projects page
     stack: z.array(z.string()),
     previewType: z.enum(['tardi', 'dendro', 'xchat', 'meow', 'isthatcat']),
     accent: z.string().default('#cba6f7'),

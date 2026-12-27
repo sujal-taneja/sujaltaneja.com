@@ -1,8 +1,9 @@
 ---
 // Peeling blueprint corner + floating note on the classic look.
 // Uses role="region" (NOT role="dialog") so global keyboard shortcuts & radio keys keep working.
-// Appears after 2.4s on desktop (or first scroll on phone), never auto-opens on /radio,
-// dismisses cleanly on Escape or "maybe later", and docks above the corner with zero card overlap.
+// The note only comes where it fits beside the text, from 1300px. Narrower windows get the big corner alone, and below
+// 1060px the small one, with the invitation written on the home page instead. So it never lies on the text.
+// Never opens by itself on /radio, and goes away on Escape or "maybe later".
 ---
 <div class="look-peel-root" data-look-peel data-state="hidden">
   <aside class="peel-bubble" role="region" aria-label="New look preview">
@@ -55,7 +56,7 @@
     const bubble = root.querySelector<HTMLElement>('.peel-bubble')!;
     const corner = root.querySelector<HTMLButtonElement>('.peel-corner')!;
     const onRadio = location.pathname.startsWith('/radio');
-    const isPhone = matchMedia('(max-width: 640px)').matches;
+    const narrow = matchMedia('(max-width: 1059.98px)').matches;
     const gone = new AbortController();
     const { signal } = gone;
 
@@ -71,11 +72,10 @@
       if (moveFocus) corner.focus();
     };
 
-    if (dismissedInMemory || onRadio) {
+    if (dismissedInMemory || onRadio || narrow) {
       setState('dogear');
     } else {
-      // On phones start as dogear (visible corner, never covers hero CTAs) and open bubble on first scroll
-      setState(isPhone ? 'dogear' : 'hidden');
+      setState('hidden');
       let shown = false;
       const show = () => {
         if (shown) return;
@@ -84,9 +84,9 @@
         window.removeEventListener('scroll', onScroll);
         setState('open');
       };
-      const timer = isPhone ? 0 : window.setTimeout(show, 2400);
+      const timer = window.setTimeout(show, 2400);
       const onScroll = () => {
-        if (window.scrollY > (isPhone ? 180 : 120)) show();
+        if (window.scrollY > 120) show();
       };
       window.addEventListener('scroll', onScroll, { passive: true, signal });
       signal.addEventListener('abort', () => clearTimeout(timer));
@@ -419,27 +419,18 @@
     color: var(--ink);
   }
 
-  @media (max-width: 520px) {
-    .look-peel-root[data-state="open"] {
-      --peel-size: 98px;
-    }
-    .look-peel-root[data-state="open"].is-peeling {
-      --peel-size: 118px;
-    }
-    .peel-under {
-      padding: 7px 8px;
-    }
-    .peel-badge {
-      font-size: 8.5px;
-      letter-spacing: 0.04em;
-    }
+  @media (max-width: 1299.98px) {
     .peel-bubble {
-      right: 14px;
-      bottom: 122px;
-      width: min(276px, calc(100vw - 28px));
+      display: none;
     }
-    .peel-bubble::after {
-      right: 26px;
+  }
+  @media (max-width: 1059.98px) {
+    /* a window made smaller after it opened */
+    .look-peel-root[data-state="open"] {
+      --peel-size: 46px;
+    }
+    .look-peel-root[data-state="open"] .peel-badge {
+      opacity: 0;
     }
   }
 

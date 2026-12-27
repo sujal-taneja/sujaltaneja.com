@@ -14,6 +14,7 @@ const featuredProjects: ProjectCardData[] = allProjects
     slug: p.id,
     ...p.data,
   }));
+const underway = allProjects.filter((p) => p.data.status !== 'shipped').sort((a, b) => a.data.order - b.data.order);
 
 const allNotes = await getCollection('notes');
 const featuredNotes = allNotes
@@ -112,6 +113,13 @@ const exp = site.experience[0];
           <span data-copy-label>email</span>
         </button>
       </div>
+
+      <!-- where the note in the corner has no room -->
+      <p class="look-invite">
+        <button type="button" data-look-switch data-look-origin="corner">
+          btw i redrew this whole site, <span>in blue</span>. wanna see?
+        </button>
+      </p>
     </div>
 
     <div class="self-center sm:self-auto">
@@ -160,6 +168,11 @@ const exp = site.experience[0];
     <div class="pt-1">
       <ProjectsShowcase client:load projects={featuredProjects} mode="home" />
     </div>
+    {underway.length > 0 && (
+      <p class="border-t pt-5 text-[14px]" style="border-color: var(--line); color: var(--sec);">
+        in progress: {underway.map((p, i) => <>{i > 0 && ', '}<a href={`/projects/${p.id}`} class="u-link tap" style="color: var(--accent);">{p.data.title}</a></>)}
+      </p>
+    )}
   </section>
 
   <!-- Notes -->
@@ -196,18 +209,16 @@ const exp = site.experience[0];
 
 <style>
   .look-invite {
-    margin-top: 22px;
+    margin-top: 16px;
   }
   .look-invite button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35em;
     border: 0;
-    padding: 4px 0;
+    padding: 9px 0;
+    text-align: left;
     background: none;
     color: var(--sec);
     font-family: "Caveat", cursive;
-    font-size: 23px;
+    font-size: clamp(19px, 5.4vw, 23px);
     font-weight: 500;
     line-height: 1.1;
     cursor: var(--cursor-pointer, pointer);
@@ -215,28 +226,22 @@ const exp = site.experience[0];
   }
   .look-invite button span {
     color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
   }
   .look-invite button:hover {
     color: var(--ink);
   }
-  .look-invite svg {
-    width: 30px;
-    color: var(--accent);
-    transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  :global(html.look-fresh) .look-invite {
+    display: none; /* somebody who just came back from it */
   }
-  .look-invite button:hover svg {
-    translate: 5px;
-  }
-  /* once somebody has seen it, the footer and the palette are enough */
-  :global(html.look-seen) .look-invite {
-    display: none;
+  @media (min-width: 1300px) {
+    .look-invite {
+      display: none;
+    }
   }
   [data-word] {
     display: inline-block;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .look-invite svg {
-      transition: none;
-    }
   }
 </style>

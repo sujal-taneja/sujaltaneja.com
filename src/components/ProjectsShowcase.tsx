@@ -24,10 +24,8 @@ export interface ProjectCardData {
   };
 }
 
-// These two are only the headline, big enough to read here. The project pages show the whole picture
-const PREVIEW_IMAGES: Record<ProjectCardData['previewType'], string> = {
-  tardi: '/previews/tardi-headline.webp',
-  dendro: '/previews/dendro-headline.webp',
+// Only what is finished has a picture. What isn't gets one when there is something real to show
+const PREVIEW_IMAGES: Partial<Record<ProjectCardData['previewType'], string>> = {
   xchat: '/previews/xchat.webp',
   meow: '/previews/meow.svg',
   isthatcat: '/previews/isthatcat-small.webp',
@@ -76,9 +74,11 @@ function allLinks(p: ProjectCardData): Array<{ label: string; href: string; inte
 interface ProjectsShowcaseProps {
   projects: ProjectCardData[];
   mode: 'home' | 'explorer';
+  /** the number the list starts with */
+  from?: number;
 }
 
-export default function ProjectsShowcase({ projects, mode }: ProjectsShowcaseProps) {
+export default function ProjectsShowcase({ projects, mode, from = 1 }: ProjectsShowcaseProps) {
   const isExplorer = mode === 'explorer';
 
   return (
@@ -86,7 +86,7 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
       {projects.map((p, idx) => {
         const ext = primaryLink(p);
         const links = allLinks(p);
-        const num = String(idx + 1).padStart(2, '0');
+        const num = String(idx + from).padStart(2, '0');
 
         return (
           <li
@@ -107,24 +107,26 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
           >
             {/* on phones the picture floats, so the text goes on under it */}
             <div className="flow-root sm:flex sm:items-start sm:justify-between sm:gap-8">
-              <div
-                data-morph-image={p.slug}
-                className={`float-right mt-1 mb-2 ml-4 aspect-[16/10] w-[144px] overflow-hidden rounded-[10px] border sm:order-last sm:float-none sm:m-0 sm:shrink-0 sm:rounded-xl ${isExplorer ? 'sm:w-64' : 'sm:w-52'}`}
-                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface)' }}
-              >
-                {p.previewType === 'xchat' ? (
-                  <XChatSplit size="thumb" />
-                ) : p.previewType === 'isthatcat' ? (
-                  <DrawingPreview still={PREVIEW_IMAGES.isthatcat} clip="/previews/isthatcat-draw.mp4" alt={`${p.title} preview`} />
-                ) : (
-                  <img
-                    src={PREVIEW_IMAGES[p.previewType]}
-                    alt={`${p.title} preview`}
-                    className="h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.03]"
-                    loading="lazy"
-                  />
-                )}
-              </div>
+              {PREVIEW_IMAGES[p.previewType] && (
+                <div
+                  data-morph-image={p.slug}
+                  className={`float-right mt-1 mb-2 ml-4 aspect-[16/10] w-[144px] overflow-hidden rounded-[10px] border sm:order-last sm:float-none sm:m-0 sm:shrink-0 sm:rounded-xl ${isExplorer ? 'sm:w-64' : 'sm:w-52'}`}
+                  style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface)' }}
+                >
+                  {p.previewType === 'xchat' ? (
+                    <XChatSplit size="thumb" />
+                  ) : p.previewType === 'isthatcat' ? (
+                    <DrawingPreview still={PREVIEW_IMAGES.isthatcat!} clip="/previews/isthatcat-draw.mp4" alt={`${p.title} preview`} />
+                  ) : (
+                    <img
+                      src={PREVIEW_IMAGES[p.previewType]}
+                      alt={`${p.title} preview`}
+                      className="h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.03]"
+                      loading="lazy"
+                    />
+                  )}
+                </div>
+              )}
 
               <div className="project-row-head min-w-0 flex-1 items-baseline gap-4 sm:flex">
                 <span className="project-index-num hidden w-6 shrink-0 sm:block text-[13px] tabular-nums" style={{ color: 'var(--faint)' }}>
@@ -164,7 +166,7 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
                           href={ext.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="u-link inline-flex items-center gap-1"
+                          className="u-link tap inline-flex items-center gap-1"
                           style={{ color: 'var(--faint)' }}
                         >
                           {ext.label} <span className="arrow-nudge">↗</span>
@@ -231,7 +233,7 @@ export default function ProjectsShowcase({ projects, mode }: ProjectsShowcasePro
                               href={l.href}
                               target={l.internal ? undefined : '_blank'}
                               rel={l.internal ? undefined : 'noopener noreferrer'}
-                              className="u-link inline-flex items-center gap-1"
+                              className="u-link tap inline-flex items-center gap-1"
                               style={{ color: 'var(--faint)' }}
                             >
                               {l.label} <span className="arrow-nudge">{l.internal ? '→' : '↗'}</span>

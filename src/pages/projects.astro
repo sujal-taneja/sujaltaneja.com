@@ -7,11 +7,14 @@ import ProjectsShowcase, { type ProjectCardData } from '../components/ProjectsSh
 
 const allProjects = await getCollection('projects');
 const sorted = allProjects.sort((a, b) => a.data.order - b.data.order);
-const mainProjects: ProjectCardData[] = sorted.filter((p) => !p.data.side).map((p) => ({ slug: p.id, ...p.data }));
+const cards = (list: typeof sorted): ProjectCardData[] => list.map((p) => ({ slug: p.id, ...p.data }));
+const finished = sorted.filter((p) => p.data.status === 'shipped');
+const underway = cards(sorted.filter((p) => p.data.status !== 'shipped'));
 
-// Picture cards under the main list.
-const moreProjects = sorted
-  .filter((p) => p.data.side)
+// The first one has the whole row, the others are picture cards under it
+const first = cards(finished.slice(0, 1));
+const others = finished
+  .slice(1)
   .map((p) => ({
     id: p.id,
     title: p.data.title,
@@ -31,12 +34,11 @@ const linkAttrs = (href: string) => (href.startsWith('/') ? { href } : { href, t
     </p>
   </header>
 
-  <ProjectsShowcase client:load projects={mainProjects} mode="explorer" />
+  <ProjectsShowcase client:load projects={first} mode="explorer" />
 
-  <h2 class="border-t pt-9 text-[17px] font-semibold tracking-tight" style="border-color: var(--line); color: var(--ink);">more</h2>
-  <ul class="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-[1.6fr_1fr]">
+  <ul class="mt-3 grid gap-x-6 gap-y-10 sm:grid-cols-[1.6fr_1fr]">
     {/* the title link stretches over its whole card; the other links sit above it */}
-    {moreProjects.map((p) => (
+    {others.map((p) => (
       <li class="group relative">
         {p.id === 'catppuccin-x-chat' && (
           <div data-morph-image={p.id} class="aspect-[1.95] overflow-hidden rounded-xl border" style="border-color: var(--line);">
@@ -46,9 +48,9 @@ const linkAttrs = (href: string) => (href.startsWith('/') ? { href } : { href, t
         {p.id === 'meow-cursors' && <div class="relative z-10"><PawCard href={p.href} slug={p.id} /></div>}
         <a href={p.href} class="u-link u-title mt-4 inline-block text-[15px] font-medium after:absolute after:inset-0" style="color: var(--ink);">{p.title}</a>
         <p class="mt-1 text-[14px] leading-relaxed" style="color: var(--sec);">{p.summary}</p>
-        <div class="relative z-10 mt-2.5 flex w-fit flex-wrap gap-x-4 gap-y-1 text-[13px]">
+        <div class="relative z-10 mt-2.5 flex w-fit flex-wrap gap-x-4 gap-y-3 text-[13px]">
           {p.links.map((l) => (
-            <a {...linkAttrs(l.href)} class="u-link inline-flex items-center gap-1" style="color: var(--faint);">
+            <a {...linkAttrs(l.href)} class="u-link tap inline-flex items-center gap-1" style="color: var(--faint);">
               {l.label} <span class={l.href.startsWith('/') ? 'arrow-right-nudge' : 'arrow-nudge'}>{l.href.startsWith('/') ? '→' : '↗'}</span>
             </a>
           ))}
@@ -56,4 +58,11 @@ const linkAttrs = (href: string) => (href.startsWith('/') ? { href } : { href, t
       </li>
     ))}
   </ul>
+
+  {underway.length > 0 && (
+    <section class="mt-14">
+      <h2 class="border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">in progress</h2>
+      <ProjectsShowcase client:visible projects={underway} mode="explorer" from={finished.length + 1} />
+    </section>
+  )}
 </Base>

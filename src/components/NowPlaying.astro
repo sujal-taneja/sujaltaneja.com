@@ -6,7 +6,7 @@
 <a class="now" data-now hidden target="_blank" rel="noopener noreferrer">
   <span class="sleeve" aria-hidden="true">
     <span class="record"><span class="disc"></span></span>
-    <img data-now-image alt="" width="76" height="76" decoding="async" />
+    <img data-now-image alt="" hidden width="76" height="76" decoding="async" />
   </span>
   <span class="text">
     <span class="status">
@@ -69,10 +69,18 @@
         el(key).dataset.tipCut = '';
       }
       const image = el<HTMLImageElement>('image');
-      if (song.image && image.src !== song.image) image.src = song.image;
-      image.hidden = !song.image;
+      // the record underneath shows until the cover is there, and stays when it doesn't come
+      if (!song.image) image.hidden = true;
+      else if (image.src !== song.image) {
+        image.hidden = true;
+        image.src = song.image;
+      }
       draw();
     };
+
+    const image = el<HTMLImageElement>('image');
+    image.addEventListener('load', () => (image.hidden = false));
+    image.addEventListener('error', () => (image.hidden = true));
 
     const load = async () => {
       clearTimeout(poll);

@@ -244,7 +244,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
             }
           }}
           aria-label={path === '/' ? 'Pet the cat' : 'Sujal Taneja — Home'}
-          className="flex h-8 items-center transition-opacity hover:opacity-90"
+          className="flex h-9 items-center transition-opacity hover:opacity-90"
           style={{ color: 'var(--ink)' }}
         >
           <motion.img
@@ -311,7 +311,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                 aria-haspopup="dialog"
                 aria-label="Catppuccin theme and accent"
                 data-tip={`catppuccin ${theme} · ${accent}`}
-                className="-m-1.5 flex cursor-pointer items-center gap-1.5 p-2.5 transition-colors hover:text-[var(--ink)] sm:m-0 sm:p-1"
+                className="-m-[7px] flex cursor-pointer items-center gap-1.5 p-[11px] transition-colors hover:text-[var(--ink)] sm:m-0 sm:p-1"
                 style={{ color: pickerOpen ? 'var(--ink)' : 'var(--faint)' }}
               >
                 <Palette size={14} style={{ color: 'var(--accent)' }} />
@@ -405,7 +405,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
                             onClick={() => selectAccent(a.id)}
                             onMouseEnter={() => setHoveredAccent(a.label)}
                             onMouseLeave={() => setHoveredAccent(null)}
-                            className="flex h-8 w-full cursor-pointer items-center justify-center active:scale-90 sm:h-7"
+                            className="flex h-9 w-full cursor-pointer items-center justify-center active:scale-90 sm:h-7"
                             style={{
                               position: 'relative',
                               zIndex: isHov ? 3 : active ? 2 : 1,

@@ -1769,4 +1769,10 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
       animation: show 200ms ease 600ms forwards;
     }
   }
+  @media (pointer: coarse) {
+    .singer {
+      margin-block: -6px;
+      padding-block: 6px;
+    }
+  }
 </style>
