@@ -1,5 +1,6 @@
 // Opens every page of the site in Chrome, in both looks, on a phone and a laptop, and says what is broken: answers from 400 up,
-// errors in the console, and pages that are wider than the window.
+// errors in the console, and pages that are wider than the window. On the new home page it also turns the wheel once,
+// which has to end on the next step.
 //   npm run smoke                          the site that is live
 //   npm run smoke -- http://localhost:4321
 import { spawn } from 'node:child_process';
@@ -46,6 +47,18 @@ try {
   };
   for (const domain of ['Page', 'Runtime', 'Network']) await ask(`${domain}.enable`);
 
+  const run = async (expression) => (await ask('Runtime.evaluate', { expression })).result.value;
+  const step = async (width, height) => {
+    await ask('Input.dispatchMouseEvent', { type: 'mouseWheel', x: width / 2, y: height / 2, deltaX: 0, deltaY: 120 });
+    await wait(1200);
+    const y = await run('scrollY');
+    // the second mark on the right edge leads to the same place
+    await run("document.querySelectorAll('.step-tick')[1]?.click()");
+    await wait(1200);
+    const next = await run('scrollY');
+    if (!y || y !== next) found.push(`one notch of the wheel went to ${y}, the next step is at ${next}`);
+  };
+
   const visits = ['old', 'new'].flatMap((look) => SIZES.flatMap((size) => pages.map((page) => ({ look, size, page }))));
   for (const { look, size: [width, height], page } of visits) {
     await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
@@ -54,8 +67,9 @@ try {
     found = [];
     await ask('Page.navigate', { url: base + page });
     await wait(2500);
-    const { result } = await ask('Runtime.evaluate', { expression: 'document.documentElement.scrollWidth - document.documentElement.clientWidth' });
-    if (result.value > 0) found.push(`${result.value}px too wide`);
+    const wide = await run('document.documentElement.scrollWidth - document.documentElement.clientWidth');
+    if (wide > 0) found.push(`${wide}px too wide`);
+    if (page === '/' && look === 'new' && width > 1000 && (await run("!!document.querySelector('[data-projects]')"))) await step(width, height);
     if (!found.length) continue;
     broken++;
     console.log(`${page} at ${width}px, ${look} look\n  ${[...new Set(found)].join('\n  ')}`);
