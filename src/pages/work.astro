@@ -30,8 +30,8 @@ function splitHighlight(text: string, phrase?: string) {
   <h1 class="page-name">work</h1>
 
   {site.experience.map((job) => (
-    <section class="job">
-      <h2 class="big company">{job.company}</h2>
+    <section class="job sheet-cols">
+      <h2 class="title">{job.company}</h2>
       <div class="role">
         <p class="lead">{job.role}, {job.team}</p>
         <p class="txt">{job.summary}</p>
@@ -94,21 +94,11 @@ function splitHighlight(text: string, phrase?: string) {
 </Base>
 
 <style>
-  .job {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: max(18px, 26 * var(--u));
-  }
-  .company {
-    margin-left: -0.018em;
-    color: var(--accent);
-    font-size: min(21.4vw, 200px);
-  }
   .role {
-    margin-top: 22px;
+    margin-top: 16px;
   }
   .role .txt {
-    margin-top: 10px;
+    margin-top: 6px;
   }
 
   /* a dimension line as long as the internship */
@@ -176,7 +166,7 @@ function splitHighlight(text: string, phrase?: string) {
     margin: 0;
   }
   .event .when {
-    margin-bottom: 8px;
+    margin-bottom: 4px;
     color: var(--accent);
     font-size: var(--t-sm);
     font-weight: 600;
@@ -186,6 +176,10 @@ function splitHighlight(text: string, phrase?: string) {
     font-size: var(--t-sm);
     font-weight: 500;
     line-height: 1.4;
+  }
+  .event .big {
+    font-size: var(--t-lg);
+    line-height: 1.3;
   }
   .launch .big {
     display: block;
@@ -197,7 +191,7 @@ function splitHighlight(text: string, phrase?: string) {
     color: var(--accent);
   }
   .launch .quote {
-    margin-top: 12px;
+    margin-top: 8px;
     color: var(--ink);
     font-size: var(--t-md);
     line-height: 1.5;
@@ -235,47 +229,38 @@ function splitHighlight(text: string, phrase?: string) {
   }
   .marks li {
     display: grid;
-    grid-template-columns: 34px minmax(0, 1fr);
+    grid-template-columns: 26px minmax(0, 1fr);
   }
   .num {
     color: var(--accent);
-    font-size: var(--t-xl);
+    font-size: var(--t-md);
     font-weight: 700;
-    /* on the first line of the words beside it */
-    line-height: calc(1.6 * var(--t-md));
+    line-height: 1.6;
   }
   .marks strong {
     color: var(--ink);
     font-weight: 600;
   }
 
-  /* the picture is as wide as on home, so coming from there it stays. The words stand in the column beside it */
   @media (min-width: 900px) {
-    .job {
-      grid-template-columns: calc(848 * var(--u)) minmax(0, 1fr);
-      column-gap: calc(60 * var(--u));
-    }
-    .company {
-      font-size: calc(199 * var(--u));
-    }
     .role {
       align-self: end;
-      margin: 0 0 calc(6 * var(--u));
+      margin: 0;
     }
     .time {
       grid-column: 1 / -1;
       display: grid;
       grid-template-columns: calc(100% * 2.5 / 6) calc(100% * 1.2 / 6) minmax(0, 1fr);
-      margin-top: calc(72 * var(--u));
+      margin-top: 44px;
     }
     .ruler {
       grid-column: 1 / -1;
     }
-    /* each one hangs on a line from its day, and the words of the launch start where the column under them does */
+    /* each one hangs on a line from its day, and the words of the first start where the column under them does */
     .event {
       margin: -6px 0 0 -1px;
       border-left: 2px solid var(--accent);
-      padding: calc(40 * var(--u)) 0 0 calc(39.7 * var(--u) - 1px);
+      padding: 24px 0 0 calc(28.4 * var(--u) - 1px);
     }
     .shown {
       grid-column: 2;
@@ -286,32 +271,16 @@ function splitHighlight(text: string, phrase?: string) {
     }
     .made,
     .marks {
-      margin-top: calc(100 * var(--u));
+      margin-top: 56px;
     }
     .marks {
-      align-content: space-between;
-      gap: 22px;
+      align-content: start;
+      gap: 18px;
     }
   }
-  /* too narrow for the points beside the picture, so they go under it, two by two */
-  @media (min-width: 900px) and (max-width: 1239px) {
-    .event .big {
-      font-size: var(--t-xl);
-    }
+  @media (min-width: 900px) and (max-width: 1099px) {
     .event .when {
       font-size: var(--t-xs);
-    }
-    .shown {
-      padding-left: 16px;
-    }
-    .made,
-    .marks {
-      grid-column: 1 / -1;
-    }
-    .marks {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 32px calc(60 * var(--u));
-      margin-top: 48px;
     }
   }
 </style>

@@ -15,18 +15,17 @@ const [first, ...others] = (await getCollection('projects'))
     color: PROJECT_COLOR[data.previewType],
     words: data.plain ?? data.summary,
     state: data.side && data.caption ? data.caption : statusLabel(data),
-    // the others have theirs on their own page
-    outside: data.side ? Object.entries(data.links) : [],
   }));
 ---
 <Base title="projects" description="Things Sujal Taneja has built or is working on.">
   <h1 class="page-name">projects</h1>
 
-  <ul class="plan">
+  <ul>
     <li class="group first sheet-cols" data-whole={first.href} style={`--project:${first.color}`}>
-      <h2 class="big giant"><a href={first.href}>{first.title}</a></h2>
-      <div class="words">
+      <div>
+        <h2 class="title"><a href={first.href}>{first.title}</a></h2>
         <p class="lead">{first.words}</p>
+        <p class="small">{first.stack.join(', ')}</p>
         <p class="links">
           <span class="state">
             <picture class="shrink-0"><source media="(prefers-reduced-motion: reduce)" srcset="/emojis/kirby-vibing-still.webp" /><img src="/emojis/kirby-vibing.webp" alt="" aria-hidden="true" width={24} height={24} decoding="async" class="h-6 w-6 select-none" /></picture>
@@ -34,7 +33,6 @@ const [first, ...others] = (await getCollection('projects'))
           </span>
           <a href={first.href} class="u-link" tabindex="-1" aria-hidden="true">open <span class="arrow-right-nudge">→</span></a>
         </p>
-        <p class="stack">{first.stack.join(', ')}</p>
       </div>
       <div data-morph-image={first.id} class="picture tardi">
         <img src="/previews/tardi-words.webp" alt="the headline of tardi's page" decoding="async" />
@@ -42,7 +40,7 @@ const [first, ...others] = (await getCollection('projects'))
     </li>
 
     {others.map((p) => (
-      <li class={`group ${p.previewType}`} data-whole={p.href} style={`--project:${p.color}`}>
+      <li class="group" data-whole={p.href} style={`--project:${p.color}`}>
         {p.previewType === 'xchat' && <div data-morph-image={p.id} class="picture"><XChatSplit size="card" /></div>}
         {p.previewType === 'isthatcat' && (
           <div data-morph-image={p.id} class="picture">
@@ -50,18 +48,10 @@ const [first, ...others] = (await getCollection('projects'))
           </div>
         )}
         {p.previewType === 'meow' && <PawCard href={p.href} slug={p.id} />}
-        <div class:list={['words', p.status !== 'upcoming' && 'hang']}>
-          <h2 class="big big-small"><a href={p.href}>{p.title}</a></h2>
-          <p class="txt">{p.words}</p>
-          <p class="links">
-            <span class="state">{p.state}</span>
-            <a href={p.href} class="u-link" tabindex="-1" aria-hidden="true">open <span class="arrow-right-nudge">→</span></a>
-            {p.outside.map(([label, href]) => (
-              <a href={href} target="_blank" rel="noopener noreferrer" class="u-link">{label} <span class="arrow-nudge">↗</span></a>
-            ))}
-          </p>
-          {!p.side && <p class="stack">{p.stack.join(', ')}</p>}
-        </div>
+        {p.status === 'upcoming' && <div class="picture planned small">{p.state}</div>}
+        <h2 class="big big-small"><a href={p.href}>{p.title}</a></h2>
+        <p class="txt">{p.words}</p>
+        {p.status !== 'upcoming' && <p class="small">{p.state}</p>}
       </li>
     ))}
   </ul>
@@ -72,36 +62,50 @@ const [first, ...others] = (await getCollection('projects'))
 </script>
 
 <style>
-  .plan {
-    --gap: max(56px, 100 * var(--u));
+  ul {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--gap);
-    margin: max(18px, 26 * var(--u)) 0 0;
+    gap: 44px calc(40 * var(--u));
+    margin: 0;
     padding: 0;
     list-style: none;
   }
   li {
     cursor: var(--cursor-pointer, pointer);
   }
-  h2 a {
-    color: var(--project);
-    text-decoration: none;
-  }
-  .giant {
-    margin-left: -0.04em;
-    font-size: min(41vw, 200px);
-  }
-  .words p {
+  li p {
     margin: 0;
   }
-  .words .txt {
-    max-width: 31em;
+  h2 a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+  .title {
+    color: var(--project);
+  }
+  .group:hover .big a {
+    color: var(--project);
+  }
+  .big {
+    margin-top: 16px;
+  }
+  li .txt {
+    margin-top: 6px;
+  }
+  li .txt + .small {
+    margin-top: 8px;
+  }
+  .first .lead {
+    max-width: 26em;
+    margin-top: 14px;
+  }
+  .first .small {
     margin-top: 10px;
   }
-  .words .links {
+  .first .links {
     align-items: center;
-    margin-top: max(14px, 16 * var(--u));
+    margin-top: 22px;
     font-size: var(--t-sm);
   }
   .state {
@@ -109,100 +113,65 @@ const [first, ...others] = (await getCollection('projects'))
     align-items: center;
     gap: 8px;
   }
-  .words .stack {
-    margin-top: 10px;
-    color: var(--sec);
-    font-size: var(--t-sm);
-    font-weight: 500;
-  }
-  .hang {
-    --hang: var(--project);
-  }
-  .first .words {
-    margin-top: 22px;
-  }
 
+  .picture,
+  li > :global(.paw-card) {
+    aspect-ratio: 16 / 10;
+  }
   .picture {
     position: relative;
     overflow: hidden;
-    aspect-ratio: 16 / 10;
     border-radius: var(--round);
-    background: #0c0b0a; /* tardi's own */
   }
-  .picture.tardi {
+  .tardi {
     display: grid;
     place-items: center;
-    aspect-ratio: 16 / 9;
-    margin-top: 28px;
+    margin-top: 24px;
+    background: #0c0b0a; /* tardi's own */
   }
   .tardi img {
-    width: 94%;
+    width: min(94%, 600px);
     height: auto;
     transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .group:hover .tardi img {
     transform: scale(1.025);
   }
-  .isthatcat .picture {
-    aspect-ratio: 1200 / 548;
+  /* what isn't built yet is dashed on a drawing */
+  .planned {
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--line-strong);
   }
 
-  /* not built yet, and what is still to come is dashed on a drawing */
-  .dendro {
-    border: 2px dashed color-mix(in srgb, var(--project) 70%, transparent);
-    border-radius: var(--round);
-    padding: max(20px, 26 * var(--u)) 24px;
+  @media (max-width: 639px) {
+    .planned {
+      aspect-ratio: 16 / 4;
+    }
   }
-
-  @media (min-width: 900px) {
-    .plan {
-      grid-template-columns: calc(500 * var(--u)) calc(288 * var(--u)) minmax(0, 1fr);
-      column-gap: calc(60 * var(--u));
+  @media (min-width: 640px) {
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .giant {
-      font-size: calc(270 * var(--u));
-    }
-    /* its words are at the right of the name, and the second project is under them, as high as the picture beside it */
     .first {
-      grid-area: 1 / 1 / 3 / -1;
-      grid-template-rows: subgrid;
-      row-gap: calc(72 * var(--u));
+      grid-column: 1 / -1;
     }
-    .first .words {
-      align-self: end;
-      margin: 0 0 calc(6 * var(--u));
+  }
+  @media (min-width: 900px) {
+    .first {
+      margin-top: 14px;
     }
-    .picture.tardi {
-      grid-area: 2 / 1;
-      min-height: calc(477 * var(--u));
-      aspect-ratio: auto;
-      margin-top: 0;
+    .first .title {
+      margin-top: -4px;
     }
-    .xchat {
-      grid-area: 2 / 3;
-      display: flex;
-      flex-direction: column;
-      /* what the first one's rows are closer than the others */
-      margin-top: calc(-14 * var(--u));
+    .tardi {
+      aspect-ratio: 793 / 310;
+      margin: 0;
     }
-    .xchat .picture {
-      flex: 1;
-      min-height: calc(240 * var(--u));
-      aspect-ratio: auto;
-    }
-    .isthatcat {
-      grid-area: 3 / 2 / 5 / -1;
-    }
-    .isthatcat .picture {
-      aspect-ratio: 848 / 430;
-    }
-    .meow {
-      grid-area: 3 / 1;
-    }
-    .dendro {
-      grid-area: 4 / 1;
-      align-self: start;
-      margin-top: calc(-40 * var(--u));
+  }
+  @media (min-width: 1100px) {
+    ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 </style>

@@ -273,7 +273,7 @@ html.blueprint-mode[data-theme]:not([data-theme="blue"])[data-accent] {
 html:is(.blueprint-mode, [data-theme="blue"]) {
   --code-bg: var(--crust);
 }
-.quiet {
+:is(.quiet, .sheet) {
   --rule: 1px solid var(--line-strong);
 }
 
@@ -471,48 +471,43 @@ a[aria-current="page"] > .nav-link-inner {
   line-height: 1.08;
   letter-spacing: -0.035em;
 }
-.quiet :is(.big-line, .big-small) {
+:is(.quiet, .sheet) :is(.big-line, .big-small) {
   font-size: var(--t-xl);
   line-height: 1.2;
   letter-spacing: -0.025em;
 }
 
-/* The pages in the menu, all on the sheet of home: a small name on top, one word as big as it gets, and two
-   columns. The wide one is as wide as the picture of work on home, so coming from there it stays */
+/* The pages in the menu, on the sheet of home. They share one set of sizes: .title once per page, then --t-xl for
+   names, --t-lg for the first line, --t-md to read and --t-sm for the rest. Nothing on them is bigger or in between */
 .page-name {
-  margin: max(20px, 30 * var(--u)) 0 0;
+  margin: 0;
   color: var(--sec);
   font-size: var(--t-md);
   font-weight: 600;
+  line-height: 1.4;
 }
+.title {
+  margin: 14px 0 0 -0.03em;
+  color: var(--accent);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+/* a picture and the words beside it. Both columns start at the same place on every page */
 .sheet-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
 @media (min-width: 900px) {
+  .title {
+    font-size: 56px;
+  }
   .sheet-cols {
-    grid-template-columns: calc(848 * var(--u)) minmax(0, 1fr);
+    grid-template-columns: calc(555 * var(--u)) minmax(0, 1fr);
     column-gap: calc(60 * var(--u));
   }
-}
-/* words that hang on a line from the picture over them */
-.hang {
-  --hang: var(--accent);
-  position: relative;
-  margin-left: 28px;
-  border-left: 2px solid var(--hang);
-  padding: max(24px, 30 * var(--u)) 0 0 20px;
-}
-.hang::after {
-  content: '';
-  position: absolute;
-  left: -1px;
-  top: -6px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--hang);
-  translate: -50%;
 }
 
 /* text to read. The same on every page, notes included */

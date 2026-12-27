@@ -102,7 +102,7 @@ const cmdItems: CmdItem[] = [
 ---
 <!doctype html>
 {/* home and the pages in the menu are one drawing sheet. What opens from them is there to be read, so its titles, lines and colours step back */}
-<html lang="en" class:list={[!sheet && 'quiet', !sheet && path !== '/radio' && 'narrow']} data-theme="blue" data-accent="yellow">
+<html lang="en" class:list={[sheet && path !== '/' && 'sheet', !sheet && 'quiet', !sheet && path !== '/radio' && 'narrow']} data-theme="blue" data-accent="yellow">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />

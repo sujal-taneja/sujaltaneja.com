@@ -116,14 +116,14 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
   .is-big .resume:hover {
     color: var(--ink);
   }
-  :global(.quiet) .is-big {
+  :global(:is(.quiet, .sheet)) .is-big {
     justify-content: flex-start;
     gap: 6px max(24px, 36 * var(--u));
     padding: max(20px, 24 * var(--u)) 0 0;
     font-size: var(--t-lg);
     letter-spacing: -0.02em;
   }
-  :global(.quiet) .is-big :is(a, button) {
+  :global(:is(.quiet, .sheet)) .is-big :is(a, button) {
     padding-block: 4px;
     font-weight: 600;
   }
@@ -140,7 +140,7 @@ const outside = { target: '_blank', rel: 'noopener noreferrer' };
       grid-template-columns: 1fr 1fr;
       justify-items: start;
     }
-    :global(.quiet) .is-big {
+    :global(:is(.quiet, .sheet)) .is-big {
       display: flex;
     }
   }

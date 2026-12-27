@@ -15,7 +15,7 @@ const [newest, ...older] = (await getCollection('notes'))
   </header>
 
   <a href={`/notes/${newest.id}`} class="group note newest">
-    <h2 class="big giant">{newest.data.title}</h2>
+    <h2 class="title">{newest.data.title}</h2>
     <div class="sheet-cols">
       {newest.data.cover && (
         <div data-morph-image={newest.id} class="cover">
@@ -50,7 +50,7 @@ const [newest, ...older] = (await getCollection('notes'))
 
 <style>
   .top .txt {
-    margin-top: 6px;
+    margin-top: 2px;
   }
   .rss {
     margin-left: 6px;
@@ -65,12 +65,8 @@ const [newest, ...older] = (await getCollection('notes'))
   .note h2 {
     transition: color 160ms ease;
   }
-  .giant {
-    margin: max(28px, 48 * var(--u)) 0 0 -0.03em;
-    color: var(--accent);
-    font-size: clamp(40px, 11.4vw, 72px);
-    line-height: 0.98;
-    letter-spacing: -0.05em;
+  .title {
+    margin-top: 32px;
   }
   .note:not(.newest):hover h2 {
     color: var(--accent);
@@ -78,7 +74,7 @@ const [newest, ...older] = (await getCollection('notes'))
   .cover {
     overflow: hidden;
     aspect-ratio: 16 / 10;
-    margin-top: 32px;
+    margin-top: 28px;
     border-radius: var(--round);
   }
   .cover img {
@@ -100,11 +96,12 @@ const [newest, ...older] = (await getCollection('notes'))
     font-weight: 600;
   }
   .words .summary {
+    max-width: 34em;
     margin-top: 12px;
     color: var(--ink);
     font-size: var(--t-lg);
     font-weight: 500;
-    line-height: 1.5;
+    line-height: 1.55;
     letter-spacing: -0.01em;
   }
   .words .links {
@@ -113,7 +110,7 @@ const [newest, ...older] = (await getCollection('notes'))
   .older {
     display: grid;
     gap: 48px calc(60 * var(--u));
-    margin: max(56px, 100 * var(--u)) 0 0;
+    margin: 64px 0 0;
     padding: 0;
     list-style: none;
   }
@@ -121,19 +118,14 @@ const [newest, ...older] = (await getCollection('notes'))
     margin-top: 10px;
   }
   @media (min-width: 900px) {
-    .giant {
-      font-size: calc(84 * var(--u));
-      line-height: 0.95;
-    }
     .cover {
-      margin-top: calc(60 * var(--u));
-      aspect-ratio: 848 / 460;
+      margin-top: 40px;
     }
     /* the line comes out of the picture and the words stand on it */
     .words {
       position: relative;
       align-self: center;
-      margin-top: calc(60 * var(--u));
+      margin-top: 40px;
     }
     .words::before {
       content: '';
@@ -156,12 +148,6 @@ const [newest, ...older] = (await getCollection('notes'))
     }
     .older {
       grid-template-columns: 1fr 1fr;
-    }
-  }
-  @media (min-width: 1240px) {
-    .words .summary {
-      font-size: var(--t-xl);
-      line-height: 1.4;
     }
   }
 </style>
