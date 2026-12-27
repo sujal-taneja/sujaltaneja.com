@@ -249,7 +249,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
         >
           <motion.img
             src="/avatar.webp"
-            alt="Sujal Taneja"
+            alt="" // the link says it
             width={34}
             height={34}
             animate={
@@ -480,7 +480,8 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
             <button
               type="button"
               onClick={openCmdK}
-              aria-label="Open command palette"
+              aria-label="⌘K, search and commands"
+              data-cmdk
               data-tip="search"
               data-tip-keys="mod k"
               className="u-link font-mono-code hidden cursor-pointer text-[12px] sm:inline-block"

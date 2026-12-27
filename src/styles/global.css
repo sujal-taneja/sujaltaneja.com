@@ -441,9 +441,10 @@ a[aria-current="page"] > .nav-link-inner {
   background-color: var(--mantle) !important;
 }
 
+/* catppuccin's light code colors are too pale to read, so none is lighter than this */
 [data-theme="latte"] .astro-code,
 [data-theme="latte"] .astro-code span {
-  color: var(--shiki-latte) !important;
+  color: oklch(from var(--shiki-latte) min(l, 0.5) c h) !important;
   background-color: var(--mantle) !important;
 }
 
@@ -1120,7 +1121,7 @@ html.blueprint-mode :is([data-morph-image], main canvas, main figure img, .fan-c
 
   html[data-theme] .astro-code,
   html[data-theme] .astro-code span {
-    color: var(--shiki-latte) !important;
+    color: oklch(from var(--shiki-latte) min(l, 0.5) c h) !important;
   }
 
   .prose-body :is(pre, figure, blockquote, img) {
