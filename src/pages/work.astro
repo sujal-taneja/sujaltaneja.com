@@ -11,9 +11,9 @@ const METRICS = [
   '300+ static-analysis issues',
 ];
 
-// the ruler over the picture, with the month Task Management came out
+// the ruler, with the two days that mattered where they are in it
 const MONTHS = ['jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const LAUNCHED = 'oct';
+const MARKED = ['sep', 'oct'];
 
 function splitHighlight(text: string, phrase?: string) {
   if (!phrase) return { before: text, match: '', after: '' };
@@ -37,48 +37,56 @@ function splitHighlight(text: string, phrase?: string) {
         <p class="txt">{job.summary}</p>
       </div>
 
-      <div class="ruler">
+      <div class="time">
         <p class="sr-only">{job.period}</p>
-        <ol aria-hidden="true">
+        <ol class="ruler" aria-hidden="true">
           {MONTHS.map((month) => (
-            <li class:list={[month === LAUNCHED && 'out']}>{month}</li>
+            <li class:list={[MARKED.includes(month) && 'on']}>{month}</li>
           ))}
         </ol>
-        <svg class="lead-line" viewBox="0 0 87 56" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M0 0 L38 56 H75" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" /></svg>
+        <div class="event shown">
+          <p class="when">Shown in September</p>
+          <p class="big big-small">Autodesk University</p>
+        </div>
+        <div class="event launch">
+          <p class="when">Launched in October</p>
+          <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="big big-small">Introducing Task Management for <span class="whitespace-nowrap">Fusion <span class="arrow-nudge">↗</span></span></a>
+          {job.launch.text && <p class="quote">&ldquo;{job.launch.text}&rdquo;</p>}
+          <p class="meta">{job.launch.source}</p>
+        </div>
       </div>
 
-      <div class="launch">
-        <p class="meta">{job.launch.meta}</p>
-        <a href={job.linkHref} target="_blank" rel="noopener noreferrer" class="big big-line">Introducing Task Management for <span class="whitespace-nowrap">Fusion <span class="arrow-nudge">↗</span></span></a>
-        {job.launch.text && <p class="quote">&ldquo;{job.launch.text}&rdquo;</p>}
-        <p class="meta">{job.launch.source}</p>
+      <div class="made">
+        <a
+          href="/previews/fusion-kanban.webp"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-astro-prefetch="false"
+          data-zoom
+          class="board on-paper cursor-zoom-in"
+        >
+          <img
+            src="/previews/fusion-kanban.webp"
+            alt="Autodesk Fusion Task Management Kanban board with Backlog, To do, In progress, and Done columns"
+            width={848}
+            height={550}
+            decoding="async"
+          />
+        </a>
+        <p class="stack" aria-label="Tech stack">{job.stack.join(', ')}</p>
       </div>
 
-      <a
-        href="/previews/fusion-kanban.webp"
-        target="_blank"
-        rel="noopener noreferrer"
-        data-astro-prefetch="false"
-        data-zoom
-        class="board on-paper cursor-zoom-in"
-      >
-        <img
-          src="/previews/fusion-kanban.webp"
-          alt="Autodesk Fusion Task Management Kanban board with Backlog, To do, In progress, and Done columns"
-          width={848}
-          height={550}
-          decoding="async"
-        />
-      </a>
-
-      <p class="stack" aria-label="Tech stack">{job.stack.join(', ')}</p>
-
-      <ul class="marks">
+      <ol class="marks">
         {job.highlights.map((text, i) => {
           const { before, match, after } = splitHighlight(text, METRICS[i]);
-          return <li class="txt">{before}{match && <strong>{match}</strong>}{after}</li>;
+          return (
+            <li>
+              <span class="num" aria-hidden="true">{i + 1}</span>
+              <p class="txt">{before}{match && <strong>{match}</strong>}{after}</p>
+            </li>
+          );
         })}
-      </ul>
+      </ol>
     </section>
   ))}
 
@@ -93,13 +101,12 @@ function splitHighlight(text: string, phrase?: string) {
     font-weight: 600;
   }
   .job {
-    --gap: max(30px, 44 * var(--u));
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     margin-top: max(18px, 26 * var(--u));
   }
   .company {
-    margin-left: -0.05em;
+    margin-left: -0.018em;
     color: var(--accent);
     font-size: min(21.4vw, 200px);
   }
@@ -111,27 +118,30 @@ function splitHighlight(text: string, phrase?: string) {
   }
 
   /* a dimension line as long as the internship */
-  .ruler {
+  .time {
+    --shown: calc(100% * 2.5 / 6);
+    --launched: calc(100% * 3.7 / 6);
     position: relative;
-    margin-top: 34px;
+    margin-top: 44px;
   }
-  .ruler ol {
+  .ruler {
     --c: var(--ink);
+    position: relative;
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     margin: 0;
     border-inline: 2px solid var(--c);
     padding: 0;
     background:
-      conic-gradient(from 67deg at 0 50%, var(--c) 46deg, transparent 0) 0 0 / 14px 12px no-repeat,
-      conic-gradient(from 247deg at 100% 50%, var(--c) 46deg, transparent 0) 100% 0 / 14px 12px no-repeat,
-      linear-gradient(var(--c), var(--c)) 0 5px / 100% 2px no-repeat;
+      conic-gradient(from 67deg at 0 50%, var(--c) 46deg, transparent 0) 0 100% / 14px 12px no-repeat,
+      conic-gradient(from 247deg at 100% 50%, var(--c) 46deg, transparent 0) 100% 100% / 14px 12px no-repeat,
+      linear-gradient(var(--c), var(--c)) 0 calc(100% - 5px) / 100% 2px no-repeat;
     list-style: none;
   }
   .ruler li {
     position: relative;
-    padding: 16px 0 0 10px;
-    color: var(--ink);
+    padding: 0 0 18px 10px;
+    color: var(--sec);
     font-size: var(--t-sm);
     font-weight: 600;
     line-height: 1.2;
@@ -141,34 +151,41 @@ function splitHighlight(text: string, phrase?: string) {
     content: '';
     position: absolute;
     left: -1px;
-    top: 0;
+    bottom: 0;
     width: 2px;
     height: 12px;
     background: var(--ink);
   }
-  .ruler .out {
+  .ruler .on {
     color: var(--accent);
   }
-  .ruler .out::after {
+  .ruler::before,
+  .ruler::after {
     content: '';
     position: absolute;
-    left: 50%;
-    top: 0;
+    left: var(--shown);
+    bottom: 0;
     width: 12px;
     height: 12px;
     border-radius: 50%;
     background: var(--accent);
     translate: -50%;
   }
-  .lead-line {
-    display: none;
+  .ruler::after {
+    left: var(--launched);
   }
 
-  .launch {
+  .event {
     margin-top: 26px;
   }
-  .launch p {
+  .event p {
     margin: 0;
+  }
+  .event .when {
+    margin-bottom: 8px;
+    color: var(--accent);
+    font-size: var(--t-sm);
+    font-weight: 600;
   }
   .meta {
     color: var(--sec);
@@ -176,20 +193,17 @@ function splitHighlight(text: string, phrase?: string) {
     font-weight: 500;
     line-height: 1.4;
   }
-  .launch .big-line {
+  .launch .big {
     display: block;
-    margin-block: 10px 14px;
-    color: var(--ink);
-    font-size: var(--t-2xl);
-    line-height: 1.12;
     text-decoration: none;
     transition: color 160ms ease;
   }
-  .launch .big-line:hover,
+  .launch .big:hover,
   .launch .arrow-nudge {
     color: var(--accent);
   }
-  .quote {
+  .launch .quote {
+    margin-top: 12px;
     color: var(--ink);
     font-size: var(--t-md);
     line-height: 1.5;
@@ -198,29 +212,18 @@ function splitHighlight(text: string, phrase?: string) {
     margin-top: 2px;
   }
 
+  .made {
+    margin-top: 44px;
+  }
   .board {
     display: block;
-    align-self: start;
     overflow: hidden;
-    margin-top: 28px;
     border-radius: var(--round);
   }
   .board img {
     display: block;
     width: 100%;
     height: auto;
-  }
-
-  .marks {
-    display: grid;
-    gap: 24px;
-    margin: 40px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .marks strong {
-    color: var(--ink);
-    font-weight: 600;
   }
   .stack {
     margin: 14px 0 0;
@@ -229,7 +232,30 @@ function splitHighlight(text: string, phrase?: string) {
     font-weight: 500;
   }
 
-  /* the words stand in one column at the right, the picture is as wide as on home, so coming from there it stays */
+  .marks {
+    display: grid;
+    gap: 26px;
+    margin: 44px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .marks li {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .num {
+    color: var(--accent);
+    font-size: var(--t-xl);
+    font-weight: 700;
+    /* on the first line of the words beside it */
+    line-height: calc(1.6 * var(--t-md));
+  }
+  .marks strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* the picture is as wide as on home, so coming from there it stays. The words stand in the column beside it */
   @media (min-width: 900px) {
     .job {
       grid-template-columns: calc(848 * var(--u)) minmax(0, 1fr);
@@ -242,42 +268,56 @@ function splitHighlight(text: string, phrase?: string) {
       align-self: end;
       margin: 0 0 calc(6 * var(--u));
     }
+    .time {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: calc(100% * 2.5 / 6) calc(100% * 1.2 / 6) minmax(0, 1fr);
+      margin-top: calc(72 * var(--u));
+    }
     .ruler {
       grid-column: 1 / -1;
-      margin-top: calc(40 * var(--u));
+    }
+    /* each one hangs on a line from its day, and the words of the launch start where the column under them does */
+    .event {
+      margin: -6px 0 0 -1px;
+      border-left: 2px solid var(--accent);
+      padding: calc(40 * var(--u)) 0 0 calc(39.7 * var(--u) - 1px);
+    }
+    .shown {
+      grid-column: 2;
+      align-self: start;
     }
     .launch {
-      grid-area: 3 / 2;
-      margin-top: var(--gap);
+      grid-column: 3;
     }
-    .board {
-      grid-area: 3 / 1;
-      margin-top: var(--gap);
-    }
-    /* from the month down to what came out in it */
-    .lead-line {
-      display: block;
-      position: absolute;
-      left: calc(100% * 3.5 / 6);
-      top: 6px;
-      width: calc(87 * var(--u));
-      height: calc(100% - 6px + var(--gap) + 10px);
-      color: var(--accent);
+    .made,
+    .marks {
+      margin-top: calc(100 * var(--u));
     }
     .marks {
+      align-content: space-between;
+      gap: 22px;
+    }
+  }
+  /* too narrow for the points beside the picture, so they go under it, two by two */
+  @media (min-width: 900px) and (max-width: 1239px) {
+    .event .big {
+      font-size: var(--t-xl);
+    }
+    .event .when {
+      font-size: var(--t-xs);
+    }
+    .shown {
+      padding-left: 16px;
+    }
+    .made,
+    .marks {
       grid-column: 1 / -1;
+    }
+    .marks {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: max(28px, 40 * var(--u)) calc(60 * var(--u));
-      margin-top: max(48px, 72 * var(--u));
-    }
-    .marks li {
-      max-width: 36em;
-    }
-    /* in the corner beside the picture, where a drawing says what it is made of */
-    .stack {
-      grid-area: 3 / 2;
-      align-self: end;
-      margin: 0;
+      gap: 32px calc(60 * var(--u));
+      margin-top: 48px;
     }
   }
 </style>
