@@ -2,10 +2,11 @@
 // Stops: [mobile top] -> Cube -> Work (and Work bottom on short phones) -> Project 1..3 -> Notes/Radio/Footer.
 // Fixes:
 // - Never hijacks Space on focused buttons/links/summary, never scrolls behind open modals
-// - Handles BOTH discrete notched mouse wheels (without deadlocking) and two-finger trackpad inertia tails
+// - One notch of a mouse wheel or one swipe is one stop, also when the next one comes before the page has arrived (wheel-gestures.ts)
 // - Respects pinch-zoom, horizontal RadioStrip drags ([data-strip]/[data-dial]) and sideways drags of the cube
 // - Supports Home/End even mid-animation, guards held ArrowDown/Up repeats, and renders a subtle CAD step rail on desktop.
 import { TOP, stopAt } from './pinned';
+import { wheelGestures } from './wheel-gestures';
 
 interface StopDef {
   y: number;
@@ -177,21 +178,11 @@ export function initHomeSteps(): void {
       } else {
         animating = false;
         targetIndex = -1;
-        lockedUntil = Math.max(lockedUntil, performance.now() + 110);
         renderRail();
       }
     };
     animRaf = requestAnimationFrame(tick);
   };
-
-  // Cooldown + trackpad inertia-tail filter + discrete mouse-wheel support
-  let lockedUntil = 0;
-  let lastWheelTs = 0;
-  let lastAbsDelta = 0;
-  let wheelAcc = 0;
-  let wheelAccDir = 0;
-  let gestureConsumed = false;
-  let gestureQuietTimer = 0;
 
   const step = (dir: 1 | -1): boolean => {
     const stops = getStops();
@@ -224,9 +215,10 @@ export function initHomeSteps(): void {
   };
 
   // ---- Wheel / Two-finger Trackpad ----
+  const gesture = wheelGestures();
   window.addEventListener(
     'wheel',
-    (e: WheelEvent) => {
+    (e: WheelEvent & { wheelDeltaY?: number }) => {
       if (!isPinnedActive() || e.ctrlKey || isIgnoredTarget(e.target)) return;
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.15) return;
 
@@ -242,46 +234,9 @@ export function initHomeSteps(): void {
 
       e.preventDefault();
 
-      const now = performance.now();
-      const gap = now - lastWheelTs;
-      const absD = Math.abs(dy);
-
-      clearTimeout(gestureQuietTimer);
-      const resetDelay = Math.max(140, lockedUntil - now + 60);
-      gestureQuietTimer = window.setTimeout(() => {
-        gestureConsumed = false;
-        wheelAcc = 0;
-        wheelAccDir = 0;
-        lastAbsDelta = 0;
-      }, resetDelay);
-
-      // Recognize: (1) direction reversal, (2) discrete notched mouse wheel click, (3) soft or hard new scroll impulse
-      const reversed = !animating && wheelAccDir !== 0 && dir !== wheelAccDir;
-      const discreteWheel =
-        !animating &&
-        now >= lockedUntil &&
-        (e.deltaMode !== 0 || (absD >= 72 && gap >= 40 && absD >= lastAbsDelta * 0.9));
-      const reaccelerated = !animating && now >= lockedUntil && absD > Math.max(18, lastAbsDelta * 1.7) && gap > 30;
-
-      if (reversed || discreteWheel || reaccelerated) {
-        gestureConsumed = false;
-        wheelAcc = 0;
-      }
-
-      lastWheelTs = now;
-      lastAbsDelta = absD;
-
-      if (animating || gestureConsumed || now < lockedUntil) return;
-
-      wheelAccDir = dir;
-      wheelAcc += dy;
-
-      if (Math.abs(wheelAcc) >= 12) {
-        gestureConsumed = true;
-        wheelAcc = 0;
-        lockedUntil = now + 420;
-        step(dir);
-      }
+      // A trackpad says three times its pixels here, a wheel 120 for a notch. Firefox counts a wheel in lines
+      const notch = e.deltaMode !== 0 || Boolean(e.wheelDeltaY && e.wheelDeltaY % 120 === 0 && Math.abs(e.wheelDeltaY) !== Math.abs(e.deltaY) * 3);
+      if (gesture({ dy, at: e.timeStamp, notch })) step(dir);
     },
     { passive: false, signal }
   );
@@ -292,7 +247,6 @@ export function initHomeSteps(): void {
   let touchActive = false;
   let touchHandled = false;
   let touchDecidedVertical = false;
-  let touchLockedUntil = 0;
 
   const resetTouch = () => {
     touchActive = false;
@@ -351,10 +305,8 @@ export function initHomeSteps(): void {
 
       e.preventDefault();
 
-      const now = performance.now();
-      if (!touchHandled && !animating && now >= touchLockedUntil && Math.abs(dy) >= 34) {
+      if (!touchHandled && Math.abs(dy) >= 34) {
         touchHandled = true;
-        touchLockedUntil = now + 520;
         step(dir);
       }
     },
@@ -425,7 +377,6 @@ export function initHomeSteps(): void {
     'astro:before-swap',
     () => {
       stopAnim();
-      clearTimeout(gestureQuietTimer);
       rail.remove();
       gone.abort();
     },
