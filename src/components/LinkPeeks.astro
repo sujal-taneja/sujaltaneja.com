@@ -1,5 +1,5 @@
 ---
-// A small scene shown in the empty space right of the about text while a link with data-peek is hovered.
+// A small scene shown in the empty space under the about text while a link with data-peek is hovered.
 // Decorative only: hidden on touch and narrow screens, where the links just work as links.
 // Every shape's base style is its final state; animations only describe how it gets there.
 const PAW =
@@ -40,13 +40,13 @@ const prints = [0, 1, 2, 3, 4].map((i) => [14 + i * 21, i % 2 ? 44 : 62]);
   .peeks {
     display: none;
   }
-  @media (min-width: 1390px) {
+  @media (min-width: 900px) {
     .peeks {
       display: block;
       position: absolute;
-      left: calc(100% + 22px);
-      top: var(--y, 0px);
-      width: 248px;
+      left: var(--x, 0px);
+      top: calc(100% + 6px);
+      width: 210px;
       pointer-events: none;
     }
   }
@@ -108,12 +108,15 @@ const prints = [0, 1, 2, 3, 4].map((i) => [14 + i * 21, i % 2 ? 44 : 62]);
     const show = (link?: HTMLElement) => {
       clearTimeout(timer);
       for (const card of cards) {
-        const on = card.dataset.peekCard === link?.dataset.peek;
+        // only where nothing else is: a long text or an open shelf takes that room
+        const room = root.closest('.cols')!.getBoundingClientRect().bottom + 40 - root.getBoundingClientRect().bottom;
+        const on = card.dataset.peekCard === link?.dataset.peek && room >= card.offsetHeight + 6;
         card.toggleAttribute('data-on', on);
         if (!on || !link) continue;
-        // start beside the link, but never hang below the text, where the next divider is
-        const beside = link.getBoundingClientRect().top - root.getBoundingClientRect().top - 24;
-        peeks.style.setProperty('--y', `${Math.min(beside, root.offsetHeight - card.offsetHeight)}px`);
+        // under the link, with the paw below it
+        const [at, text] = [link.getBoundingClientRect(), root.getBoundingClientRect()];
+        const x = at.left + at.width / 2 - text.left - peeks.offsetWidth * 0.72;
+        peeks.style.setProperty('--x', `${Math.max(0, Math.min(x, text.width - peeks.offsetWidth))}px`);
       }
     };
     for (const link of root.querySelectorAll<HTMLElement>('a[data-peek]')) {
