@@ -6,11 +6,11 @@ const { big = false } = Astro.props as { big?: boolean };
 const outside = { target: '_blank', rel: 'noopener noreferrer' };
 ---
 <div class:list={['contact', big ? 'is-big' : 'is-small']}>
-  <a href={site.resume} {...outside} data-astro-prefetch="false" class="resume">resume.pdf</a>
-  <a href={site.github} {...outside}>github <span class="arrow-nudge">↗</span></a>
-  <a href={site.linkedin} {...outside}>linkedin <span class="arrow-nudge">↗</span></a>
-  <button type="button" data-copy-email={site.email} data-tip={`copy ${site.email}`} aria-description={`copies ${site.email}`}><span data-copy-label>email</span></button>
-  {big && <a href="/tldr">one-pager <span class="arrow-right-nudge">→</span></a>}
+  <a href={site.resume} {...outside} data-astro-prefetch="false" class="resume"><span class:list={[big && 'line-up']}>resume.pdf</span></a>
+  <a href={site.github} {...outside} class:list={[big && 'line-up']}>github <span class="arrow-nudge">↗</span></a>
+  <a href={site.linkedin} {...outside} class:list={[big && 'line-up']}>linkedin <span class="arrow-nudge">↗</span></a>
+  <button type="button" class:list={[big && 'line-up']} data-copy-email={site.email} data-tip={`copy ${site.email}`} aria-description={`copies ${site.email}`}><span data-copy-label>email</span></button>
+  {big && <a href="/tldr" class="line-up">one-pager <span class="arrow-right-nudge">→</span></a>}
 </div>
 
 <style>

@@ -36,7 +36,7 @@ const job = site.experience[0];
         <DateLine text={job.period} />
       </div>
       <div class="words" data-whole="/work">
-        <h3 class="big big-head"><a href="/work">{job.company}</a></h3>
+        <h3 class="big big-head"><a href="/work" class="line-up">{job.company}</a></h3>
         <p class="lead">{job.role}, {job.team}</p>
         <p class="txt">
           I was on the team that took{' '}
@@ -58,7 +58,7 @@ const job = site.experience[0];
     </div>
     {notes.map((note) => (
       <a href={`/notes/${note.id}`} class="group note">
-        <h3 class="big big-line">{note.data.title}</h3>
+        <h3 class="big big-line line-up">{note.data.title}</h3>
         <p class="links">
           <span>read <span class="arrow-right-nudge">→</span></span>
         </p>

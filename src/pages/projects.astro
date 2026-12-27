@@ -4,7 +4,8 @@ import Base from '../layouts/Base.astro';
 import DrawingPreview from '../components/DrawingPreview';
 import PawCard from '../components/PawCard.astro';
 import XChatSplit from '../components/XChatSplit';
-import { PROJECT_COLOR, statusLabel } from '../scripts/project-look';
+import { PROJECT_COLOR } from '../scripts/project-look';
+import site from '../content/site.json';
 
 const [first, ...others] = (await getCollection('projects'))
   .sort((a, b) => a.data.order - b.data.order)
@@ -14,7 +15,7 @@ const [first, ...others] = (await getCollection('projects'))
     href: `/projects/${id}`,
     color: PROJECT_COLOR[data.previewType],
     words: data.plain ?? data.summary,
-    state: data.status === 'wip' ? 'in progress' : data.status === 'upcoming' ? 'up next, not built yet' : statusLabel(data),
+    state: data.status === 'wip' ? 'in progress' : 'up next, not built yet',
   }));
 ---
 <Base title="projects" description="Things Sujal Taneja has built or is working on.">
@@ -23,11 +24,10 @@ const [first, ...others] = (await getCollection('projects'))
   <ul>
     <li class="group first sheet-cols" data-whole={first.href} style={`--project:${first.color}`}>
       <div>
-        <h2 class="title"><a href={first.href}>{first.title}</a></h2>
+        <h2 class="title"><a href={first.href} class="line-up">{first.title}</a></h2>
         <p class="lead">{first.words}</p>
         <p class="small">{first.stack.join(', ')}</p>
         <p class="links">
-          <span class="state">{first.state}</span>
           <a href={first.href} class="u-link" tabindex="-1" aria-hidden="true">open <span class="arrow-right-nudge">→</span></a>
         </p>
       </div>
@@ -48,12 +48,26 @@ const [first, ...others] = (await getCollection('projects'))
             {p.state}
           </div>
         )}
-        <h2 class="big big-small"><a href={p.href}>{p.title}</a></h2>
+        <h2 class="big big-small"><a href={p.href} class="line-up">{p.title}</a></h2>
         <p class="txt">{p.words}</p>
-        {p.status === 'shipped' && <p class="small">{p.state}</p>}
+        {p.status === 'shipped' && <p class="small">{p.stack.slice(0, 3).join(', ')}</p>}
       </li>
     ))}
   </ul>
+
+  <section class="others" id="open-source">
+    <h2 class="big big-small">open source</h2>
+    <p class="txt">pull requests i sent to other projects.</p>
+    <div class="pulls">
+      {site.contributions.map((c) => (
+        <a href={c.href} target="_blank" rel="noopener noreferrer" class="pull">
+          <span class="repo"><span class="line-up">{c.repo}</span> <span class="arrow-nudge">↗</span></span>
+          <span class="small">{c.state}</span>
+          <span class="txt">{c.words}</span>
+        </a>
+      ))}
+    </div>
+  </section>
 </Base>
 
 <script>
@@ -132,6 +146,38 @@ const [first, ...others] = (await getCollection('projects'))
     border: 2px dashed var(--line-strong);
   }
 
+  .others {
+    margin-top: 64px;
+    scroll-margin-top: 84px;
+  }
+  .others h2 {
+    margin: 0;
+  }
+  .others p {
+    margin: 4px 0 0;
+  }
+  .pulls {
+    display: grid;
+    gap: 28px calc(40 * var(--u));
+    margin-top: 22px;
+  }
+  .pull {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 4px 14px;
+    text-decoration: none;
+  }
+  .pull .txt {
+    grid-column: 1 / -1;
+    max-width: 34em;
+  }
+  .repo {
+    color: var(--accent);
+    font-size: var(--t-md);
+    font-weight: 600;
+  }
+
   @media (max-width: 639px) {
     .planned {
       aspect-ratio: 16 / 4;
@@ -146,6 +192,9 @@ const [first, ...others] = (await getCollection('projects'))
     }
   }
   @media (min-width: 900px) {
+    .pulls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .first {
       margin-top: 14px;
     }

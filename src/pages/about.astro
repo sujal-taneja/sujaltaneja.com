@@ -11,16 +11,16 @@ import site from '../content/site.json';
 
   <div class="cols">
     <div>
-      <p class="title">Hey, I'm Sujal <img src="/avatar.webp" alt="" width={256} height={256} class="face" /></p>
+      <p class="title">Hey, I'm Sujal</p>
       <p class="lead intro">CS student graduating in 2027. I work on products, backends and AI.</p>
       <h2 class="label">lately</h2>
       <div class="lately txt">
         <LinkPeeks />
         <p>
-          I just spent six months as an <a href="/work" class="prose-link">intern at Autodesk, on Fusion</a>. I worked on Kanban and inline editing for Task Management in React and TypeScript, did the GraphQL behind them, and added telemetry to the C++ desktop client. Task Management launched in October and had 1,000+ users in its first four weeks.
+          I just spent six months as an <a href="/work" class="prose-link">intern at Autodesk, on Fusion</a>. I worked on Task Management in React and TypeScript, and it launched in October.
         </p>
         <p>
-          Most of my free time goes into <a href="/projects/tardi" class="prose-link">tardi</a>, a durable workflow engine on Postgres. I'm also reading DDIA, and now and then I send a fix to <a href="/projects/catppuccin-x-chat" class="prose-link">Catppuccin</a> or another open-source tool I use every day.
+          Most of my free time goes into <a href="/projects/tardi" class="prose-link">tardi</a>, a durable workflow engine on Postgres. I'm also reading DDIA, and now and then I send a fix to <a href="/projects/catppuccin-x-chat" class="prose-link">Catppuccin</a> or <a href="/projects#open-source" class="prose-link">another open-source tool</a> I use every day.
         </p>
         <LibraryShelf>
           <p>
@@ -66,14 +66,6 @@ import site from '../content/site.json';
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 44px calc(60 * var(--u));
-  }
-  /* on the line of the letters, as high as the capital */
-  .face {
-    display: inline-block;
-    width: 0.76em;
-    height: auto;
-    border-radius: 22%;
-    vertical-align: -0.02em;
   }
   .intro {
     margin-top: 12px;
@@ -136,16 +128,9 @@ import site from '../content/site.json';
     color: var(--ink);
     font-size: var(--t-xl);
     line-height: 1.2;
-    transition: opacity 120ms ease;
   }
   .library-band {
     margin-top: 40px;
-  }
-  /* the drawing next to the link comes up in the same place */
-  @media (hover: hover) and (min-width: 1390px) {
-    .cols:has([data-peek]:hover) .thanks {
-      opacity: 0;
-    }
   }
   .heart {
     display: inline-block;

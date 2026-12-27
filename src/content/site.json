@@ -23,7 +23,7 @@
       "role": "Software Development Intern",
       "team": "Fusion",
       "period": "jul - dec 2026",
-      "summary": "I was on the team behind Task Management, which is part of Fusion's product lifecycle management (PLM) on desktop and web.",
+      "summary": "I was on the team behind Task Management, as part of Fusion's product lifecycle management (PLM). It's available on desktop, on the web and in Autodesk Assistant.",
       "linkLabel": "Task Management",
       "linkHref": "https://www.autodesk.com/products/fusion-360/blog/task-management-fusion/",
       "stack": ["TypeScript", "React", "Zustand", "GraphQL", "Node.js", "C++"],
@@ -40,6 +40,22 @@
       }
     }
   ],
+  "contributions": [
+    {
+      "repo": "catppuccin/userstyles",
+      "title": "fix x-web toast and media overlay contrast",
+      "words": "Two contrast problems in Catppuccin's theme for X: the toasts, and the dark buttons on images.",
+      "state": "merged",
+      "href": "https://github.com/catppuccin/userstyles/pull/2400"
+    },
+    {
+      "repo": "mihonapp/mihon",
+      "title": "skip filtered chapters when resuming from History",
+      "words": "In this manga reader, History opened the next chapter even when you had hidden it. With this it goes to the next one you can see.",
+      "state": "open",
+      "href": "https://github.com/mihonapp/mihon/pull/4492"
+    }
+  ],
   "education": {
     "school": "Chitkara University",
     "degree": "B.E. Computer Science and Engineering",
@@ -49,7 +65,7 @@
   "about": {
     "intro": "Hey, I'm Sujal, a CS student graduating in 2027. I work on products, backends and AI.",
     "paragraphs": [
-      "I just spent six months as an intern at Autodesk, on Fusion. I worked on Kanban and inline editing for Task Management in React and TypeScript, did the GraphQL behind them, and added telemetry to the C++ desktop client. Task Management launched in October and had 1,000+ users in its first four weeks.",
+      "I just spent six months as an intern at Autodesk, on Fusion. I worked on Task Management in React and TypeScript, and it launched in October.",
       "Most of my free time goes into tardi, a durable workflow engine on Postgres. I'm also reading DDIA, and now and then I send a fix to Catppuccin or another open-source tool I use every day.",
       "When I'm not coding I'm reading manhwas, watching movies, playing with my nephews, changing something in my Linux setup or messing with a Rubik's cube."
     ],

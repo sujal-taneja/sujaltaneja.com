@@ -374,6 +374,18 @@ html:is(.blueprint-mode, [data-theme="blue"]) {
   text-decoration-color: var(--accent);
 }
 
+/* The words of any other link. Where the link holds more than words, or a whole card opens it, only its name has this */
+.line-up {
+  text-decoration: underline transparent max(1.5px, 0.05em) !important;
+  text-underline-offset: max(4px, 0.16em) !important;
+}
+@media (hover: hover) {
+  :is(a, button).line-up:hover,
+  :is(a, .group, [data-whole]):hover .line-up {
+    text-decoration-color: var(--accent) !important;
+  }
+}
+
 /* Animated left-to-right underline strictly on navbar links */
 .nav-link-inner {
   text-decoration: none;

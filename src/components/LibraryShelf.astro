@@ -28,7 +28,7 @@ const shelves = Object.entries(library).map(([key, items]) => ({
                   decoding="async"
                   class:list={['shelf-cover', square && 'is-square']}
                 />
-                <span class="shelf-title" data-tip={item.title} data-tip-cut>{item.title}</span>
+                <span class="shelf-title line-up" data-tip={item.title} data-tip-cut>{item.title}</span>
                 {square && <span class="shelf-by" data-tip={item.by} data-tip-cut>{item.by}</span>}
               </a>
             </li>
@@ -36,12 +36,12 @@ const shelves = Object.entries(library).map(([key, items]) => ({
         </ul>
         {key === 'manhwas' && (
           <p class="shelf-more">
-            need a weekend read? <a href="/library">more in my library <span class="arrow" aria-hidden="true">→</span></a>
+            need a weekend read? <a href="/library" class="line-up">more in my library <span class="arrow" aria-hidden="true">→</span></a>
           </p>
         )}
         {key === 'music' && (
           <p class="shelf-more">
-            want to hear more? <a href="/radio">tune in to suzie radio <span class="arrow" aria-hidden="true">→</span></a>
+            want to hear more? <a href="/radio" class="line-up">tune in to suzie radio <span class="arrow" aria-hidden="true">→</span></a>
           </p>
         )}
       </div>

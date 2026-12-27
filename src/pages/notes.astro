@@ -15,7 +15,7 @@ const [newest, ...older] = (await getCollection('notes'))
   </header>
 
   <a href={`/notes/${newest.id}`} class="group note newest">
-    <h2 class="title">{newest.data.title}</h2>
+    <h2 class="title line-up">{newest.data.title}</h2>
     <div class="sheet-cols">
       {newest.data.cover && (
         <div data-morph-image={newest.id} class="cover">
@@ -40,7 +40,7 @@ const [newest, ...older] = (await getCollection('notes'))
         <li>
           <a href={`/notes/${note.id}`} class="group note">
             <p class="facts">{noteFacts(note.data)}</p>
-            <h2 class="big big-small">{note.data.title}</h2>
+            <h2 class="big big-small line-up">{note.data.title}</h2>
           </a>
         </li>
       ))}

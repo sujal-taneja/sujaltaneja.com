@@ -44,7 +44,7 @@ const heroClip = project.data.previewType === 'isthatcat' ? '/previews/isthatcat
     <header class="top">
       <h1 class="big big-page" style={`color:${PROJECT_COLOR[project.data.previewType]}`}>{project.data.title}</h1>
       <p class="lead">{project.data.summary}</p>
-      <p class="small"><span class="status">{statusLabel(project.data)}</span> {project.data.stack.join(', ')}</p>
+      <p class="small">{statusLabel(project.data) && <span class="status">{statusLabel(project.data)}</span>} {project.data.stack.join(', ')}</p>
       {links.length > 0 && (
         <div class="links">
           {links.map((l) => (

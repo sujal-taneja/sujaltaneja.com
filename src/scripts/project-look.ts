@@ -9,6 +9,6 @@ export const PROJECT_COLOR: Record<PreviewType, string> = {
   meow: 'var(--meow)',
 };
 
-/** How far it is, in words */
-export const statusLabel = ({ status, year }: { status: 'shipped' | 'wip' | 'upcoming'; year: string }) =>
-  status === 'wip' ? 'building' : status === 'upcoming' ? 'up next' : `finished ${year}`;
+/** How far it is, in words. What is finished doesn't need any */
+export const statusLabel = ({ status }: { status: 'shipped' | 'wip' | 'upcoming' }) =>
+  status === 'wip' ? 'building' : status === 'upcoming' ? 'up next' : '';

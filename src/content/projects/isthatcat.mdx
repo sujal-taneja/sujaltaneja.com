@@ -1,12 +1,12 @@
 ---
 title: "isthatcat"
 order: 1
-summary: "Play skribbl.io from your terminal, in the same room as friends in a browser."
+summary: "Play skribbl.io without leaving your terminal, in the same rooms as people in a browser."
 category: "oss"
 year: "2026"
 status: "shipped"
 featured: true
-stack: ["JavaScript", "Node.js", "Kitty graphics protocol"]
+stack: ["TypeScript", "Node.js", "Socket.IO"]
 previewType: "isthatcat"
 accent: "#fab387"
 caption: "Same room: the terminal on the left, the skribbl.io website on the right. Sped up, and the browser side was scripted for the demo."
@@ -16,8 +16,20 @@ links:
 
 ## overview
 
-An unofficial skribbl.io client that runs in the terminal. You can guess, chat, draw with the mouse, and host private rooms, with friends playing on the normal website.
+An unofficial [skribbl.io](https://skribbl.io) client for the terminal. You can guess, chat, draw with the mouse, join a friend's room or host your own. The others can just play on the normal website.
 
-The drawing is kept as an 800×600 canvas in memory. Kitty and Ghostty show it as a real image through the kitty graphics protocol. Other truecolor terminals get half-block characters, with the canvas averaged down so thin lines fade instead of vanishing.
+```bash
+npx github:sujal-taneja/isthatcat
+```
 
-It's for playing by hand: no bots, no auto-guessing, no auto-drawing. Networking is by [skribbler](https://github.com/Skribblers/skribbler), and it isn't affiliated with skribbl.io.
+That opens the home screen. It needs Node 22.18 or newer, on Linux or macOS.
+
+## how it works
+
+Your own strokes show up instantly and are sent in small batches. Guesses wait for the server, since it decides who's right. The drawing is kept as a list of strokes, so undo replays everything except the last one.
+
+Kitty and Ghostty show the canvas as a real image, and the mouse is read in pixels there, so lines stay smooth. Other truecolor terminals get colored blocks, averaged down from the 800×600 canvas so that thin lines fade instead of vanishing.
+
+It's written in TypeScript, and `socket.io-client` is the only dependency it runs on. [skribbler](https://github.com/Skribblers/skribbler) showed me how skribbl.io's connection works.
+
+It's for playing by hand: no bots, no auto-guessing, no auto-drawing. It isn't affiliated with skribbl.io.

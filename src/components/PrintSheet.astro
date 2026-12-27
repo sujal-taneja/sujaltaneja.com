@@ -34,7 +34,7 @@ const contact = [
       <p class="lead">{site.headline}</p>
       <p>{school.degree} at {school.school}, graduating in {school.graduating}, {school.grade}</p>
       <p>Looking for new-grad software roles.</p>
-      <p class="contact">{contact.map(({ href, text }) => <a href={href} class="tap">{text}</a>)}</p>
+      <p class="contact">{contact.map(({ href, text }) => <a href={href} class="tap line-up">{text}</a>)}</p>
     </div>
     <img class="avatar" src="/avatar.webp" alt="" loading="lazy" />
   </header>
@@ -47,9 +47,10 @@ const contact = [
         <span>{job.period}</span>
       </div>
       <p>{job.role}</p>
+      <p class="about-job">{job.summary}</p>
       <ul>{job.highlights.map((line) => <li>{line}</li>)}</ul>
       <p class="launch">
-        <a href={job.linkHref}>Introducing Task Management for Fusion ↗</a>
+        <a href={job.linkHref} class="line-up">Introducing Task Management for Fusion ↗</a>
         <small>{job.launch.meta.replace(/^L/, 'l')}</small>
       </p>
     </div>
@@ -64,7 +65,7 @@ const contact = [
             {data.previewType === 'xchat' ? <XChatSplit size="thumb" /> : <img src={IMAGES[data.previewType]} alt="" loading="lazy" />}
           </div>
           <div>
-            <h3>{data.title} <small class:list={[!STATUS[data.status] && 'repo']}>{STATUS[data.status] ?? (data.links.github && bare(data.links.github))}</small></h3>
+            <h3><span class="line-up">{data.title}</span> <small class:list={[!STATUS[data.status] && 'repo']}>{STATUS[data.status] ?? (data.links.github && bare(data.links.github))}</small></h3>
             <p>{data.plain ?? data.summary}</p>
             <small>{data.stack.join(', ')}</small>
           </div>
@@ -72,9 +73,18 @@ const contact = [
       ))}
       {underway.length > 0 && (
         <p class="underway">
-          In progress: {underway.map(({ id, data }, i) => <>{i > 0 && ', '}<a href={`${screen ? '' : site.url}/projects/${id}`}>{data.title}</a> ({data.status === 'wip' ? 'building it now' : 'up next'})</>)}
+          In progress: {underway.map(({ id, data }, i) => <>{i > 0 && ', '}<a href={`${screen ? '' : site.url}/projects/${id}`} class="line-up">{data.title}</a> ({data.status === 'wip' ? 'building it now' : 'up next'})</>)}
         </p>
       )}
+    </div>
+  </section>
+
+  <section>
+    <h2>open source</h2>
+    <div class="pulls">
+      {site.contributions.map((c) => (
+        <p><a href={c.href} class="line-up">{c.repo}</a> <small>{c.state}</small><span class="words">{c.words}</span></p>
+      ))}
     </div>
   </section>
 
@@ -82,7 +92,7 @@ const contact = [
     <section>
       <h2>writing</h2>
       <a href={`${screen ? '' : site.url}/notes/${note.id}`}>
-        <h3>{note.data.title}</h3>
+        <h3 class="line-up">{note.data.title}</h3>
         <p>{note.data.summary}</p>
       </a>
     </section>
@@ -181,9 +191,6 @@ const contact = [
     color: var(--accent);
     text-decoration: none;
   }
-  .sheet.is-screen .contact a:hover {
-    text-decoration: underline;
-  }
   @media (min-width: 800px) {
     .sheet.is-screen .contact {
       gap: 0;
@@ -222,6 +229,21 @@ const contact = [
   .sheet.is-screen li {
     margin-top: 10px;
     padding-left: 2px;
+  }
+  .sheet.is-screen .about-job {
+    margin-top: 10px;
+  }
+  .sheet.is-screen .pulls {
+    display: grid;
+    gap: 16px;
+  }
+  .sheet.is-screen .pulls .words {
+    display: block;
+  }
+  .sheet.is-screen .pulls a,
+  .sheet.is-screen .underway a {
+    color: var(--ink);
+    font-weight: 600;
   }
   .sheet.is-screen .launch {
     margin-top: 18px;
@@ -419,6 +441,17 @@ const contact = [
       height: 100%;
       object-fit: cover;
       object-position: top;
+    }
+    /* one line on paper, where there is no room for more */
+    .pulls {
+      display: flex;
+      gap: 8mm;
+    }
+    .pulls a {
+      color: #111;
+    }
+    .pulls .words {
+      display: none;
     }
     .rest {
       margin-top: auto;

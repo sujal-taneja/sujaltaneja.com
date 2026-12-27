@@ -21,11 +21,11 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
     <ul>
       {projects.map((p, i) => (
         <li data-stop={i} data-on={i === 0} style={`--project: ${PROJECT_COLOR[p.previewType]}; --i: ${i};`}>
-          <a href={`/projects/${p.slug}`} class="big name" data-name>{nameOf(p)}</a>
+          <a href={`/projects/${p.slug}`} class="big name line-up" data-name>{nameOf(p)}</a>
           <div class="open"><div>
             <p class="txt">{p.plain ?? p.summary}</p>
             <p class="facts">
-              <span class="status">{statusLabel(p)}</span>
+              {statusLabel(p) && <span class="status">{statusLabel(p)}</span>}
               <span class="stack">{p.stack.slice(0, 3).join(', ')}</span>
               <a href={`/projects/${p.slug}`} tabindex="-1" aria-hidden="true" class="u-link">open <span class="arrow-right-nudge">→</span></a>
             </p>
