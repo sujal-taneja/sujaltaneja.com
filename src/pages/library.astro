@@ -23,10 +23,12 @@ const no = (i: number) => String(i).padStart(2, '0');
 ---
 <Base title="library" description={`${total} manhwas Sujal Taneja would tell you to read.`} image="/og-library.jpg">
   <header class="top-line">
-    <h1 class="title">library</h1>
+    <div>
+      <h1 class="title">library</h1>
+      <p class="txt intro">my top recommendations.</p>
+    </div>
     <p class="font-hand counted">20,000+ chapters, then i stopped counting</p>
   </header>
-  <p class="txt intro">my top recommendations.</p>
 
   <ul class="top">
     {top.map((m, i) => (
@@ -36,14 +38,7 @@ const no = (i: number) => String(i).padStart(2, '0');
           <span class="words">
             <span class="lead line-up">{m.title}</span>
             <span class="small about">{m.about}</span>
-            {m.note && (
-              <span class="scribble font-hand">
-                <svg viewBox="0 0 40 22" width="34" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M38 5C29 17 16 19 3 13M10 7 3 13l8 6" />
-                </svg>
-                <span>{m.note}</span>
-              </span>
-            )}
+            {m.note && <span class="scribble font-hand">{m.note}</span>}
           </span>
         </a>
       </li>
@@ -274,8 +269,9 @@ const no = (i: number) => String(i).padStart(2, '0');
   .top-line {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 26px;
+    align-items: last baseline;
+    justify-content: space-between;
+    gap: 6px 26px;
   }
   .intro {
     margin-top: 12px;
@@ -285,7 +281,8 @@ const no = (i: number) => String(i).padStart(2, '0');
     color: var(--sec);
     font-size: var(--t-xl);
     line-height: 1.1;
-    rotate: -2deg;
+    rotate: -1.5deg;
+    transform-origin: 100% 100%;
   }
   .hand {
     margin: 0;
@@ -345,25 +342,15 @@ const no = (i: number) => String(i).padStart(2, '0');
   .book .about {
     line-height: 1.5;
   }
-  /* a note in the margin that points at its cover */
+  /* my note, on the line the cover beside it ends on */
   .scribble {
-    display: flex;
-    align-items: center;
-    gap: 7px;
     margin-top: auto;
-    margin-left: -8px;
+    padding-top: 6px;
     color: var(--accent);
     font-size: var(--t-hand);
     line-height: 1.05;
-    rotate: -3deg;
-    transform-origin: 0 50%;
-  }
-  .scribble svg {
-    flex-shrink: 0;
-    transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  .book:hover .scribble svg {
-    transform: translateX(-5px);
+    rotate: -2deg;
+    transform-origin: 0 100%;
   }
 
   /* ---- all the others ---- */
@@ -563,8 +550,7 @@ const no = (i: number) => String(i).padStart(2, '0');
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .art,
-    .scribble svg {
+    .art {
       transition: none;
     }
   }
