@@ -44,7 +44,8 @@
 
 <script>
   // Stored only in memory so every browser reload starts fresh on the classic look with the peel invite
-  let dismissedInMemory = false;
+  // Somebody who just came back from the new look has seen it, so for them it's only the small corner
+  let dismissedInMemory = document.documentElement.classList.contains('look-fresh');
 
   const initPeel = () => {
     const root = document.querySelector<HTMLElement>('[data-look-peel]');
