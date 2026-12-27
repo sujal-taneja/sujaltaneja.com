@@ -481,7 +481,7 @@ export default function Navbar({ items, initialPath }: NavbarProps) {
               type="button"
               onClick={openCmdK}
               aria-label="⌘K, search and commands"
-              data-cmdk
+              data-search
               data-tip="search"
               data-tip-keys="mod k"
               className="u-link font-mono-code hidden cursor-pointer text-[12px] sm:inline-block"

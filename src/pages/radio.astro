@@ -1089,10 +1089,10 @@ const ticks = Array.from({ length: SPANS * 10 + 1 }, (_, i) => `M${i} 0V${i % 10
     backdrop-filter: none;
     touch-action: pinch-zoom;
   }
-  html:has([data-radio]:not([hidden], [data-past])) body > astro-island > header :is(nav a, [data-cmdk]) {
+  html:has([data-radio]:not([hidden], [data-past])) body > astro-island > header :is(nav a, [data-search]) {
     color: rgb(255 255 255 / 0.82) !important;
   }
-  html[data-theme='latte']:has([data-radio]:not([hidden], [data-past])) body > astro-island > header :is(nav a, [data-cmdk]) {
+  html[data-theme='latte']:has([data-radio]:not([hidden], [data-past])) body > astro-island > header :is(nav a, [data-search]) {
     color: rgb(38 40 59 / 0.86) !important;
   }
 </style>
