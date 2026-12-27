@@ -3,6 +3,7 @@ import PawCard from '../components/PawCard.astro';
 import XChatSplit from '../components/XChatSplit';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import site from '../content/site.json';
 import ProjectsShowcase, { type ProjectCardData } from '../components/ProjectsShowcase';
 
 const allProjects = await getCollection('projects');
@@ -65,4 +66,17 @@ const linkAttrs = (href: string) => (href.startsWith('/') ? { href } : { href, t
       <ProjectsShowcase client:visible projects={underway} mode="explorer" from={finished.length + 1} />
     </section>
   )}
+
+  <section class="mt-14" id="open-source">
+    <h2 class="border-b pb-3 text-[13px]" style="border-color: var(--line); color: var(--faint);">open source</h2>
+    <ul class="mt-5 grid gap-x-6 gap-y-6 sm:grid-cols-2">
+      {site.contributions.map((c) => (
+        <li>
+          <a href={c.href} target="_blank" rel="noopener noreferrer" class="u-link text-[15px] font-medium" style="color: var(--ink);">{c.repo} <span class="arrow-nudge">↗</span></a>
+          <span class="ml-2 text-[13px]" style="color: var(--faint);">{c.state}</span>
+          <p class="mt-1 text-[14px] leading-relaxed" style="color: var(--sec);">{c.words}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
 </Base>

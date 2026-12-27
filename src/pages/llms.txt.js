@@ -15,7 +15,7 @@ export async function GET() {
 
 > ${site.subheadline}
 
-${site.about.intro}
+${site.about.intro} Looking for new-grad software engineering roles.
 
 ## Experience
 
@@ -37,12 +37,21 @@ ${projects
   .map(({ id, data }) => `- [${data.title}](${url(`/projects/${id}`)})${STATUS[data.status]}: ${data.summary} Built with ${data.stack.join(', ')}.`)
   .join('\n')}
 
+## Open source
+
+${site.contributions.map((c) => `- [${c.repo}](${c.href}) (${c.state}): ${c.words}`).join('\n')}
+
+## Education
+
+${site.education.degree}, ${site.education.school}. Graduating in ${site.education.graduating}, ${site.education.grade}.
+
 ## Notes
 
 ${notes.map(({ id, data }) => `- [${data.title}](${url(`/notes/${id}`)}): ${data.summary}`).join('\n')}
 
 ## Pages
 
+- [tldr](${url('/tldr')}): all of it on one page
 - [work](${url('/work')}): experience in detail
 - [projects](${url('/projects')}): everything above, in detail
 - [notes](${url('/notes')}): write-ups, also as [RSS](${url('/rss.xml')})
