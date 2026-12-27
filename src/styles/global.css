@@ -839,9 +839,10 @@ main:focus {
   background-color: var(--mantle) !important;
 }
 
+/* catppuccin's light code colors are too pale to read, so none is lighter than this */
 [data-theme="latte"] .astro-code,
 [data-theme="latte"] .astro-code span {
-  color: var(--shiki-latte) !important;
+  color: oklch(from var(--shiki-latte) min(l, 0.5) c h) !important;
   background-color: var(--mantle) !important;
 }
 
@@ -1562,7 +1563,7 @@ a:hover .arrow-right-nudge {
   html[data-theme] .astro-code span,
   html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code,
   html:is(.blueprint-mode, [data-theme="blue"])[data-theme] .astro-code span {
-    color: var(--shiki-latte) !important;
+    color: oklch(from var(--shiki-latte) min(l, 0.5) c h) !important;
     background-color: var(--mantle) !important;
   }
 

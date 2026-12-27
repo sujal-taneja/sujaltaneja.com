@@ -64,6 +64,12 @@ try {
 } finally {
   chrome.kill();
   await gone;
-  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  // its helpers write for a moment longer
+  for (let i = 0; i < 20 && fs.existsSync(profile); i++) {
+    await wait(250);
+    try {
+      fs.rmSync(profile, { recursive: true, force: true });
+    } catch {}
+  }
 }
 process.exit(broken ? 1 : 0);

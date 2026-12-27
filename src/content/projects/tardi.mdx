@@ -14,4 +14,4 @@ links: {}
 
 ## what i'm building
 
-tardi is a lightweight durable execution engine built directly on top of Postgres. You write plain `async` Python functions, wrap side effects in `ctx.step(...)`, and tardi journals every completed step so worker crashes, timeouts, and deploys never lose progress or duplicate side effects.
+tardi is a lightweight durable execution engine built directly on top of Postgres. You write plain `async` Python functions, wrap side effects in `ctx.step(...)`, and tardi journals every completed step in Postgres. After a crash, a timeout or a deploy, the run goes on after the last step in that journal. A step that was cut off in the middle runs again.
