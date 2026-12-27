@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { REACTIONS } from './_reactions.js';
 
-const SLUG_RE = /^[a-z0-9-]{1,120}$/;
+const VISITOR_DAYS = 180; // how long somebody's hearts are counted as theirs
 const MAX_PER_VISITOR = 16;
 const memoryStore = new Map<string, number>();
 
@@ -11,6 +12,18 @@ function getKvConfig() {
   if (!url || !token) return null;
   return { url: url.replace(/\/$/, ''), token };
 }
+
+// One step on the server, so two clicks at the same moment can't both pass the limit, and a visitor's count can't be
+// kept without its end date
+const ADD = `
+local add = math.min(tonumber(ARGV[1]), tonumber(ARGV[2]) - tonumber(redis.call('GET', KEYS[1]) or '0'))
+if add > 0 then
+  redis.call('INCRBY', KEYS[1], add)
+  redis.call('EXPIRE', KEYS[1], ARGV[3])
+  return redis.call('INCRBY', KEYS[2], add)
+end
+return tonumber(redis.call('GET', KEYS[2]) or '0')
+`;
 
 async function kvCommand(cmd: string[]): Promise<number | null> {
   const cfg = getKvConfig();
@@ -29,18 +42,13 @@ async function kvCommand(cmd: string[]): Promise<number | null> {
   return Number.isFinite(num) ? num : 0;
 }
 
+/** Browsers always say where a POST comes from. Only this site may send one, or a preview of it to itself */
 function isAllowedOrigin(req: IncomingMessage): boolean {
-  const origin = req.headers.origin;
-  if (!origin) return true;
+  const { origin, host } = req.headers;
+  if (!origin) return false;
   try {
-    const { hostname } = new URL(origin);
-    return (
-      hostname === 'sujaltaneja.com' ||
-      hostname === 'www.sujaltaneja.com' ||
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.vercel.app')
-    );
+    const from = new URL(origin);
+    return from.origin === 'https://sujaltaneja.com' || from.origin === 'https://www.sujaltaneja.com' || from.host === host;
   } catch {
     return false;
   }
@@ -90,7 +98,7 @@ export default async function handler(
   if (method === 'GET') {
     const urlObj = new URL(req.url || '/', 'https://sujaltaneja.com');
     const rawSlug = (typeof req.query?.slug === 'string' ? req.query.slug : urlObj.searchParams.get('slug')) || '';
-    if (!SLUG_RE.test(rawSlug)) {
+    if (!REACTIONS.includes(rawSlug)) {
       return sendJson(res, 400, { error: 'invalid slug' });
     }
 
@@ -112,7 +120,7 @@ export default async function handler(
     const rawDelta =
       typeof body.delta === 'number' && Number.isFinite(body.delta) ? Math.trunc(body.delta) : 1;
 
-    if (!SLUG_RE.test(rawSlug)) {
+    if (!REACTIONS.includes(rawSlug)) {
       return sendJson(res, 400, { error: 'invalid slug' });
     }
 
@@ -120,19 +128,11 @@ export default async function handler(
     const key = `reactions:${rawSlug}`;
     const userKey = `reactions:u:${rawSlug}:${visitorHash(req, rawSlug)}`;
 
-    const usedKv = await kvCommand(['GET', userKey]).catch(() => null);
-    if (usedKv !== null) {
-      const allowed = Math.max(0, Math.min(delta, MAX_PER_VISITOR - usedKv));
-      if (allowed > 0) {
-        await kvCommand(['INCRBY', userKey, String(allowed)]).catch(() => null);
-        const kvCount = await kvCommand(['INCRBY', key, String(allowed)]).catch(() => null);
-        if (kvCount !== null) {
-          return sendJson(res, 200, { slug: rawSlug, count: kvCount, persisted: true });
-        }
-      } else {
-        const kvCount = await kvCommand(['GET', key]).catch(() => 0);
-        return sendJson(res, 200, { slug: rawSlug, count: kvCount ?? 0, persisted: true });
-      }
+    const kvCount = await kvCommand([
+      'EVAL', ADD, '2', userKey, key, String(delta), String(MAX_PER_VISITOR), String(VISITOR_DAYS * 86400),
+    ]).catch(() => null);
+    if (kvCount !== null) {
+      return sendJson(res, 200, { slug: rawSlug, count: kvCount, persisted: true });
     }
 
     const usedMem = memoryStore.get(userKey) ?? 0;
