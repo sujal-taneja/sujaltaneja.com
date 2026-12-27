@@ -22,75 +22,76 @@ const TILT = [-3, 2, -1.5, 2.5, -2, 3];
 const no = (i: number) => String(i).padStart(2, '0');
 ---
 <Base title="library" description={`${total} manhwas Sujal Taneja would tell you to read.`} image="/og-library.jpg">
-  <header class="top-line">
-    <div>
+  <div data-index>
+    <header class="top-line">
       <h1 class="title">library</h1>
-      <p class="txt intro">my top recommendations.</p>
-    </div>
-    <p class="font-hand counted">20,000+ chapters, then i stopped counting</p>
-  </header>
-
-  <ul class="top">
-    {top.map((m, i) => (
-      <li>
-        <a href={m.href} target="_blank" rel="noopener noreferrer" data-book={m.title} class="book" style={`--tilt:${TILT[i % TILT.length]}deg;`}>
-          <img src={m.image} alt="" width={330} height={484} decoding="async" class="art" />
-          <span class="words">
-            <span class="lead line-up">{m.title}</span>
-            <span class="small about">{m.about}</span>
-            {m.note && <span class="scribble font-hand">{m.note}</span>}
-          </span>
-        </a>
-      </li>
-    ))}
-  </ul>
-
-  <section data-index>
-    <header class="head">
-      <h2 class="lead">also worth your weekend</h2>
-      <!-- runs through the rows and stops at one -->
+      <!-- picks one of all of them, goes there and lights it up -->
       <button type="button" data-pick class="pick cursor-pointer">
         <span data-pick-label>pick one for me</span>
         <span data-pick-face aria-hidden="true" class="face">( •_•)</span>
       </button>
+      <p class="txt intro">my top recommendations.</p>
+      <p class="font-hand counted">20,000+ chapters, then i stopped counting</p>
       <span class="sr-only" role="status" data-pick-status></span>
     </header>
 
-    <div class="cols">
-      <ol class="index" start={top.length + 1} style={`--half:${Math.ceil(rest.length / 2)};`}>
-        {rest.map((m, i) => (
-          <li>
-            <a href={m.href} target="_blank" rel="noopener noreferrer" class:list={['line', m === first && 'on']} data-row data-cover={m.image}>
-              <span class="no font-mono-code" aria-hidden="true">{no(top.length + 1 + i)}</span>
-              <span class="name" data-title>{m.title}</span>
-              <span class="status font-mono-code" data-status>{m.status}</span>
-            </a>
-            {m === first && (
-              <div class="under" data-under data-frame>
-                <span class="cover" data-cover-box><img src={m.image} alt="" width={300} height={440} decoding="async" /></span>
-                <div>
-                  <p class="small" data-fill="status">{m.status}</p>
-                  <p class="font-hand hand" data-pick-line></p>
-                  <a href={m.href} target="_blank" rel="noopener noreferrer" class="small open" data-fill-href><span class="line-up">open the series</span> ↗</a>
-                </div>
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
-
-      <!-- everything in here is in the rows too -->
-      <div class="side" aria-hidden="true">
-        <div class="frame" data-frame>
-          <a href={first.href} target="_blank" rel="noopener noreferrer" tabindex="-1" class="cover marks" data-cover-box data-fill-href>
-            <img src={first.image} alt="" width={300} height={440} decoding="async" />
+    <ul class="top">
+      {top.map((m, i) => (
+        <li>
+          <a href={m.href} target="_blank" rel="noopener noreferrer" data-book={m.title} class="book" style={`--tilt:${TILT[i % TILT.length]}deg;`}>
+            <img src={m.image} alt="" width={330} height={484} decoding="async" class="art" />
+            <span class="words">
+              <span class="lead line-up">{m.title}</span>
+              <span class="small about">{m.about}</span>
+              {m.note && <span class="scribble font-hand">{m.note}</span>}
+            </span>
           </a>
-          <p class="lead" data-fill="title">{first.title}</p>
-          <p class="font-hand hand" data-pick-line></p>
+        </li>
+      ))}
+    </ul>
+
+    <section>
+      <h2 class="lead part">also worth your weekend</h2>
+
+      <div class="cols">
+        <ol class="index" start={top.length + 1} style={`--half:${Math.ceil(rest.length / 2)};`}>
+          {rest.map((m, i) => (
+            <li>
+              <a href={m.href} target="_blank" rel="noopener noreferrer" class:list={['line', m === first && 'on']} data-row data-cover={m.image}>
+                <span class="no font-mono-code" aria-hidden="true">{no(top.length + 1 + i)}</span>
+                <span class="name" data-title>{m.title}</span>
+                {/* most are still running, so only the others say something */}
+                <span class={m.status === 'ongoing' ? 'sr-only' : 'status font-mono-code'} data-status>{m.status}</span>
+              </a>
+              {m === first && (
+                <div class="under" data-under data-frame>
+                  <span class="cover" data-cover-box><img src={m.image} alt="" width={300} height={440} decoding="async" /></span>
+                  <div>
+                    <p class="small" data-fill="status">{m.status}</p>
+                    <p class="font-hand hand" data-pick-line></p>
+                    <button type="button" data-again hidden class="small again line-up">pick another</button>
+                    <a href={m.href} target="_blank" rel="noopener noreferrer" class="small open" data-fill-href><span class="line-up">open the series</span> ↗</a>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+
+        <!-- everything in here is in the rows too -->
+        <div class="side" aria-hidden="true">
+          <div class="frame" data-frame>
+            <a href={first.href} target="_blank" rel="noopener noreferrer" tabindex="-1" class="cover" data-cover-box data-fill-href>
+              <img src={first.image} alt="" width={300} height={440} decoding="async" />
+            </a>
+            <p class="lead" data-fill="title">{first.title}</p>
+            <p class="font-hand hand" data-pick-line></p>
+            <button type="button" data-again hidden tabindex="-1" class="small again line-up">pick another</button>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 
   <div class="end small">
     <p>
@@ -134,7 +135,11 @@ const no = (i: number) => String(i).padStart(2, '0');
     const frames = [...root.querySelectorAll<HTMLElement>('[data-frame]')];
     const under = $('[data-under]');
     const lines = root.querySelectorAll('[data-pick-line]');
-    const say = (words: string) => lines.forEach((el) => (el.textContent = words));
+    const agains = root.querySelectorAll<HTMLButtonElement>('[data-again]');
+    const say = (words: string) => {
+      lines.forEach((el) => (el.textContent = words));
+      agains.forEach((el) => (el.hidden = !words));
+    };
     let on: HTMLAnchorElement | null = rows[0];
     let turn = 0;
 
@@ -210,39 +215,64 @@ const no = (i: number) => String(i).padStart(2, '0');
     if (narrow.matches) rows.forEach((r) => r.setAttribute('aria-expanded', String(r === on)));
 
     // ---- pick one for me ----
-    const button = $<HTMLButtonElement>('[data-pick]');
+    const books = [...root.querySelectorAll<HTMLAnchorElement>('.book')];
+    const light = (book?: HTMLAnchorElement) => books.forEach((b) => b.classList.toggle('lit', b === book));
+    books.forEach((b) => b.addEventListener('pointerenter', () => !rolling && light()));
+    const other = (list: HTMLAnchorElement[], than: HTMLAnchorElement | null) => {
+      const rest = list.filter((one) => one !== than);
+      return rest[Math.floor(Math.random() * rest.length)];
+    };
+    const all = [...books, ...rows];
     let rolling = false;
+    let picked: HTMLAnchorElement = rows[0];
     let said = Math.floor(Math.random() * LINES.length);
-    button.addEventListener('click', async () => {
+
+    async function pick() {
       if (rolling) return;
       rolling = true;
-      const stops: HTMLAnchorElement[] = [];
-      while (stops.length < (calm.matches ? 1 : 15)) {
-        const next = rows[Math.floor(Math.random() * rows.length)];
-        if (next !== (stops.at(-1) ?? on)) stops.push(next);
-      }
-      const picked = stops.at(-1)!;
+      picked = other(all, picked);
+      const row = rows.includes(picked);
+      const motion: ScrollBehavior = calm.matches ? 'instant' : 'smooth';
+      if (row) load(picked.dataset.cover!);
       $('[data-pick-face]').textContent = FACE.rolling;
-      if (narrow.matches) {
-        // rows opening and closing would make the page jump, so here it only thinks for a moment
-        await Promise.all([load(picked.dataset.cover!), wait(calm.matches ? 0 : 500)]);
-        open(picked);
-        picked.parentElement!.scrollIntoView({ block: 'center', behavior: calm.matches ? 'instant' : 'smooth' });
-      } else {
-        // load the covers first, or the fast part would show the same one all the time
+      say('');
+      // it runs through whatever is on the screen: the favourites from up there, the list from down there
+      const box = books[0].getBoundingClientRect();
+      const up = box.bottom > 80 && box.top < innerHeight;
+      if (calm.matches) light();
+      else if (up) {
+        let at: HTMLAnchorElement | null = null;
+        for (let i = 0; i < 9; i++) {
+          light((at = other(books, at)));
+          await wait(70 + (i / 9) ** 3 * 260);
+        }
+      } else if (narrow.matches) await wait(450);
+      else {
+        const stops = Array.from({ length: 12 }, () => other(rows, on));
         await Promise.race([Promise.all(stops.map((r) => load(r.dataset.cover!))), wait(1200)]);
-        for (const [i, row] of stops.entries()) {
-          show(row, false);
-          if (row !== picked) await wait(55 + (i / stops.length) ** 3 * 330);
+        for (const [i, stop] of stops.entries()) {
+          show(stop, false);
+          await wait(55 + (i / 12) ** 3 * 300);
         }
       }
       said = (said + 1) % LINES.length;
-      say(LINES[said]);
+      if (row) {
+        light();
+        if (narrow.matches) open(picked);
+        else show(picked, false);
+        say(LINES[said]);
+        (narrow.matches ? picked.parentElement! : $('.cols')).scrollIntoView({ block: 'center', behavior: motion });
+      } else {
+        light(picked);
+        picked.scrollIntoView({ block: up && !narrow.matches ? 'nearest' : 'center', behavior: motion });
+      }
       $('[data-pick-face]').textContent = FACE.done;
       $('[data-pick-label]').textContent = 'pick another';
-      $('[data-pick-status]').textContent = `${picked.querySelector('[data-title]')!.textContent}. ${LINES[said]}`;
+      $('[data-pick-status]').textContent = `${picked.querySelector(row ? '[data-title]' : '.lead')!.textContent}. ${LINES[said]}`;
       rolling = false;
-    });
+    }
+    $('[data-pick]').addEventListener('click', pick);
+    agains.forEach((b) => b.addEventListener('click', pick));
 
     // the other covers, four at a time once the page is there, so that pointing at a row shows its cover at once
     const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
@@ -267,14 +297,13 @@ const no = (i: number) => String(i).padStart(2, '0');
     margin-top: 0;
   }
   .top-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: last baseline;
-    justify-content: space-between;
-    gap: 6px 26px;
+    display: grid;
+    justify-items: start;
+    gap: 12px 26px;
   }
-  .intro {
-    margin-top: 12px;
+  .pick {
+    order: 1;
+    margin-top: 8px;
   }
   .counted {
     margin: 0;
@@ -282,7 +311,7 @@ const no = (i: number) => String(i).padStart(2, '0');
     font-size: var(--t-xl);
     line-height: 1.1;
     rotate: -1.5deg;
-    transform-origin: 100% 100%;
+    transform-origin: 0 100%;
   }
   .hand {
     margin: 0;
@@ -325,6 +354,7 @@ const no = (i: number) => String(i).padStart(2, '0');
       box-shadow 240ms ease;
   }
   .book:hover .art,
+  .book.lit .art,
   .book:focus-visible .art {
     transform: translateY(-6px) scale(1.035);
     box-shadow: 0 18px 32px -12px rgb(0 0 0 / 0.55);
@@ -338,6 +368,10 @@ const no = (i: number) => String(i).padStart(2, '0');
   }
   .book .lead {
     line-height: 1.25;
+    transition: color 150ms ease;
+  }
+  .book.lit .lead {
+    color: var(--accent);
   }
   .book .about {
     line-height: 1.5;
@@ -354,13 +388,19 @@ const no = (i: number) => String(i).padStart(2, '0');
   }
 
   /* ---- all the others ---- */
-  .head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px 48px;
+  .part {
     margin-top: 56px;
+  }
+  .again {
+    margin-top: 8px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    cursor: var(--cursor-pointer, pointer);
+  }
+  .again[hidden] {
+    display: none;
   }
   .pick {
     display: inline-flex;
@@ -480,6 +520,20 @@ const no = (i: number) => String(i).padStart(2, '0');
   }
 
   @media (min-width: 700px) {
+    .top-line {
+      grid-template-columns: 1fr auto;
+      align-items: last baseline;
+    }
+    .pick {
+      order: 0;
+      margin-top: 0;
+      align-self: center;
+      justify-self: end;
+    }
+    .counted {
+      justify-self: end;
+      transform-origin: 100% 100%;
+    }
     .top {
       grid-template-columns: 1fr 1fr;
     }
@@ -503,25 +557,17 @@ const no = (i: number) => String(i).padStart(2, '0');
     /* room for a title of two lines and the line under it, so the page never changes its height */
     .side {
       display: block;
-      min-height: 512px;
+      min-height: 552px;
     }
     .frame {
       position: sticky;
       top: 96px;
     }
-    /* the crop marks of a drawing, a little outside its corners */
-    .marks::before {
-      content: '';
-      position: absolute;
-      inset: -13px;
-      --m: linear-gradient(var(--line-strong) 0 0);
-      background:
-        var(--m) 0 0 / 18px 1px, var(--m) 0 0 / 1px 18px,
-        var(--m) 100% 0 / 18px 1px, var(--m) 100% 0 / 1px 18px,
-        var(--m) 0 100% / 18px 1px, var(--m) 0 100% / 1px 18px,
-        var(--m) 100% 100% / 18px 1px, var(--m) 100% 100% / 1px 18px;
-      background-repeat: no-repeat;
-      pointer-events: none;
+    .cover :global(img) {
+      transition: transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .cover:hover :global(img) {
+      transform: scale(1.02);
     }
     .frame .lead {
       margin-top: 28px;
@@ -545,7 +591,7 @@ const no = (i: number) => String(i).padStart(2, '0');
       grid-template-rows: repeat(var(--half), auto);
       grid-auto-flow: column;
       grid-auto-columns: minmax(0, 1fr);
-      column-gap: 44px;
+      column-gap: 64px;
       align-content: start;
     }
   }
