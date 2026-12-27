@@ -1,6 +1,6 @@
 /* Cube stage (model from Autodesk Fusion, exported as OBJ and packed by convert.py): draws the Fusion cube with plain WebGL2, no libraries.
    Apart: its three layers float over each other, one in colour and the others as line drawings. Dragging looks around it, and it turns back.
-   Together: drag spins it; a click turns the face you clicked (shift: anticlockwise); U D L R F B keys too. */
+   In blueprint mode all of it is a line drawing, apart or not. Together: drag spins it; a click turns the face you clicked (shift: anticlockwise); U D L R F B keys too. */
 export function cubeStage(logic, bin) {
   var calm = matchMedia('(prefers-reduced-motion: reduce)');
   var ORDER = ['U', 'D', 'F', 'B', 'R', 'L'];
@@ -253,13 +253,15 @@ export function cubeStage(logic, bin) {
   }
 
   // Goes a step closer to being apart or together. It only comes apart once it's solved
+  // how much colour a layer has: all of it, or none in a line drawing
+  function inked(i, apartNow) { return (logic.state && logic.state.blueprint) || (apartNow && i !== front + 1) ? 0 : 1; }
   function settle(dt) {
     var ready = open && !turning && !queue.length;
     var by = function (time) { return calm.matches ? 1 : 1 - Math.exp(-dt / time); };
     apart += ((ready ? 1 : 0) - apart) * by(0.17);
     if (Math.abs((ready ? 1 : 0) - apart) < 0.0015) apart = ready ? 1 : 0;
     for (var i = 0; i < 3; i++) {
-      var to = open && (ready || apart) && i !== front + 1 ? 0 : 1;
+      var to = inked(i, open && (ready || apart));
       ink[i] += (to - ink[i]) * by(0.11);
       if (Math.abs(to - ink[i]) < 0.004) ink[i] = to;
     }
@@ -270,7 +272,7 @@ export function cubeStage(logic, bin) {
     }
   }
   function still() {
-    return apart === (open ? 1 : 0) && (!open || view === SHOWN) && ink.every(function (v, i) { return v === (open && i !== front + 1 ? 0 : 1); });
+    return apart === (open ? 1 : 0) && (!open || view === SHOWN) && ink.every(function (v, i) { return v === inked(i, open); });
   }
   function setOpen(to, atOnce) {
     if (to) { idle = false; scrollVel = 0; solve(Math.max(35, Math.min(125, 1400 / (history.length || 1)))); }
@@ -278,8 +280,8 @@ export function cubeStage(logic, bin) {
     open = to;
     if (atOnce) {
       apart = to && !queue.length && !turning ? 1 : 0;
-      if (!to) ink = [1, 1, 1];
-      if (apart) { view = SHOWN; ink = [0, 1, 2].map(function (i) { return i === front + 1 ? 1 : 0; }); }
+      ink = [0, 1, 2].map(function (i) { return inked(i, false); });
+      if (apart) { view = SHOWN; ink = [0, 1, 2].map(function (i) { return inked(i, true); }); }
     }
     if (logic.opened) logic.opened(to);
     run();
@@ -448,7 +450,7 @@ export function cubeStage(logic, bin) {
   }
   hold(logic.view.current);
   return {
-    update: function () { refreshPalette(); if (logic.view.current !== el) hold(logic.view.current); else if (!raf && el && gl) draw(performance.now()); },
+    update: function () { refreshPalette(); if (logic.view.current !== el) hold(logic.view.current); else if (!raf && el && gl) { draw(performance.now()); if (!still()) run(); } },
     turn: turn,
     scramble: scramble,
     solve: solve,

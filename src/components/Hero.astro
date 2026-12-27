@@ -70,7 +70,7 @@ const before = site.headline.split('promises');
       get state() {
         const { dataset, classList } = document.documentElement;
         const blueprint = classList.contains('blueprint-mode');
-        return { dark: blueprint || dataset.theme !== 'latte', blueprint: blueprint && dataset.theme !== 'blue' };
+        return { dark: blueprint || dataset.theme !== 'latte', blueprint };
       },
       cubeReady: () => box.classList.add('ready'),
       over: (_layer: number | null) => {}, // set below
