@@ -636,8 +636,8 @@ html.narrow:not(.blueprint-mode) body {
 /* the first stop of the keyboard, only there while it's on it */
 .skip {
   position: fixed;
-  top: 10px;
-  left: var(--pad);
+  top: 64px; /* under the top bar, in the middle, where nothing else is */
+  left: 50%;
   z-index: 50;
   padding: 10px 18px;
   border-radius: 99px;
@@ -645,11 +645,11 @@ html.narrow:not(.blueprint-mode) body {
   color: var(--accent-ink);
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 0 0 7px var(--bg); /* covers the logo under it */
-  translate: 0 -80px;
+  white-space: nowrap;
+  translate: -50% -130px;
 }
 .skip:focus {
-  translate: 0;
+  translate: -50% 0;
 }
 main:focus {
   outline: none;

@@ -306,6 +306,16 @@ const cmdItems: CmdItem[] = [
 </head>
 <body class="flex min-h-screen flex-col">
   <a href="#content" class="skip">skip to content</a>
+  <script>
+    // the skip link is for the keyboard. Whoever goes on with the mouse or scrolls by hand doesn't need it, and the next Tab still comes after it
+    const putAway = (e: Event) => {
+      const el = document.activeElement;
+      if (!el?.matches('.skip')) return;
+      if (e instanceof PointerEvent && (e.pointerType === 'touch' || (!e.movementX && !e.movementY))) return;
+      (el as HTMLElement).blur();
+    };
+    for (const type of ['pointermove', 'wheel', 'touchmove']) addEventListener(type, putAway, { passive: true });
+  </script>
   <Navbar client:load transition:persist="navbar" items={site.nav} initialPath={path} />
   <CommandPalette client:idle transition:persist="cmdk" items={cmdItems} email={site.email} />
 
