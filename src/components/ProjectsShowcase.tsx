@@ -27,7 +27,7 @@ export interface ProjectCardData {
 // Only what is finished has a picture. What isn't gets one when there is something real to show
 const PREVIEW_IMAGES: Partial<Record<ProjectCardData['previewType'], string>> = {
   xchat: '/previews/xchat.webp',
-  isthatcat: '/previews/isthatcat-small.webp',
+  isthatcat: '/previews/isthatcat-cat.webp',
 };
 
 // ids in public/logos.svg (from simple-icons), drawn in the text's own grey
@@ -115,7 +115,7 @@ export default function ProjectsShowcase({ projects, mode, from = 1 }: ProjectsS
                   {p.previewType === 'xchat' ? (
                     <XChatSplit size="thumb" />
                   ) : p.previewType === 'isthatcat' ? (
-                    <DrawingPreview still={PREVIEW_IMAGES.isthatcat!} clip="/previews/isthatcat-draw.mp4" alt={`${p.title} preview`} />
+                    <DrawingPreview still={PREVIEW_IMAGES.isthatcat!} clip="/previews/isthatcat-cat.mp4" alt={`${p.title} preview`} />
                   ) : (
                     <img
                       src={PREVIEW_IMAGES[p.previewType]}
