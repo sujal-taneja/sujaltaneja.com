@@ -42,7 +42,7 @@ const LOGOS: Record<string, string> = {
 
 function Picture({ project: { title, previewType } }: { project: ProjectCardData }) {
   if (previewType === 'isthatcat') {
-    return <DrawingPreview still="/previews/isthatcat-game.webp" clip="/previews/isthatcat-game.mp4" alt="the same drawing in a terminal and in a browser" />;
+    return <DrawingPreview still="/previews/isthatcat-demo.webp" clip="/previews/isthatcat-demo.mp4" alt="the same drawing in a terminal and in a browser" />;
   }
   if (previewType === 'xchat') return <div className="absolute inset-0"><XChatSplit size="card" /></div>;
   // the headline of its own page, on that page's colour

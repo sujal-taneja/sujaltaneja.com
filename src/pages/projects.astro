@@ -32,7 +32,7 @@ const [first, ...others] = (await getCollection('projects', (p) => p.data.listed
         </p>
       </div>
       <div data-morph-image={first.id} class="picture wide">
-        <DrawingPreview client:visible still="/previews/isthatcat-game.webp" clip="/previews/isthatcat-game.mp4" alt="the same drawing in a terminal and in a browser" />
+        <DrawingPreview client:visible still="/previews/isthatcat-demo.webp" clip="/previews/isthatcat-demo.mp4" alt="the same drawing in a terminal and in a browser" />
       </div>
     </li>
 
@@ -133,7 +133,7 @@ const [first, ...others] = (await getCollection('projects', (p) => p.data.listed
   }
   .wide {
     margin-top: 24px;
-    aspect-ratio: 1200 / 548;
+    aspect-ratio: 1600 / 904;
   }
   /* what isn't built yet is dashed on a drawing */
   .planned {

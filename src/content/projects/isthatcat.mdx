@@ -9,7 +9,7 @@ featured: true
 stack: ["TypeScript", "Node.js", "Socket.IO"]
 previewType: "isthatcat"
 accent: "#fab387"
-caption: "Same room: the terminal on the left, the skribbl.io website on the right. Sped up, and the browser side was scripted for the demo."
+caption: "Same room: the terminal on the left, the skribbl.io website on the right. Both sides were scripted for the demo."
 links:
   github: "https://github.com/sujal-taneja/isthatcat"
 ---
@@ -22,13 +22,15 @@ An unofficial [skribbl.io](https://skribbl.io) client for the terminal. You can 
 npx github:sujal-taneja/isthatcat
 ```
 
-That opens the home screen. It needs Node 22.18 or newer, on Linux or macOS.
+That opens the home screen. It needs Node 22.18 or newer, on Linux or macOS. The first release, [v0.1.0](https://github.com/sujal-taneja/isthatcat/releases/tag/v0.1.0), is on GitHub.
 
 ## how it works
 
-Your own strokes show up instantly and are sent in small batches. Guesses wait for the server, since it decides who's right. The drawing is kept as a list of strokes, so undo replays everything except the last one.
+Your own strokes show up instantly and are sent in small batches. Guesses wait for the server, since it decides who's right. The drawing is kept as a list of strokes, so undo drops what wasn't sent yet and replays the rest without the last one.
 
-Kitty and Ghostty show the canvas as a real image, and the mouse is read in pixels there, so lines stay smooth. Other truecolor terminals get colored blocks, averaged down from the 800×600 canvas so that thin lines fade instead of vanishing.
+Kitty and Ghostty show the canvas as a real image, and the mouse is read in pixels there, so lines stay smooth. Other truecolor terminals get colored blocks, averaged down from the 800×600 canvas so that thin lines fade instead of vanishing. Chinese, Japanese, Korean and emoji are wider than other letters there, and the chat still wraps and lines up.
+
+There are 37 tests, and CI runs them on Linux and macOS. They run the whole client too, against a pretend server, so they never touch skribbl.io.
 
 It's written in TypeScript, and `socket.io-client` is the only dependency it runs on. [skribbler](https://github.com/Skribblers/skribbler) showed me how skribbl.io's connection works.
 

@@ -15,7 +15,7 @@ const [note] = (await getCollection('notes', (n) => !n.data.draft && n.data.feat
 );
 
 const IMAGES: Record<string, string> = {
-  isthatcat: '/previews/isthatcat-thumb.webp',
+  isthatcat: '/previews/isthatcat-cat.webp',
 };
 const underway = (await getCollection('projects', (p) => p.data.status !== 'shipped')).sort((a, b) => a.data.order - b.data.order);
 const STATUS: Record<string, string> = { wip: 'building', upcoming: 'up next' };

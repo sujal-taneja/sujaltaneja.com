@@ -32,7 +32,7 @@ const nameOf = (p: (typeof projects)[number]) => (p.short ?? p.title).replaceAll
           <a href={`/projects/${p.slug}`} tabindex="-1" aria-hidden="true" class="picture" data-morph-image={p.slug}>
             {p.previewType === 'xchat' && <XChatSplit size="card" />}
             {p.previewType === 'isthatcat' && (
-              <video data-clip poster="/previews/isthatcat-game.webp" src="/previews/isthatcat-game.mp4" muted playsinline preload="none"></video>
+              <video data-clip poster="/previews/isthatcat-demo.webp" src="/previews/isthatcat-demo.mp4" muted playsinline preload="none"></video>
             )}
           </a>
         </li>
