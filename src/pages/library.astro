@@ -27,7 +27,7 @@ const total = top.length + rest.length;
     <!-- shuffles through the covers and lands on one. the row keeps its height, so nothing moves -->
     <div class="mt-5 flex min-h-[58px] items-center gap-4" data-picker>
       <button type="button" data-pick class="cta-secondary inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-[13px]">
-        <span data-pick-label>pick one for me</span>
+        <span data-pick-label class="inline-block text-left">pick one for me</span>
         <span data-pick-face aria-hidden="true" class="inline-block min-w-[46px] text-center whitespace-nowrap" style="color: color-mix(in srgb, var(--accent) 90%, var(--ink));">( •_•)</span>
       </button>
       <a data-pick-result target="_blank" rel="noopener noreferrer" class="result flex min-w-0 items-center gap-3" hidden>
@@ -112,7 +112,7 @@ const total = top.length + rest.length;
     }));
     let last = -1;
     let line = Math.floor(Math.random() * LINES.length);
-    let rolling = false;
+    let finish: (() => void) | null = null; // while it runs through the covers: ends that at once
 
     const random = () => {
       let i = last;
@@ -121,35 +121,51 @@ const total = top.length + rest.length;
     };
     const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+    const label = el('-label');
+    label.style.minWidth = `${label.offsetWidth}px`; // the words change, the button doesn't
+
     button.addEventListener('click', async () => {
-      if (rolling) return;
-      rolling = true;
-      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const stops = Array.from({ length: calm ? 1 : 15 }, random).map((i) => books[i]);
-      // load the covers first, or the fast part would only show empty boxes
-      const loaded = Promise.all(stops.map((b) => Object.assign(new Image(), { src: b.image }).decode().catch(() => {})));
-      el('-face').textContent = FACE.rolling;
-      await Promise.race([loaded, wait(1200)]);
+      // a press while it's still running gets the answer right away
+      if (finish) return finish();
+      let hurry = false;
+      const now = new Promise<void>((done) => {
+        finish = () => {
+          hurry = true;
+          done();
+        };
+      });
+      try {
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const stops = Array.from({ length: calm ? 1 : 15 }, random).map((i) => books[i]);
+        // load the covers first, or the fast part would only show empty boxes
+        const loaded = Promise.all(stops.map((b) => Object.assign(new Image(), { src: b.image }).decode().catch(() => {})));
+        el('-face').textContent = FACE.rolling;
+        label.textContent = 'hmm...';
+        await Promise.race([loaded, wait(1200), now]);
 
-      result.hidden = false;
-      result.removeAttribute('href');
-      result.removeAttribute('data-landed');
-      el('-line').textContent = 'hmm...';
-      for (const [i, book] of stops.entries()) {
-        cover.src = book.image;
-        el('-title').textContent = book.title;
-        if (i < stops.length - 1) await wait(55 + (i / stops.length) ** 3 * 330);
+        result.hidden = false;
+        result.removeAttribute('href');
+        result.removeAttribute('data-landed');
+        el('-line').textContent = 'hmm...';
+        const end = stops.length - 1;
+        const picked = stops[end];
+        for (const [i, book] of stops.entries()) {
+          if (hurry && i < end) continue;
+          cover.src = book.image;
+          el('-title').textContent = book.title;
+          if (i < end) await Promise.race([wait(55 + (i / stops.length) ** 3 * 330), now]);
+        }
+
+        line = (line + 1) % LINES.length;
+        result.href = picked.href;
+        result.setAttribute('data-landed', '');
+        el('-line').textContent = LINES[line];
+        el('-status').textContent = `${picked.title}. ${LINES[line]}`;
+      } finally {
+        el('-face').textContent = FACE.done;
+        label.textContent = 'pick another';
+        finish = null;
       }
-
-      const picked = stops[stops.length - 1];
-      line = (line + 1) % LINES.length;
-      result.href = picked.href;
-      result.setAttribute('data-landed', '');
-      el('-line').textContent = LINES[line];
-      el('-face').textContent = FACE.done;
-      el('-label').textContent = 'pick another';
-      el('-status').textContent = `${picked.title}. ${LINES[line]}`;
-      rolling = false;
     });
   }
 
