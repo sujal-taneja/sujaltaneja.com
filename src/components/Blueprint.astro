@@ -1,6 +1,6 @@
 ---
 // Blueprint mode (press x, the compass in the top bar, or ⌘K): the page as a CAD drawing. Whatever is under the pointer gets its width and height
-// drawn as dimension lines. The colours are in global.css, and are also a theme on their own, without any of this.
+// drawn as dimension lines, and on the cube it is the single piece (cube-stage.js finds it). The colours are in global.css, and are also a theme on their own, without any of this.
 ---
 <div class="bp" data-bp aria-hidden="true">
   <span class="edge start"></span>
@@ -9,22 +9,63 @@
     <span class="dim w"><b data-w></b></span>
     <span class="dim h"><b data-h></b></span>
   </span>
+  <span data-piece hidden>
+    <svg><path data-lines /></svg>
+    <b class="size" data-size></b>
+    <b class="size" data-size></b>
+  </span>
 </div>
 
 <script>
+  type Point = [number, number];
+  /** Two sizes of a piece, each a line between two others that come out of its corners */
+  type Sizes = { text: string; lines: { from: Point[]; to: Point[]; line: Point[] }[] };
+  /** Something drawn on a canvas that knows its own parts */
+  type Drawn = Element & { inspect?: (at: { x: number; y: number } | null, show?: (sizes: Sizes | null) => void) => void };
+
   let pointer: { x: number; y: number } | null = null;
+  let inspected: Drawn | null = null;
   const on = () => document.documentElement.classList.contains('blueprint-mode');
+
+  function showPiece(sizes: Sizes | null) {
+    const piece = document.querySelector<HTMLElement>('[data-piece]');
+    if (!piece) return;
+    piece.hidden = !sizes;
+    if (!sizes) return;
+    const path = ([a, b]: Point[]) => `M${a.map((n) => n.toFixed(1))}L${b.map((n) => n.toFixed(1))}`;
+    piece.querySelector('[data-lines]')!.setAttribute(
+      'd',
+      sizes.lines.map(({ from, to, line }) => path([from[0], to[0]]) + path([from[1], to[1]]) + path(line)).join('')
+    );
+    piece.querySelectorAll<HTMLElement>('[data-size]').forEach((label, i) => {
+      const [a, b] = sizes.lines[i].line;
+      label.textContent = sizes.text;
+      label.style.translate = `calc(${(a[0] + b[0]) / 2}px - 50%) calc(${(a[1] + b[1]) / 2}px - 50%)`;
+    });
+  }
+
+  function inspect(el: Drawn | null) {
+    if (inspected && inspected !== el) {
+      inspected.inspect!(null);
+      showPiece(null);
+    }
+    inspected = el;
+    el?.inspect!(pointer, (sizes) => inspected === el && showPiece(sizes));
+  }
 
   function measure() {
     const root = document.querySelector<HTMLElement>('[data-bp]');
-    if (!root || !on()) return;
+    if (!root) return;
+    if (!on()) return inspect(null);
     const set = (name: string, text: string) => (root.querySelector(`[data-${name}]`)!.textContent = text);
 
     const part = root.querySelector<HTMLElement>('[data-part]')!;
     let el = pointer && document.elementFromPoint(pointer.x, pointer.y);
     if (el instanceof SVGElement) el = el.ownerSVGElement ?? el;
+    const drawn = el && 'inspect' in el ? (el as Drawn) : null;
+    inspect(drawn);
     // the page itself is not a part
-    part.hidden = !el || el.matches('html, body, main, main > div');
+    part.hidden = !el || !!drawn || el.matches('html, body, main, main > div');
     if (!el || part.hidden) return;
 
     const r = el.getBoundingClientRect();
@@ -83,8 +124,26 @@
     outline: 1px solid var(--accent);
     background: color-mix(in srgb, var(--accent) 7%, transparent);
   }
-  .part[hidden] {
+  .part[hidden],
+  [data-piece][hidden] {
     display: none;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+  }
+  .size {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 2px 5px;
+    font-weight: 500;
+    white-space: nowrap;
+    background: var(--base);
   }
   .dim {
     position: absolute;

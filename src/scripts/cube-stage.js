@@ -1,6 +1,6 @@
 /* Cube stage (model from Autodesk Fusion, exported as OBJ and packed by convert.py): draws the Fusion cube with plain WebGL2, no libraries.
    Apart: its three layers float over each other, one in colour and the others as line drawings. Dragging looks around it, and it turns back.
-   In blueprint mode all of it is a line drawing, apart or not. Together: drag spins it; a click turns the face you clicked (shift: anticlockwise); U D L R F B keys too. */
+   In blueprint mode all of it is a line drawing, apart or not, and the piece under the pointer is marked and measured. Together: drag spins it; a click turns the face you clicked (shift: anticlockwise); U D L R F B keys too. */
 export function cubeStage(logic, bin) {
   var calm = matchMedia('(prefers-reduced-motion: reduce)');
   var ORDER = ['U', 'D', 'F', 'B', 'R', 'L'];
@@ -22,7 +22,7 @@ export function cubeStage(logic, bin) {
     L: [88, 91, 112],   // dark neutral
   };
   var COLORS = [null].concat(ORDER.map(function (f) { return lin(FALLBACK[f]); }));
-  var bodyColor = lin([17, 17, 27]), lineColor, paperColor;
+  var bodyColor = lin([17, 17, 27]), lineColor, paperColor, markColor;
 
   function resolveVar(cs, name, fb) {
     var raw = cs.getPropertyValue(name).trim();
@@ -60,9 +60,10 @@ export function cubeStage(logic, bin) {
     bodyColor = lin(resolveVar(cs, '--cube-body', [17, 17, 27]));
     lineColor = resolveVar(cs, '--cube-line', [180, 190, 254]).map(function (v) { return v / 255; });
     paperColor = resolveVar(cs, '--base', [30, 30, 46]).map(function (v) { return v / 255; });
+    markColor = resolveVar(cs, '--accent', [249, 226, 175]).map(function (v) { return v / 255; });
   }
   refreshPalette();
-  var CUBIE = 1.9, FOV = 26 * Math.PI / 180;
+  var CUBIE = 1.9, HALF = CUBIE / 2, FOV = 26 * Math.PI / 180;
 
   // quaternions [x, y, z, w]
   function qa(ax, a) { var s = Math.sin(a / 2); return [ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(a / 2)]; }
@@ -87,7 +88,7 @@ export function cubeStage(logic, bin) {
     var p16 = new Int16Array(bin, base + c.po, c.v * 3), pos = new Float32Array(c.v * 3);
     for (var i = 0; i < pos.length; i++) pos[i] = p16[i] * head.scale;
     return { pos: pos, nrm: new Int8Array(bin, base + c.no, c.v * 3), idx: new Uint16Array(bin, base + c.io, c.i), groups: c.g,
-             at: c.at.slice(), q: [0, 0, 0, 1] };
+             at: c.at.slice(), home: c.at, q: [0, 0, 0, 1] };
   });
 
   var TILT = qa([1, 0, 0], -Math.PI / 2);          // Z-up model, Y-up screen
@@ -105,9 +106,9 @@ export function cubeStage(logic, bin) {
     'out vec3 vN; out vec3 vV; out vec3 vO;' +
     'void main(){ vec3 p = uRot * aPos + uOff; vN = uRot * aNrm; vO = aNrm; vec3 c = vec3(p.xy, p.z - uDist); vV = -c;' +
     ' gl_Position = vec4(c.x * uProj.x, c.y * uProj.y, (c.z + uDist) * -0.03, -c.z); }';
-  var FS = '#version 300 es\nprecision highp float; in vec3 vN; in vec3 vV; in vec3 vO; uniform vec3 uCol; uniform float uGloss; uniform float uInk; uniform float uId; out vec4 o;' +
-    // with an id it paints every side of every piece in a colour of its own, for the lines
-    'void main(){ if (uId > 0.0) { vec3 a = abs(vO); float f = a.x > 0.9 ? 0.2 : a.y > 0.9 ? 0.5 : a.z > 0.9 ? 0.8 : 1.0; o = vec4(fract(uId * 0.137), fract(uId * 0.311), f, 1.0); return; }' +
+  var FS = '#version 300 es\nprecision highp float; in vec3 vN; in vec3 vV; in vec3 vO; uniform vec3 uCol; uniform float uGloss; uniform float uInk; uniform float uId; uniform float uMarked; uniform vec3 uSide; out vec4 o;' +
+    // with an id it paints every side of every piece in a colour of its own, for the lines. The marked piece is a little see-through, its side under the pointer a little more
+    'void main(){ if (uId > 0.0) { vec3 a = abs(vO); float f = a.x > 0.9 ? 0.2 : a.y > 0.9 ? 0.5 : a.z > 0.9 ? 0.8 : 1.0; o = vec4(fract(uId * 0.137), fract(uId * 0.311), f, uMarked < 0.5 ? 1.0 : dot(vO, uSide) > 0.9 ? 0.8 : 0.9); return; }' +
     ' vec3 n = normalize(vN), v = normalize(vV);' +
     ' vec3 l1 = normalize(vec3(-0.45, 0.62, 0.65)), l2 = normalize(vec3(0.8, 0.15, 0.35));' +
     ' float hemi = 0.5 + 0.5 * n.y;' +
@@ -116,15 +117,16 @@ export function cubeStage(logic, bin) {
     ' o = vec4(pow(c, vec3(1.0 / 2.2)), uInk); }';
   // The line drawing: a line wherever two of those colours meet, on paper that hides what is behind
   var LVS = '#version 300 es\nvoid main(){ gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }';
-  var LFS = '#version 300 es\nprecision highp float; uniform sampler2D uIds; uniform vec3 uLine; uniform vec3 uPaper; uniform int uMore; uniform int uThick; out vec4 o;' +
+  var LFS = '#version 300 es\nprecision highp float; uniform sampler2D uIds; uniform vec3 uLine; uniform vec3 uPaper; uniform vec3 uMark; uniform int uMore; uniform int uThick; out vec4 o;' +
     'vec4 at(ivec2 p){ return texelFetch(uIds, clamp(p, ivec2(0), textureSize(uIds, 0) - 1), 0); }' +
     'bool differ(vec4 a, vec4 b){ vec4 d = abs(a - b); return d.x + d.y + d.z + d.w > 0.14; }' +
-    'void main(){ float line = 0.0, body = 0.0; ivec2 from = ivec2(gl_FragCoord.xy) * uMore;' +
-    ' for (int y = 0; y < uMore; y++) for (int x = 0; x < uMore; x++) { ivec2 p = from + ivec2(x, y); vec4 a = at(p); bool hit = differ(a, at(p + ivec2(1, -1)));' +
-    '  for (int n = 1; n <= uThick; n++) hit = hit || differ(a, at(p + ivec2(n, 0))) || differ(a, at(p + ivec2(0, -n)));' +
-    '  body += a.a; line += hit ? 1.0 : 0.0; }' +
-    ' float all = float(uMore * uMore); line = 0.92 * line / all; body /= all;' +
-    ' o = vec4(mix(mix(uPaper, uLine, 0.07), uLine, line), max(line, body)); }';
+    'float marked(vec4 a){ return a.a > 0.5 && a.a < 0.95 ? 1.0 : 0.0; }' +
+    'void main(){ float line = 0.0, body = 0.0, tint = 0.0, mark = 0.0; ivec2 from = ivec2(gl_FragCoord.xy) * uMore;' +
+    ' for (int y = 0; y < uMore; y++) for (int x = 0; x < uMore; x++) { ivec2 p = from + ivec2(x, y); vec4 a = at(p), c = at(p + ivec2(1, -1)); bool hit = differ(a, c); float near = max(marked(a), marked(c));' +
+    '  for (int n = 1; n <= uThick; n++) { vec4 r = at(p + ivec2(n, 0)), d = at(p + ivec2(0, -n)); hit = hit || differ(a, r) || differ(a, d); near = max(near, max(marked(r), marked(d))); }' +
+    '  body += step(0.05, a.a); tint += marked(a) * (a.a < 0.85 ? 0.42 : 0.16); if (hit) { line += 1.0; mark += near; } }' +
+    ' float all = float(uMore * uMore); vec3 ink = mix(uLine, uMark, mark / max(line, 1.0)); line = 0.92 * line / all; body /= all; tint /= all;' +
+    ' o = vec4(mix(mix(mix(uPaper, uLine, 0.07), uMark, tint), ink, line), max(line, body)); }';
 
   function wake() {
     if (gl && gl.isContextLost()) gl = null;
@@ -141,8 +143,8 @@ export function cubeStage(logic, bin) {
       names.forEach(function (n) { U[n] = gl.getUniformLocation(p, n); });
       return p;
     }
-    prog = program(VS, FS, ['uRot', 'uOff', 'uProj', 'uDist', 'uCol', 'uGloss', 'uInk', 'uId']);
-    lines = program(LVS, LFS, ['uIds', 'uLine', 'uPaper', 'uMore', 'uThick']);
+    prog = program(VS, FS, ['uRot', 'uOff', 'uProj', 'uDist', 'uCol', 'uGloss', 'uInk', 'uId', 'uMarked', 'uSide']);
+    lines = program(LVS, LFS, ['uIds', 'uLine', 'uPaper', 'uMark', 'uMore', 'uThick']);
     if (!prog || !lines) { broken = true; gl = null; return false; }
     ids = { frame: gl.createFramebuffer(), color: gl.createTexture(), depth: gl.createRenderbuffer(), w: 0, h: 0 };
     gl.bindTexture(gl.TEXTURE_2D, ids.color);
@@ -190,6 +192,7 @@ export function cubeStage(logic, bin) {
     }
     if (!turning && queue.length && !apart) start();
     if (turning) step(now);
+    mark();
     var cw = el.clientWidth, ch = el.clientHeight, s = Math.min(devicePixelRatio || 1, 2);
     var w = Math.max(2, Math.round(cw * s)), h = Math.max(2, Math.round(ch * s));
     if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
@@ -204,7 +207,9 @@ export function cubeStage(logic, bin) {
         gl.uniform1f(U.uInk, ink[layer + 1]);
         if (each(p, layer, i) === false) return;
         gl.uniformMatrix3fv(U.uRot, false, m3(qm(vt, p.q)));
-        gl.uniform3fv(U.uOff, qv(vt, [0, 0, layer * GAP * apart]));
+        gl.uniform3fv(U.uOff, floated(p, vt));
+        gl.uniform1f(U.uMarked, marked && marked.p === p ? 1 : 0);
+        if (marked) gl.uniform3fv(U.uSide, marked.side);
         gl.bindVertexArray(p.vao);
         p.groups.forEach(function (g, j) {
           gl.uniform1f(U.uId, each === asIds ? i * 7 + j + 1 : 0);
@@ -236,7 +241,7 @@ export function cubeStage(logic, bin) {
       gl.viewport(0, 0, w, h);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(lines); gl.bindVertexArray(noVao);
-      gl.uniform3fv(U.uLine, lineColor); gl.uniform3fv(U.uPaper, paperColor);
+      gl.uniform3fv(U.uLine, lineColor); gl.uniform3fv(U.uPaper, paperColor); gl.uniform3fv(U.uMark, markColor);
       gl.uniform1i(U.uIds, 0); gl.uniform1i(U.uMore, more); gl.uniform1i(U.uThick, Math.max(1, Math.round(s * more * 1.05)));
       gl.disable(gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
       // the depth of everything first, then the colour of what is in front
@@ -341,27 +346,66 @@ export function cubeStage(logic, bin) {
     }
   }
 
-  // which face is under the pointer: ray against each cubie's box, in the cube's own space
-  function pick(e) {
-    var r = el.getBoundingClientRect(), f = Math.tan(FOV / 2);
-    var x = ((e.clientX - r.left) / r.width) * 2 - 1, y = 1 - ((e.clientY - r.top) / r.height) * 2;
-    var inv = qc(qm(view, TILT));
-    var o = qv(inv, [0, 0, eye()]), d = qv(inv, [x * f * r.width / r.height, y * f, -1]);
-    var best = null;
+  // how far a piece floats from its place while the layers are apart
+  function floated(p, vt) { return qv(vt, [0, 0, Math.round(p.at[2]) * GAP * apart]); }
+  // which piece is under a point of the window, and which side of it: a ray against the box of every piece, where it is right now
+  function pieceAt(px, py) {
+    var r = el.getBoundingClientRect(), f = Math.tan(FOV / 2), vt = qm(view, TILT), best = null;
+    var x = ((px - r.left) / r.width) * 2 - 1, y = 1 - ((py - r.top) / r.height) * 2;
+    var to = [x * f * r.width / r.height, y * f, -1];
     parts.forEach(function (p) {
-      var c = p.at.map(function (v) { return v * CUBIE; }), t0 = -1e9, t1 = 1e9, ax = -1, sg = 0;
+      var q = qm(vt, p.q), off = floated(p, vt), inv = qc(q);
+      var o = qv(inv, [-off[0], -off[1], eye() - off[2]]), d = qv(inv, to), t0 = -1e9, t1 = 1e9, ax = -1;
       for (var k = 0; k < 3; k++) {
-        var a = (c[k] - 0.95 - o[k]) / d[k], b = (c[k] + 0.95 - o[k]) / d[k], sa = -1;
-        if (a > b) { var tmp = a; a = b; b = tmp; sa = 1; }
-        if (a > t0) { t0 = a; ax = k; sg = sa; }
-        if (b < t1) t1 = b;
+        var a = (p.home[k] * CUBIE - HALF - o[k]) / d[k], b = (p.home[k] * CUBIE + HALF - o[k]) / d[k];
+        if (Math.min(a, b) > t0) { t0 = Math.min(a, b); ax = k; }
+        t1 = Math.min(t1, Math.max(a, b));
       }
-      if (t0 <= t1 && t0 > 0 && (!best || t0 < best.t)) best = { t: t0, ax: ax, sg: sg };
+      if (t0 > t1 || t0 <= 0 || (best && t0 >= best.t)) return;
+      var side = [0, 0, 0]; side[ax] = d[ax] > 0 ? -1 : 1;
+      best = { p: p, t: t0, ax: ax, side: side, q: q, off: off, box: r };
     });
-    if (!best) return null;
-    var n = [0, 0, 0]; n[best.ax] = best.sg;
-    for (var i = 0; i < 6; i++) { var a2 = AX[ORDER[i]]; if (a2[0] === n[0] && a2[1] === n[1] && a2[2] === n[2]) return ORDER[i]; }
-    return null;
+    return best;
+  }
+  // which face of the cube that is
+  function pick(e) {
+    var hit = pieceAt(e.clientX, e.clientY);
+    if (!hit) return null;
+    var n = qv(hit.p.q, hit.side), at = function (f) { return n[0] * AX[f][0] + n[1] * AX[f][1] + n[2] * AX[f][2]; };
+    return ORDER.reduce(function (a, b) { return at(b) > at(a) ? b : a; });
+  }
+
+  // ---- blueprint mode: the piece under the pointer ----
+  var looking = null, marked = null;               // { x, y, show } while the pointer is over the cube, and the piece there
+  function mark() {
+    marked = looking && logic.state.blueprint ? pieceAt(looking.x, looking.y) : null;
+    if (marked) idle = false;                        // it holds still while you look at it
+    if (looking) looking.show(marked && sizes(marked));
+  }
+  // Two edges of that side as dimension lines, in the plane of the side like on a real drawing. In pixels of the window
+  function sizes(hit) {
+    var f = 1 / Math.tan(FOV / 2), box = hit.box;
+    var screen = function (v) {
+      var w = eye() - v[2];
+      return [box.left + box.width / 2 + v[0] * f / w * box.height / 2, box.top + box.height / 2 - v[1] * f / w * box.height / 2];
+    };
+    var along = [0, 1, 2].filter(function (k) { return k !== hit.ax; });
+    // a point on the side: s and t go from -1 to 1 between its edges, and further out
+    var point = function (k, s, t) {
+      var v = hit.p.home.map(function (c, i) { return (c * CUBIE) + HALF * (i === hit.ax ? hit.side[i] : i === k ? s : t); });
+      var at = qv(hit.q, v);
+      return screen([at[0] + hit.off[0], at[1] + hit.off[1], at[2] + hit.off[2]]);
+    };
+    // whether the side of the piece in that direction (axis k, t is 1 or -1) can be seen
+    var seenFrom = qv(qc(hit.q), [-hit.off[0], -hit.off[1], eye() - hit.off[2]]);
+    var turnedHere = function (k, t) { return t * (seenFrom[k] - hit.p.home[k] * CUBIE) > HALF; };
+    return {
+      text: CUBIE * 10 + ' mm',
+      lines: along.map(function (k) {
+        var t = turnedHere(along[0] === k ? along[1] : along[0], 1) ? -1 : 1;   // the edge where the piece ends, so the line isn't on another side of it
+        return { from: [point(k, -1, t * 1.1), point(k, 1, t * 1.1)], to: [point(k, -1, t * 1.6), point(k, 1, t * 1.6)], line: [point(k, -1, t * 1.5), point(k, 1, t * 1.5)] };
+      })
+    };
   }
 
   // which layer is under the pointer while they float apart: 1, 0, -1 or null
@@ -440,6 +484,14 @@ export function cubeStage(logic, bin) {
     if (!c) { halt(); return; }
     for (var k2 in on) c.addEventListener(k2, on[k2]);
     c.tabIndex = 0;
+    // for Blueprint.astro: where the pointer is, and who draws the sizes. Without a point it stops
+    c.inspect = function (point, show) { 
+      looking = point && { x: point.x, y: point.y, show: show };
+      if (raf || !el) return;                        // the next frame does it
+      var was = marked;
+      mark();
+      if ((was && was.p) !== (marked && marked.p) || String(was && was.side) !== String(marked && marked.side)) run();
+    };
     paint = c.getContext('2d'); seen.observe(c);
     if (wake()) {
       last = performance.now();
